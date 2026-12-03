@@ -1,7 +1,7 @@
 import type { CVEntry } from '../../types';
 import type { ToolTabProps } from '../toolTypes';
 
-export function OverridesTab({ state, doc, updateDoc, updateProfile, onNotice }: ToolTabProps) {
+export function OverridesTab({ person, setState, doc, updateDoc, onNotice }: ToolTabProps) {
   return (
     <div className="tool-stack">
       <div className="panel-card">
@@ -9,13 +9,13 @@ export function OverridesTab({ state, doc, updateDoc, updateProfile, onNotice }:
           <div>
             <h2>Edits for this CV only</h2>
             <p>
-              Change wording for one application without changing your master profile. Use “Push to master”
-              only when you want that text everywhere.
+              Change wording for one application without changing {person.basics.name || 'this person'}’s
+              shared details. Use “Use in all CVs” only when you want that text in every CV.
             </p>
           </div>
           <span className="offline-badge">Per-document</span>
         </div>
-        {state.profile.sections.map((section) =>
+        {person.sections.map((section) =>
           section.entries.length ? (
             <div className="override-section" key={section.id}>
               <h3>{section.title}</h3>
@@ -35,18 +35,32 @@ export function OverridesTab({ state, doc, updateDoc, updateProfile, onNotice }:
                   updateDoc({ entryOverrides: next });
                 };
                 const pushToMaster = () => {
-                  updateProfile((profile) => ({
-                    ...profile,
-                    sections: profile.sections.map((profileSection) => ({
-                      ...profileSection,
-                      entries: profileSection.entries.map((masterEntry) =>
-                        masterEntry.id === entry.id ? { ...masterEntry, ...override } : masterEntry,
-                      ),
-                    })),
+                  const stamp = new Date().toISOString();
+                  setState((previous) => ({
+                    ...previous,
+                    people: previous.people.map((item) =>
+                      item.id === person.id
+                        ? {
+                            ...item,
+                            updatedAt: stamp,
+                            sections: item.sections.map((profileSection) => ({
+                              ...profileSection,
+                              entries: profileSection.entries.map((sharedEntry) =>
+                                sharedEntry.id === entry.id ? { ...sharedEntry, ...override } : sharedEntry,
+                              ),
+                            })),
+                          }
+                        : item,
+                    ),
+                    documents: previous.documents.map((item) => {
+                      if (item.id !== doc.id) return item;
+                      const next = { ...(item.entryOverrides || {}) };
+                      delete next[entry.id];
+                      return { ...item, entryOverrides: next, updatedAt: stamp };
+                    }),
                   }));
-                  resetOverride();
                   onNotice(
-                    'This CV-only change was pushed to the master profile. Other CVs now use the updated master text unless they have their own override.',
+                    'This wording is now in the shared details, so every CV of this person uses it unless a CV has its own wording.',
                   );
                 };
                 return (
@@ -105,14 +119,14 @@ export function OverridesTab({ state, doc, updateDoc, updateProfile, onNotice }:
                         onClick={pushToMaster}
                         disabled={!Object.keys(override).length}
                       >
-                        Push to master
+                        Use in all CVs
                       </button>
                       <button
                         className="text-button"
                         onClick={resetOverride}
                         disabled={!Object.keys(override).length}
                       >
-                        Reset to master text
+                        Use shared text
                       </button>
                     </div>
                   </div>
@@ -121,7 +135,7 @@ export function OverridesTab({ state, doc, updateDoc, updateProfile, onNotice }:
             </div>
           ) : null,
         )}
-        {!state.profile.sections.some((section) => section.entries.length) && (
+        {!person.sections.some((section) => section.entries.length) && (
           <div className="empty-inline">
             <strong>No entries yet</strong>
             <span>Add an entry in the Form view to make application-specific edits.</span>
@@ -131,9 +145,8 @@ export function OverridesTab({ state, doc, updateDoc, updateProfile, onNotice }:
       <div className="panel-card">
         <h2>How overrides work</h2>
         <p>
-          Only the active CV’s preview and exports use these overrides. The master profile stays unchanged
-          until you choose “Push to master”. The application tracker can point to the exact CV version you
-          sent.
+          Only the active CV’s preview and exports use these changes. The shared details stay unchanged until
+          you choose “Use in all CVs”. The application tracker can point to the exact CV version you sent.
         </p>
       </div>
     </div>

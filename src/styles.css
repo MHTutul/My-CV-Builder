@@ -5855,3 +5855,281 @@ a {
   cursor: pointer;
   white-space: nowrap;
 }
+
+/* ---- CV library: people, editing scope, dialogs ---------------------------------------------- */
+.people-page .panel-card h2,
+.people-page .panel-card > h2 {
+  font:
+    800 14px/1.3 Manrope,
+    sans-serif;
+  letter-spacing: -0.25px;
+  margin: 0 0 5px;
+}
+.people-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 18px;
+}
+.people-list {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  position: sticky;
+  top: 12px;
+}
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.person-row:hover {
+  background: #f7f8fc;
+}
+.person-row.selected {
+  border-color: #d9d6ff;
+  background: var(--soft-purple);
+}
+.person-row strong,
+.person-row small {
+  display: block;
+}
+.person-row small {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.person-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--purple);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+}
+.person-detail {
+  display: grid;
+  gap: 18px;
+}
+.storage-card .tool-warning p {
+  margin: 4px 0;
+}
+.usage-notes {
+  margin: 4px 0 12px;
+  padding: 8px 12px 8px 26px;
+  border-radius: 10px;
+  background: #fafbfe;
+  color: var(--muted);
+  font-size: 12px;
+}
+.usage-notes li {
+  margin: 3px 0;
+}
+.usage-notes .text-button {
+  margin-left: 8px;
+}
+.person-chip {
+  display: inline-block;
+  margin: 2px 0 6px;
+  padding: 3px 10px;
+  border: 1px solid #d9d6ff;
+  border-radius: 999px;
+  background: var(--soft-purple);
+  color: var(--purple-dark);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #e3e1ff;
+  border-radius: 12px;
+  background: #faf9ff;
+  font-size: 13px;
+}
+.scope-bar .scope-label {
+  font-weight: 700;
+}
+.scope-bar small {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.cv-change-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid #eef0f5;
+  font-size: 13px;
+}
+.cv-change-row span {
+  flex: 1;
+  font-weight: 600;
+}
+.choice-message {
+  margin: 14px 0;
+  color: #4c5568;
+  line-height: 1.5;
+}
+.choice-list {
+  display: grid;
+  gap: 8px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.choice-option {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.choice-option:hover,
+.choice-option:focus-visible {
+  border-color: var(--purple);
+  outline: none;
+}
+.choice-option.primary {
+  border-color: #cfcaff;
+  background: var(--soft-purple);
+}
+.choice-option span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.choice-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.startup-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+.startup-screen .panel-card {
+  max-width: 560px;
+}
+.startup-screen h1 {
+  margin-top: 0;
+}
+@media (max-width: 860px) {
+  .people-layout {
+    grid-template-columns: 1fr;
+  }
+  .people-list {
+    position: static;
+  }
+}
+.achievement-builder {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 12px;
+  border: 1px dashed #cfcaff;
+  border-radius: 12px;
+  background: #fbfaff;
+}
+.action-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-button {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chip-button:hover {
+  border-color: var(--purple);
+}
+.achievement-preview {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+}
+.sent-copy {
+  display: block;
+  margin-top: 3px;
+}
+.issue-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.issue-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.issue-text {
+  flex: 1;
+}
+.issue-badge {
+  flex: none;
+  min-width: 38px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+.issue-error .issue-badge {
+  background: #fde8e8;
+  color: #b42318;
+}
+.issue-warning .issue-badge {
+  background: #fff4dc;
+  color: #93590b;
+}
+.issue-tip .issue-badge {
+  background: #eef0ff;
+  color: #3931b8;
+}
+.install-card {
+  margin: 0 0 12px;
+  padding: 14px;
+  border: 1px solid #dcd9ff;
+  border-radius: 14px;
+  background: var(--soft-purple);
+  font-size: 12.5px;
+}
+.install-card p {
+  margin: 6px 0 10px;
+  color: #4c5568;
+  line-height: 1.45;
+}

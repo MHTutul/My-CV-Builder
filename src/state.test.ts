@@ -8,8 +8,8 @@ describe('normalizeState', () => {
     const result = normalizeState(JSON.parse(JSON.stringify(initial)));
     expect(result).not.toBeNull();
     expect(result!.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(result!.profile.basics.name).toBe(initial.profile.basics.name);
-    expect(result!.profile.sections.map((s) => s.id)).toEqual(initial.profile.sections.map((s) => s.id));
+    expect(result!.people[0].basics.name).toBe(initial.people[0].basics.name);
+    expect(result!.people[0].sections.map((s) => s.id)).toEqual(initial.people[0].sections.map((s) => s.id));
     expect(result!.documents[0].id).toBe(initial.documents[0].id);
     expect(result!.activeDocId).toBe(initial.activeDocId);
   });
@@ -35,12 +35,12 @@ describe('normalizeState', () => {
     });
     expect(result).not.toBeNull();
     const state = result!;
-    expect(state.profile.basics.name).toBe('42');
-    expect(state.profile.basics.email).toBe('');
-    expect(state.profile.sections).toHaveLength(1);
-    expect(state.profile.sections[0].type).toBe('custom');
-    expect(state.profile.sections[0].entries).toHaveLength(1);
-    expect(state.profile.sections[0].entries[0].bullets).toEqual(['ok']);
+    expect(state.people[0].basics.name).toBe('42');
+    expect(state.people[0].basics.email).toBe('');
+    expect(state.people[0].sections).toHaveLength(1);
+    expect(state.people[0].sections[0].type).toBe('custom');
+    expect(state.people[0].sections[0].entries).toHaveLength(1);
+    expect(state.people[0].sections[0].entries[0].bullets).toEqual(['ok']);
     const doc = state.documents[0];
     expect(doc.purposeId).toBe('job-corporate');
     expect(doc.pageSize).toBe('A4');
@@ -51,27 +51,27 @@ describe('normalizeState', () => {
   });
 
   it('creates a document when none exist and de-duplicates document ids', () => {
-    const profile = createInitialState().profile;
+    const profile = createInitialState().people[0];
     expect(normalizeState({ profile, documents: [] })!.documents).toHaveLength(1);
     const doubled = normalizeState({ profile, documents: [{ id: 'x' }, { id: 'x' }] })!;
     expect(new Set(doubled.documents.map((d) => d.id)).size).toBe(2);
   });
 
   it('drops photos that are not inline raster images', () => {
-    const profile = createInitialState().profile;
+    const profile = createInitialState().people[0];
     const unsafe = normalizeState({
       profile: { ...profile, basics: { ...profile.basics, photoDataUrl: 'https://tracker.example/p.png' } },
     })!;
-    expect(unsafe.profile.basics.photoDataUrl).toBeUndefined();
+    expect(unsafe.people[0].basics.photoDataUrl).toBeUndefined();
     const safe = normalizeState({
       profile: { ...profile, basics: { ...profile.basics, photoDataUrl: 'data:image/jpeg;base64,AAAA' } },
     })!;
-    expect(safe.profile.basics.photoDataUrl).toBe('data:image/jpeg;base64,AAAA');
+    expect(safe.people[0].basics.photoDataUrl).toBe('data:image/jpeg;base64,AAAA');
   });
 
   it('keeps only known fields in per-CV entry overrides', () => {
     const state = normalizeState({
-      profile: createInitialState().profile,
+      profile: createInitialState().people[0],
       documents: [{ entryOverrides: { e1: { title: 'New', bullets: ['b'], evil: 'x' }, e2: 'junk' } }],
     })!;
     expect(state.documents[0].entryOverrides).toEqual({ e1: { title: 'New', bullets: ['b'] } });

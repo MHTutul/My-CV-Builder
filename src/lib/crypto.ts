@@ -85,10 +85,15 @@ export async function decryptSnapshot(envelopeText: string, passphrase: string):
     key,
     base64ToBytes(envelope.ciphertext),
   );
-  const parsed = JSON.parse(new TextDecoder().decode(clear)) as AppState;
-  if (!parsed.profile || !Array.isArray(parsed.documents) || !parsed.documents.length)
-    throw new Error('The decrypted backup is missing the profile or CV documents.');
-  return parsed;
+  const parsed = JSON.parse(new TextDecoder().decode(clear)) as Record<string, unknown>;
+  // Backups from before people existed have one "profile"; newer ones have "people".
+  if (
+    (!parsed.profile && !Array.isArray(parsed.people)) ||
+    !Array.isArray(parsed.documents) ||
+    !parsed.documents.length
+  )
+    throw new Error('The decrypted backup is missing the people or CV documents.');
+  return parsed as unknown as AppState;
 }
 
 export function encodeShareData(value: unknown): string {

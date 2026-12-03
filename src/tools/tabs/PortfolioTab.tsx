@@ -9,12 +9,12 @@ import {
 } from '../../utils';
 import type { ToolTabProps } from '../toolTypes';
 
-export function PortfolioTab({ state, doc, onNotice }: ToolTabProps) {
-  const [portfolioTitle, setPortfolioTitle] = useState(`${state.profile.basics.name || 'My'} portfolio`);
+export function PortfolioTab({ profile, doc, onNotice }: ToolTabProps) {
+  const [portfolioTitle, setPortfolioTitle] = useState(`${profile.basics.name || 'My'} portfolio`);
   const downloadShareFile = () => {
     const snapshot = {
       schemaVersion: 1,
-      profile: state.profile,
+      profile: profile,
       documents: [doc],
       activeDocId: doc.id,
       applications: [],
@@ -45,7 +45,7 @@ export function PortfolioTab({ state, doc, onNotice }: ToolTabProps) {
           <button
             className="button button-primary"
             onClick={() =>
-              exportStandalonePortfolio(state.profile, doc.purposeId, `${slugify(portfolioTitle)}.html`, doc)
+              exportStandalonePortfolio(profile, doc.purposeId, `${slugify(portfolioTitle)}.html`, doc)
             }
           >
             Download portfolio HTML
@@ -54,10 +54,10 @@ export function PortfolioTab({ state, doc, onNotice }: ToolTabProps) {
             className="button button-light"
             onClick={() =>
               exportCVPng(
-                state.profile,
+                profile,
                 doc.purposeId,
                 doc.theme,
-                `${slugify(state.profile.basics.name || doc.name)}-cv.png`,
+                `${slugify(profile.basics.name || doc.name)}-cv.png`,
                 doc,
               ).catch((error) => onNotice(error instanceof Error ? error.message : 'PNG export failed.'))
             }
@@ -66,7 +66,7 @@ export function PortfolioTab({ state, doc, onNotice }: ToolTabProps) {
           </button>
           <button
             className="button button-light"
-            onClick={() => exportMarkdownCV(state.profile, doc.purposeId, `${slugify(doc.name)}.md`, doc)}
+            onClick={() => exportMarkdownCV(profile, doc.purposeId, `${slugify(doc.name)}.md`, doc)}
           >
             Download Markdown
           </button>
@@ -74,8 +74,8 @@ export function PortfolioTab({ state, doc, onNotice }: ToolTabProps) {
             className="button button-light"
             onClick={() =>
               downloadJSON(
-                toJSONResume(state.profile, doc.purposeId, doc),
-                `${slugify(state.profile.basics.name || 'resume')}-json-resume.json`,
+                toJSONResume(profile, doc.purposeId, doc),
+                `${slugify(profile.basics.name || 'resume')}-json-resume.json`,
               )
             }
           >

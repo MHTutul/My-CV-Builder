@@ -2,7 +2,7 @@ import { resizeImageToDataUrl } from '../../utils';
 import { REGION_PRESETS } from '../toolData';
 import type { ToolTabProps } from '../toolTypes';
 
-export function RegionsTab({ state, setState, doc, updateDoc }: ToolTabProps) {
+export function RegionsTab({ profile, state, setState, doc, updateDoc }: ToolTabProps) {
   return (
     <div className="tool-stack">
       <div className="panel-card">
@@ -39,7 +39,7 @@ export function RegionsTab({ state, setState, doc, updateDoc }: ToolTabProps) {
         <label className="checkbox-row">
           <input
             type="checkbox"
-            checked={doc.showPhoto ?? Boolean(state.profile.basics.photoDataUrl)}
+            checked={doc.showPhoto ?? Boolean(profile.basics.photoDataUrl)}
             onChange={(event) => updateDoc({ showPhoto: event.target.checked })}
           />{' '}
           Show profile photo in this CV

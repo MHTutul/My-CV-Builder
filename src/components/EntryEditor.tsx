@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CVEntry } from '../types';
 import { Field } from './Field';
+import { AchievementBuilder } from './AchievementBuilder';
 
 export function EntryEditor({
   entry,
@@ -88,6 +89,11 @@ export function EntryEditor({
               placeholder="Built...\nOrganised...\nImproved..."
             />
           </label>
+          <AchievementBuilder
+            onAdd={(bullet) =>
+              onChange({ bullets: [...entry.bullets.filter((item) => item.trim()), bullet] })
+            }
+          />
           <div className="entry-bottom-row">
             <label className="select-field compact-select">
               <span>Show this entry for</span>

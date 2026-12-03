@@ -3,7 +3,6 @@ import type { CSSProperties, ChangeEvent } from 'react';
 import {
   createBlankProfile,
   createDemoProfile,
-  createDocument,
   createSection,
   CONTENT_SECTION_TYPES,
   DEFAULT_THEME,
@@ -12,9 +11,24 @@ import {
   emptyEntry,
   makeId,
 } from './data';
-import type { CVEntry, CVTheme, PurposeId, SectionType } from './types';
-import { clearAppState } from './storage';
-import { normalizeState, withCheckpoint } from './state';
+import type { CVEntry, CVTheme, CvDocument, Profile, PurposeId, SectionType } from './types';
+import { normalizeState, projectFileProblem } from './state';
+import {
+  createCv,
+  cvFromContent,
+  duplicateCv,
+  getPerson,
+  listCvs,
+  listPeople,
+  mergeLibrary,
+  personFromProfile,
+  personLabel,
+} from './library/model';
+import { ChoiceDialog, type Choice, type ChoiceRequest } from './modals/ChoiceDialog';
+import { PeoplePage } from './pages/PeoplePage';
+import { CvChangesCard, ScopeBar } from './components/ScopeBar';
+import { promoteBasicsToShared, resetBasicsOverride } from './library/model';
+import type { ToolTab } from './tools/toolTypes';
 import { useWorkspace } from './hooks/useWorkspace';
 import { bijoyToUnicode, looksLikeBijoy, mightBeBijoy, unconvertedNote } from './lib/bijoy';
 import { clearSharedCvFromLocation, hasSharedCvInLocation, readSharedCvFromLocation } from './share';
@@ -28,7 +42,6 @@ import {
   downloadJSON,
   estimateCVPages,
   exportDocx,
-  getActiveDocument,
   getOrderedSections,
   getPurpose,
   matchJobPost,
@@ -44,6 +57,8 @@ import { Field } from './components/Field';
 import { SectionAdder } from './components/SectionAdder';
 import { SectionEditor } from './components/SectionEditor';
 import { CompletenessCard } from './components/CompletenessCard';
+import { checkCv, type CvIssue } from './lib/cvCheck';
+import { applyUpdate, installApp, usePwa } from './pwa';
 import { TemplateMiniPicker } from './components/TemplateMiniPicker';
 import { CVPreview } from './components/CVPreview';
 import { HomePage } from './pages/HomePage';
@@ -85,6 +100,8 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showCommand, setShowCommand] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [toolsTab, setToolsTab] = useState<ToolTab>('letters');
+  const pwa = usePwa();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
@@ -97,7 +114,19 @@ function App() {
     undo: undoWorkspace,
     redo: redoWorkspace,
     clearHistory,
+    doc,
+    person,
+    profile,
+    cvCount,
+    scope,
+    scopeLocked,
+    setScope,
+    storage,
+    storageActions,
+    loadPerson,
+    openCv,
     updateProfile,
+    updatePerson,
     updateBasics,
     updateSummary,
     updateDoc,
@@ -105,11 +134,109 @@ function App() {
     updateEntry,
   } = useWorkspace({
     savePreferences: { language, level },
-    onLoaded: (restored) => {
-      if (restored?.preferences?.language) setLanguage(restored.preferences.language);
-      if (restored?.preferences?.level) setLevel(restored.preferences.level);
+    onLoaded: (restored, info) => {
+      if (restored.preferences?.language) setLanguage(restored.preferences.language);
+      if (restored.preferences?.level) setLevel(restored.preferences.level);
+      if (info.upgraded)
+        setNotice(
+          'Your CVs were moved to the new CV library: each person’s details are now stored once and shared by their CVs.',
+        );
+      else if (info.problems.length) setNotice(info.problems.join(' '));
     },
+    onProblem: (message) => setNotice(message),
   });
+
+  // A question with a few answers, shown as a dialog; resolves to the chosen value or null.
+  const [choiceRequest, setChoiceRequest] = useState<ChoiceRequest | null>(null);
+  const ask = useCallback(
+    (title: string, message: string, choices: Choice[]) =>
+      new Promise<string | null>((resolve) => setChoiceRequest({ title, message, choices, resolve })),
+    [],
+  );
+
+  /**
+   * Adds content read from a file or a share link as a new CV, for a new person or someone
+   * already in the library. Nothing already stored is replaced.
+   */
+  const addCvWithContent = useCallback(
+    async (content: Profile, options: { name: string; source: string; look?: Partial<CvDocument> }) => {
+      const people = listPeople(state);
+      const newName = content.basics.name.trim();
+      const target =
+        people.length === 1 && !people[0].name && person.sections.every((section) => !section.entries.length)
+          ? people[0].id
+          : await ask(
+              'Who is this CV for?',
+              `${options.source} was read. It is added as a new CV, so nothing you already have is changed.`,
+              [
+                {
+                  label: newName ? `New person: ${newName}` : 'A new person',
+                  description: 'Their details are kept separately from everyone else’s.',
+                  value: '__new__',
+                  primary: true,
+                },
+                ...people.map((item) => ({
+                  label: `A new CV for ${personLabel(item)}`,
+                  description: 'Uses the imported details for this CV only.',
+                  value: item.id,
+                })),
+              ],
+            );
+      if (!target) return false;
+      if (target === '__new__') {
+        const added = personFromProfile(content);
+        const cv = { ...createCv(added.id, options.name), ...options.look };
+        setState((previous) => ({
+          ...previous,
+          people: [...previous.people, added],
+          documents: [...previous.documents, cv],
+          activeDocId: cv.id,
+        }));
+        return true;
+      }
+      if (!(await loadPerson(target))) return false;
+      setState((previous) => {
+        const owner = getPerson(previous, target);
+        if (!owner) return previous;
+        const emptyOwner =
+          !owner.basics.name.trim() && owner.sections.every((section) => !section.entries.length);
+        if (emptyOwner) {
+          // Filling an empty person (for example on first use): the details become theirs.
+          const filled = { ...personFromProfile(content), id: owner.id, createdAt: owner.createdAt };
+          const cv = { ...createCv(owner.id, options.name), ...options.look };
+          return {
+            ...previous,
+            people: previous.people.map((item) => (item.id === owner.id ? filled : item)),
+            documents: [
+              ...previous.documents.filter(
+                (item) => !(item.personId === owner.id && item.name === 'My first CV' && !item.targetPost),
+              ),
+              cv,
+            ],
+            activeDocId: cv.id,
+          };
+        }
+        const base = { ...createCv(owner.id, options.name), ...options.look };
+        const result = cvFromContent(owner, content, base, options.name);
+        return {
+          ...previous,
+          people: previous.people.map((item) => (item.id === owner.id ? result.person : item)),
+          documents: [...previous.documents, result.cv],
+          activeDocId: result.cv.id,
+        };
+      });
+      return true;
+    },
+    [ask, loadPerson, person.sections, setState, state],
+  );
+
+  // A new version installed in the background: offer to switch, never force it mid-edit.
+  useEffect(() => {
+    if (!pwa.updateReady) return;
+    const message = 'A new version of CV Studio is ready. Your work is saved.';
+    setNotice(message);
+    setNoticeAction({ notice: message, label: 'Update now', run: applyUpdate });
+  }, [pwa.updateReady]);
 
   const undo = useCallback(() => {
     if (undoWorkspace()) setNotice('Undid the last workspace change.');
@@ -167,37 +294,25 @@ function App() {
   useEffect(() => {
     if (!ready || !hasSharedCvInLocation()) return;
     readSharedCvFromLocation()
-      .then((shared) => {
-        if (
-          !shared ||
-          !window.confirm(
-            'This CV was shared with you in the URL. Import it into this browser? It will replace the current master profile but will not delete other CV versions.',
-          )
-        )
-          return;
-        const sharedDoc = {
-          ...shared.document,
-          id: makeId(),
+      .then(async (shared) => {
+        if (!shared) return;
+        const { id: _id, personId: _person, name: _name, ...look } = shared.document;
+        const added = await addCvWithContent(shared.profile, {
           name: `Shared - ${shared.document.name || 'CV'}`,
-          updatedAt: new Date().toISOString(),
-        };
-        setState((previous) => ({
-          ...withCheckpoint(previous, 'Before importing a shared CV'),
-          profile: shared.profile,
-          documents: [...previous.documents, sharedDoc],
-          activeDocId: sharedDoc.id,
-        }));
+          source: 'A CV shared with you in this link',
+          look,
+        });
+        if (!added) return;
         setPage('builder');
         setBuilderView('page');
-        setNotice(
-          'Shared CV imported. Your previous profile was saved in More tools → Versions in case you need it back.',
-        );
+        setNotice('Shared CV added as a new CV. Review it before using or exporting.');
       })
       .catch((error: unknown) =>
         setNotice(error instanceof Error ? error.message : 'This shared CV link could not be opened.'),
       )
       .finally(clearSharedCvFromLocation);
-  }, [ready, setState]);
+    // Runs once when the library is ready; later state changes must not re-import the link.
+  }, [ready]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -244,12 +359,12 @@ function App() {
     return () => channel.close();
   }, []);
 
-  const doc = useMemo(() => getActiveDocument(state), [state]);
   const purpose = useMemo(() => getPurpose(doc.purposeId), [doc.purposeId]);
-  const completeness = useMemo(() => calculateCompleteness(state.profile), [state.profile]);
+  const completeness = useMemo(() => calculateCompleteness(profile), [profile]);
+  const issues = useMemo(() => checkCv(profile, doc), [profile, doc]);
   const estimatedPages = useMemo(
-    () => estimateCVPages(state.profile, doc.purposeId, doc.theme.spacing, doc),
-    [state.profile, doc],
+    () => estimateCVPages(profile, doc.purposeId, doc.theme.spacing, doc),
+    [profile, doc],
   );
   const translated = useCallback(
     (label: string) => (language === 'bn' ? BN[label] || label : label),
@@ -289,7 +404,7 @@ function App() {
       // Tables and picture groups can repeat; other section types appear once and are re-shown.
       const existing = CONTENT_SECTION_TYPES.includes(type)
         ? undefined
-        : state.profile.sections.find((section) => section.type === type);
+        : profile.sections.find((section) => section.type === type);
       if (existing) {
         updateSection(existing.id, { hidden: false, title: title || existing.title });
         setExpandedSection(existing.id);
@@ -301,7 +416,7 @@ function App() {
       setExpandedSection(section.id);
       setSelectedSection(section.id);
     },
-    [state.profile.sections, updateProfile, updateSection],
+    [profile.sections, updateProfile, updateSection],
   );
 
   const deleteSection = useCallback(
@@ -330,36 +445,94 @@ function App() {
     [updateProfile],
   );
 
-  const selectDocument = useCallback((id: string) => {
-    setState((previous) => ({ ...previous, activeDocId: id }));
+  const selectDocument = useCallback(async (id: string) => {
+    if (!(await openCv(id))) return;
     setPage('builder');
     setBuilderView('page');
   }, []);
 
-  const newDocument = useCallback(() => {
-    const next = createDocument('Untitled CV');
-    setState((previous) => ({ ...previous, documents: [...previous.documents, next], activeDocId: next.id }));
+  /** A new CV: for the person of the open CV, someone else in the library, or a new person. */
+  const newDocument = useCallback(async () => {
+    const people = listPeople(state);
+    const target =
+      people.length <= 1 && person.basics.name.trim() === ''
+        ? person.id
+        : await ask('Who is the new CV for?', 'A person’s details are shared by all of their CVs.', [
+            ...people.map((item, index) => ({
+              label: personLabel(item),
+              description:
+                index === 0
+                  ? 'Starts with their saved details; change anything for this CV only.'
+                  : undefined,
+              value: item.id,
+              primary: item.id === person.id,
+            })),
+            {
+              label: 'Someone new',
+              description: 'Starts blank, kept separate from everyone else.',
+              value: '__new__',
+            },
+          ]);
+    if (!target) return;
+    if (target !== '__new__' && !(await loadPerson(target))) return;
+    setState((previous) => {
+      if (target === '__new__') {
+        const added = personFromProfile(createBlankProfile());
+        const cv = createCv(added.id, 'Untitled CV');
+        return {
+          ...previous,
+          people: [...previous.people, added],
+          documents: [...previous.documents, cv],
+          activeDocId: cv.id,
+        };
+      }
+      const cv = createCv(target, 'Untitled CV');
+      return { ...previous, documents: [...previous.documents, cv], activeDocId: cv.id };
+    });
     setPage('builder');
     setBuilderView('form');
     setMode('quick');
-    setNotice('New CV created. Your master profile stays connected.');
-  }, []);
+    setNotice(
+      target === '__new__'
+        ? 'New person and CV created.'
+        : 'New CV created from the saved details. Changes you make here can stay in this CV only.',
+    );
+  }, [ask, loadPerson, person, setState, state]);
+
+  /** Copies the open CV (same person, same wording and design) and opens the copy. */
+  const copyCurrentCv = useCallback(
+    (name: string, change: (copy: CvDocument) => CvDocument = (copy) => copy) => {
+      setState((previous) => {
+        const source = previous.documents.find((item) => item.id === previous.activeDocId);
+        const owner = source && getPerson(previous, source.personId);
+        if (!source || !owner) return previous;
+        const result = duplicateCv(owner, source, name);
+        const cv = change(result.cv);
+        return {
+          ...previous,
+          people: previous.people.map((item) => (item.id === owner.id ? result.person : item)),
+          documents: [...previous.documents, cv],
+          activeDocId: cv.id,
+        };
+      });
+    },
+    [setState],
+  );
 
   const duplicateDocument = useCallback(() => {
-    const next = createDocument(`${doc.name} - copy`, doc);
-    setState((previous) => ({ ...previous, documents: [...previous.documents, next], activeDocId: next.id }));
+    copyCurrentCv(`${doc.name} - copy`);
     setNotice('A new version was created from this CV.');
-  }, [doc]);
+  }, [copyCurrentCv, doc.name]);
 
   const tailorCurrentDocument = useCallback(() => {
     if (doc.targetPost.trim().length < 30) {
       setNotice('Paste a job or scholarship description first.');
       return;
     }
-    const keywords = matchJobPost(state.profile, doc.purposeId, doc.targetPost, doc).keywords;
+    const keywords = matchJobPost(profile, doc.purposeId, doc.targetPost, doc).keywords;
     const score = (value: string) =>
       keywords.reduce((total, keyword) => total + (containsKeyword(value, keyword) ? 1 : 0), 0);
-    const sections = getOrderedSections(state.profile, doc.purposeId);
+    const sections = getOrderedSections(profile, doc.purposeId);
     const sectionOrder = [...sections]
       .sort((a, b) => {
         const aText = a.entries
@@ -371,7 +544,7 @@ function App() {
         return score(bText) - score(aText);
       })
       .map((section) => section.id);
-    const entryOrder = state.profile.sections
+    const entryOrder = profile.sections
       .flatMap((section) =>
         section.entries.map((entry) => ({
           entry,
@@ -386,22 +559,18 @@ function App() {
       )
       .sort((a, b) => score(b.text) - score(a.text))
       .map(({ entry }) => entry.id);
-    const next = {
-      ...doc,
-      id: makeId(),
-      name: `${doc.name} - tailored`,
+    copyCurrentCv(`${doc.name} - tailored`, (copy) => ({
+      ...copy,
       sectionOrder,
       entryOrder,
       targetKeywords: keywords,
-      updatedAt: new Date().toISOString(),
-    };
-    setState((previous) => ({ ...previous, documents: [...previous.documents, next], activeDocId: next.id }));
+    }));
     setPage('builder');
     setBuilderView('page');
     setNotice(
       'Created a separate tailored CV version. Matching entries and sections are prioritised; no facts were added. Review the content and save a checkpoint if needed.',
     );
-  }, [doc, state.profile, setState]);
+  }, [doc, profile, copyCurrentCv]);
 
   const setModeAndGo = (nextMode: Mode) => {
     setMode(nextMode);
@@ -434,40 +603,52 @@ function App() {
         importingLook && file.type.startsWith('image/') ? await detectImageStyle(file) : undefined;
       const result = await readCVFile(file);
       if (result.state) {
+        const problem = projectFileProblem(result.state);
+        if (problem) throw new Error(problem);
         const imported = normalizeState(result.state);
         if (!imported) throw new Error('This project file is missing required data.');
+        const people = imported.people.length;
+        const cvs = imported.documents.length;
         if (
           !window.confirm(
-            'Open this project? It replaces everything in CV Studio on this device (profile, CVs, applications and versions). Use "Save project" first if you want to keep the current work.',
+            `Add ${people} ${people === 1 ? 'person' : 'people'} and ${cvs} CV${cvs === 1 ? '' : 's'} from "${file.name}" to your library? Nothing you already have is changed.`,
           )
         )
           return;
-        setState({ ...imported, preferences: { ...imported.preferences, language, level } });
+        let firstCv: string | undefined;
+        setState((previous) => {
+          const merged = mergeLibrary(previous, imported);
+          firstCv = merged.firstCvId;
+          return { ...merged.state, activeDocId: merged.firstCvId ?? previous.activeDocId };
+        });
         setPage('builder');
         setBuilderView('page');
-        setNotice('Project opened successfully.');
+        setNotice(
+          firstCv === undefined
+            ? 'Project added to your library.'
+            : 'Project added to your library and opened.',
+        );
       } else if (result.profile) {
-        if (
-          hasOwnWork &&
-          !window.confirm(
-            'Replace your current master profile with the imported CV? Your current profile will be kept as a restore point in More tools → Versions.',
-          )
-        )
-          return;
-        if (hasOwnWork) setState((previous) => withCheckpoint(previous, `Before importing ${file.name}`));
-        if (importingLook) {
-          if (imageStyle)
-            updateDoc({
-              templateId: imageStyle.templateId,
-              pageSize: imageStyle.pageSize,
-              theme: { ...doc.theme, primary: imageStyle.primary, accent: imageStyle.accent },
-            });
-          else if (result.layout)
-            updateDoc({ templateId: result.layout.templateId, pageSize: result.layout.pageSize });
-          else if (file.name.toLowerCase().endsWith('.docx'))
-            updateDoc({ templateId: 'ats-classic', pageSize: 'A4' });
-        }
-        updateProfile(() => result.profile!);
+        // The look of the imported file, used for the new CV in "Use this look".
+        const look: Partial<CvDocument> | undefined = !importingLook
+          ? undefined
+          : imageStyle
+            ? {
+                templateId: imageStyle.templateId,
+                pageSize: imageStyle.pageSize,
+                theme: { ...doc.theme, primary: imageStyle.primary, accent: imageStyle.accent },
+              }
+            : result.layout
+              ? { templateId: result.layout.templateId, pageSize: result.layout.pageSize }
+              : file.name.toLowerCase().endsWith('.docx')
+                ? { templateId: 'ats-classic', pageSize: 'A4' }
+                : undefined;
+        const added = await addCvWithContent(result.profile, {
+          name: file.name.replace(/\.[^.]+$/, '') || 'Imported CV',
+          source: `“${file.name}”`,
+          look,
+        });
+        if (!added) return;
         setPage('builder');
         setBuilderView(importingLook ? 'page' : 'form');
         setMode(importingLook ? 'restyle' : 'quick');
@@ -594,29 +775,21 @@ function App() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const hasOwnWork =
-    !state.profile.isDemo &&
-    Boolean(
-      state.profile.basics.name.trim() ||
-      state.profile.summary.trim() ||
-      state.profile.sections.some((section) => section.entries.length),
-    );
-
+  /** The example CV is a separate example person, so it never mixes with anyone's real details. */
   const showExample = () => {
-    if (
-      hasOwnWork &&
-      !window.confirm(
-        'Load the example CV? Your own profile is saved as a restore point in More tools → Versions.',
-      )
-    )
-      return;
+    const example = personFromProfile(createDemoProfile());
+    const cv = createCv(example.id, 'Example CV');
     setState((previous) => ({
-      ...(hasOwnWork ? withCheckpoint(previous, 'Before loading the example CV') : previous),
-      profile: createDemoProfile(),
+      ...previous,
+      people: [...previous.people, example],
+      documents: [...previous.documents, cv],
+      activeDocId: cv.id,
     }));
     setPage('builder');
     setBuilderView('page');
-    setNotice('This is an example CV. Use "Start blank" in the form when you are ready to write your own.');
+    setNotice(
+      'This is an example person and CV, kept apart from your own. Delete it any time under People & data.',
+    );
   };
 
   /**
@@ -624,18 +797,38 @@ function App() {
    * are easy to miss and costly once sent. The user can still continue.
    */
   const confirmReadyToExport = () => {
-    const problems: string[] = [];
-    if (state.profile.isDemo)
-      problems.push('It still contains the example person (Alex Morgan) and their sample details.');
-    if (!state.profile.basics.name.trim()) problems.push('Your name is missing.');
-    const email = state.profile.basics.email.trim();
-    if (!email) problems.push('Your email address is missing.');
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
-      problems.push(`The email address "${email}" does not look right.`);
+    const problems = issues.filter((issue) => issue.severity === 'error').map((issue) => issue.message);
     return (
       !problems.length ||
       window.confirm(`Before you download:\n\n- ${problems.join('\n- ')}\n\nDownload anyway?`)
     );
+  };
+
+  /** Takes the user to the field or section an issue is about. */
+  const fixIssue = (issue: CvIssue) => {
+    if (!issue.fix) return;
+    setPage('builder');
+    setMode('quick');
+    if (level === 'easy') setLevel('standard');
+    setBuilderView('form');
+    if ('field' in issue.fix) {
+      const id = `field-${issue.fix.field}`;
+      window.setTimeout(() => {
+        const element = document.getElementById(id);
+        element?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        element?.focus();
+        if (!element && issue.fix && 'field' in issue.fix && issue.fix.field === 'photoDataUrl')
+          photoInputRef.current?.click();
+      }, 60);
+      return;
+    }
+    const type = issue.fix.section;
+    const existing = profile.sections.find((section) => section.type === type);
+    if (existing) {
+      setShowAllSections(true);
+      setExpandedSection(existing.id);
+      setSelectedSection(existing.id);
+    } else addSection(type);
   };
 
   const exportPDF = () => {
@@ -645,19 +838,30 @@ function App() {
     window.setTimeout(() => window.print(), 80);
   };
 
-  const exportProject = () => {
-    downloadJSON(createProjectSnapshot(state), `${slugify(doc.name)}.cvstudio.json`);
-    setNotice('Project backup downloaded. Keep it somewhere safe to move your CV to another device.');
+  /** A backup of the whole library: every person, CV, image, application and version. */
+  const exportProject = async () => {
+    try {
+      const everything = await storageActions.everything();
+      downloadJSON(
+        createProjectSnapshot(everything),
+        `cv-studio-backup-${new Date().toISOString().slice(0, 10)}.cvstudio.json`,
+      );
+      setNotice(
+        'Backup downloaded. Keep it somewhere safe; open it on another device to bring everything across.',
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? `Backup failed: ${error.message}` : 'Backup failed.');
+    }
   };
 
   const exportWord = async () => {
     if (!confirmReadyToExport()) return;
     try {
       await exportDocx(
-        state.profile,
+        profile,
         doc.purposeId,
         doc.pageSize,
-        `${slugify(state.profile.basics.name || doc.name)}_CV.docx`,
+        `${slugify(profile.basics.name || doc.name)}_CV.docx`,
         doc,
       );
       setNotice('Word document generated. Complex custom designs use a clean, single-column layout.');
@@ -669,34 +873,34 @@ function App() {
   const resetToBlank = () => {
     if (
       !window.confirm(
-        'Clear the sample profile and start with a blank profile? This replaces the current master profile.',
+        `Clear all of ${personLabel({ name: person.basics.name })}’s details and start blank? Their CVs keep their designs.`,
       )
     )
       return;
-    updateProfile(() => createBlankProfile());
-    setNotice('Blank profile ready. Your CVs and design settings are still here.');
+    const blank = createBlankProfile();
+    updatePerson(person.id, (current) => ({ ...current, ...blank, id: current.id, isDemo: false }));
+    setNotice('Blank details ready. The CVs and their design settings are still here.');
   };
 
   const clearAll = async () => {
     if (
       !window.confirm(
-        'Clear all CV Studio data stored on this device? Download a project backup first if you need one.',
+        `Delete everything in your CV library (${storage.label}): every person, CV, image, application and version? Save a backup first if you need one.`,
       )
     )
       return;
-    await clearAppState();
-    const blankProfile = createBlankProfile();
-    const blankDoc = createDocument('My first CV');
-    setState({
-      profile: blankProfile,
-      documents: [blankDoc],
-      activeDocId: blankDoc.id,
-      applications: [],
-      savedTemplates: [],
-    });
-    // Otherwise Undo would bring the cleared CV back, which matters on shared computers.
-    clearHistory();
-    setNotice('Local data cleared. A blank workspace is ready.');
+    try {
+      await storageActions.clearEverything();
+      // Otherwise Undo would bring the cleared CVs back, which matters on shared computers.
+      clearHistory();
+      setNotice('Your CV library was cleared. A blank workspace is ready.');
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? `Could not clear everything: ${error.message}`
+          : 'Could not clear everything.',
+      );
+    }
   };
 
   const navItems: { id: Page; label: string; icon: IconName }[] = [
@@ -706,9 +910,52 @@ function App() {
     { id: 'resources', label: 'Resources', icon: 'compass' },
     { id: 'applications', label: 'Applications', icon: 'briefcase' },
     { id: 'tools', label: 'More tools', icon: 'plus' },
+    { id: 'people', label: 'People & data', icon: 'people' },
   ];
 
   // Editing before the saved workspace has loaded would be overwritten by the load.
+  if (storage.status === 'needs-permission')
+    return (
+      <div className="startup-screen">
+        <div className="panel-card">
+          <h1>Open your CV library</h1>
+          <p>
+            Your CVs are saved in the folder <strong>{storage.label}</strong> on this computer. For your
+            privacy the browser asks again before CV Studio may use it.
+          </p>
+          <div className="tool-button-row">
+            <button className="button button-primary" onClick={() => void storageActions.reconnect()}>
+              Allow access to “{storage.label}”
+            </button>
+            <button className="button button-light" onClick={() => void storageActions.useBrowserInstead()}>
+              Use the copy in this browser
+            </button>
+          </div>
+          <p className="mini-help">
+            If the folder was moved or deleted, choose “Use the copy in this browser” and pick the folder
+            again under People &amp; data.
+          </p>
+        </div>
+      </div>
+    );
+  if (storage.status === 'error')
+    return (
+      <div className="startup-screen">
+        <div className="panel-card">
+          <h1>Your CV library could not be opened</h1>
+          <p>{storage.error}</p>
+          <div className="tool-button-row">
+            <button className="button button-primary" onClick={() => void storageActions.reload()}>
+              Try again
+            </button>
+            <button className="button button-light" onClick={() => void storageActions.useBrowserInstead()}>
+              Open the copy in this browser
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  // Editing before the library has loaded would be overwritten by the load.
   if (!ready) return <div className="lazy-loading">Opening your CVs…</div>;
 
   return (
@@ -753,17 +1000,45 @@ function App() {
                 <Icon name={item.icon} />
               </span>
               <span>{translated(item.label)}</span>
-              {item.id === 'builder' && <span className="nav-count">{state.documents.length}</span>}
+              {item.id === 'builder' && <span className="nav-count">{listCvs(state).length}</span>}
             </button>
           ))}
         </nav>
         <div className="sidebar-spacer" />
+        {!pwa.installed && (pwa.canInstall || pwa.iosHint) && (
+          <div className="install-card">
+            <strong>Install CV Studio</strong>
+            {pwa.canInstall ? (
+              <>
+                <p>Opens like an app and works without internet. Nothing else to install.</p>
+                <button
+                  className="button button-primary button-block"
+                  onClick={() =>
+                    void installApp().then((done) => {
+                      if (done)
+                        setNotice(
+                          'CV Studio is installed. Open it from your desktop, Start menu or home screen.',
+                        );
+                    })
+                  }
+                >
+                  Install app
+                </button>
+              </>
+            ) : (
+              <p>
+                On iPhone or iPad: tap the Share button in Safari, then <b>Add to Home Screen</b>. It then
+                works without internet.
+              </p>
+            )}
+          </div>
+        )}
         <div className="privacy-card">
           <div className="privacy-icon">*</div>
           <strong>Private by design</strong>
           <p>{translated('Your CV stays on your device.')}</p>
           <span className="privacy-status">
-            <i /> Local saving is on
+            <i /> {pwa.offlineReady ? 'Works offline' : 'Local saving is on'}
           </span>
         </div>
         <button className="nav-item muted-nav" onClick={() => setShowSettings(true)}>
@@ -798,7 +1073,9 @@ function App() {
                       ? translated('Opportunities')
                       : page === 'applications'
                         ? translated('Applications')
-                        : translated('More tools')}
+                        : page === 'people'
+                          ? translated('People & data')
+                          : translated('More tools')}
             </strong>
           </div>
           <div className="top-actions">
@@ -841,7 +1118,7 @@ function App() {
               </select>
             </label>
             <button className="avatar-button" onClick={() => setShowSettings(true)} aria-label="Settings">
-              {state.profile.basics.name.trim().slice(0, 1).toUpperCase() || 'U'}
+              {profile.basics.name.trim().slice(0, 1).toUpperCase() || 'U'}
             </button>
           </div>
         </header>
@@ -882,6 +1159,11 @@ function App() {
               <div>
                 <div className="eyebrow">YOUR WORKSPACE / CV EDITOR</div>
                 <h1>{doc.name}</h1>
+                {listPeople(state).length > 1 && (
+                  <button className="person-chip" onClick={() => setPage('people')}>
+                    For {personLabel({ name: person.basics.name })}
+                  </button>
+                )}
                 <p>One profile. Every application. Make it yours.</p>
               </div>
               <div className="heading-actions">
@@ -932,9 +1214,18 @@ function App() {
               </div>
             </div>
 
+            {builderView !== 'designer' && (
+              <ScopeBar
+                personName={person.basics.name}
+                cvCount={cvCount}
+                scope={scope}
+                locked={scopeLocked}
+                setScope={setScope}
+              />
+            )}
             {level === 'easy' && mode === 'quick' && builderView === 'form' ? (
               <EasyWizard
-                profile={state.profile}
+                profile={profile}
                 step={easyStep}
                 setStep={setEasyStep}
                 selectedRole={easyRole}
@@ -969,12 +1260,12 @@ function App() {
                     <div className="profile-form-grid">
                       <div className="photo-field">
                         <button
-                          className={`photo-upload ${state.profile.basics.photoDataUrl ? 'has-photo' : ''}`}
+                          className={`photo-upload ${profile.basics.photoDataUrl ? 'has-photo' : ''}`}
                           onClick={() => photoInputRef.current?.click()}
                           aria-label="Upload profile photo"
                         >
-                          {state.profile.basics.photoDataUrl ? (
-                            <img src={state.profile.basics.photoDataUrl} alt="Profile" />
+                          {profile.basics.photoDataUrl ? (
+                            <img src={profile.basics.photoDataUrl} alt="Profile" />
                           ) : (
                             <span>+</span>
                           )}
@@ -984,47 +1275,54 @@ function App() {
                       <div className="field-grid">
                         <Field
                           label="Full name"
-                          value={state.profile.basics.name}
+                          value={profile.basics.name}
                           onChange={(value) => updateBasics('name', value)}
+                          id="field-name"
                           placeholder="e.g. Samira Rahman"
                           required
                         />
                         <Field
                           label="Professional headline"
-                          value={state.profile.basics.headline}
+                          value={profile.basics.headline}
                           onChange={(value) => updateBasics('headline', value)}
+                          id="field-headline"
                           placeholder="e.g. Marketing graduate"
                         />
                         <Field
                           label="Email address"
-                          value={state.profile.basics.email}
+                          value={profile.basics.email}
                           onChange={(value) => updateBasics('email', value)}
+                          id="field-email"
                           placeholder="you@example.com"
                           type="email"
                           required
                         />
                         <Field
                           label="Phone number"
-                          value={state.profile.basics.phone}
+                          value={profile.basics.phone}
                           onChange={(value) => updateBasics('phone', value)}
+                          id="field-phone"
                           placeholder="+880 1XXX-XXXXXX"
                         />
                         <Field
                           label="City / location"
-                          value={state.profile.basics.location}
+                          value={profile.basics.location}
                           onChange={(value) => updateBasics('location', value)}
+                          id="field-location"
                           placeholder="Dhaka, Bangladesh"
                         />
                         <Field
                           label="LinkedIn"
-                          value={state.profile.basics.linkedin}
+                          value={profile.basics.linkedin}
                           onChange={(value) => updateBasics('linkedin', value)}
+                          id="field-linkedin"
                           placeholder="linkedin.com/in/you"
                         />
                         <Field
                           label="Portfolio / website"
-                          value={state.profile.basics.website}
+                          value={profile.basics.website}
                           onChange={(value) => updateBasics('website', value)}
+                          id="field-website"
                           placeholder="yourportfolio.com"
                         />
                       </div>
@@ -1044,8 +1342,7 @@ function App() {
                         className="icon-button"
                         onClick={() =>
                           listen(
-                            state.profile.summary ||
-                              'Write two or three sentences about your strengths and goals.',
+                            profile.summary || 'Write two or three sentences about your strengths and goals.',
                           )
                         }
                         title="Read aloud"
@@ -1054,14 +1351,15 @@ function App() {
                       </button>
                     </div>
                     <textarea
+                      id="field-summary"
                       className="text-area summary-area"
-                      value={state.profile.summary}
+                      value={profile.summary}
                       onChange={(event) => updateSummary(event.target.value)}
                       placeholder="Write 2-4 lines about your strengths, experience and the value you bring."
                       rows={4}
                     />
                     <div className="field-footnote">
-                      <span>{state.profile.summary.trim().split(/\s+/).filter(Boolean).length} words</span>
+                      <span>{profile.summary.trim().split(/\s+/).filter(Boolean).length} words</span>
                       <span>Tip: keep it specific and easy to scan.</span>
                     </div>
                   </div>
@@ -1115,11 +1413,11 @@ function App() {
                         </div>
                       </div>
                       <span className="section-count">
-                        {state.profile.sections.filter((section) => section.entries.length > 0).length} active
+                        {profile.sections.filter((section) => section.entries.length > 0).length} active
                       </span>
                     </div>
                     <div className="section-list">
-                      {state.profile.sections
+                      {profile.sections
                         .filter(
                           (section) =>
                             showAllSections || section.entries.length > 0 || section.id === expandedSection,
@@ -1143,7 +1441,7 @@ function App() {
                           />
                         ))}
                       {!showAllSections &&
-                        state.profile.sections.every((section) => section.entries.length === 0) && (
+                        profile.sections.every((section) => section.entries.length === 0) && (
                           <div className="empty-inline">
                             <strong>No sections yet</strong>
                             <span>Add education, work, skills or a project to start filling your CV.</span>
@@ -1159,12 +1457,12 @@ function App() {
                       </button>
                       <SectionAdder
                         onAdd={addSection}
-                        existing={state.profile.sections.map((section) => section.type)}
+                        existing={profile.sections.map((section) => section.type)}
                       />
                     </div>
                   </div>
 
-                  {state.profile.isDemo && (
+                  {profile.isDemo && (
                     <div className="demo-note">
                       <span>i</span>
                       <div>
@@ -1180,17 +1478,50 @@ function App() {
                   )}
                 </div>
                 <aside className="form-side-column">
-                  <CompletenessCard
-                    score={completeness.score}
-                    missing={completeness.missing}
-                    onFix={() => {
-                      const first = state.profile.sections.find((section) => section.type === 'education');
-                      if (first) {
-                        setExpandedSection(first.id);
-                        setSelectedSection(first.id);
-                      } else setNotice(`Add these details: ${completeness.missing.join(', ')}`);
+                  <CvChangesCard
+                    doc={doc}
+                    person={person}
+                    onReset={(key) =>
+                      setState((previous) => ({
+                        ...previous,
+                        documents: previous.documents.map((item) =>
+                          item.id !== doc.id
+                            ? item
+                            : key === 'summary'
+                              ? { ...item, summaryOverride: undefined, updatedAt: new Date().toISOString() }
+                              : resetBasicsOverride(item, key),
+                        ),
+                      }))
+                    }
+                    onShare={(key) =>
+                      setState((previous) => {
+                        const current = previous.documents.find((item) => item.id === doc.id);
+                        const owner = current && getPerson(previous, current.personId);
+                        if (!current || !owner) return previous;
+                        const result =
+                          key === 'summary'
+                            ? {
+                                person: { ...owner, summary: current.summaryOverride ?? owner.summary },
+                                cv: { ...current, summaryOverride: undefined },
+                              }
+                            : promoteBasicsToShared(owner, current, key);
+                        return {
+                          ...previous,
+                          people: previous.people.map((item) =>
+                            item.id === owner.id ? result.person : item,
+                          ),
+                          documents: previous.documents.map((item) =>
+                            item.id === current.id ? result.cv : item,
+                          ),
+                        };
+                      })
+                    }
+                    onOpenWording={() => {
+                      setToolsTab('overrides');
+                      setPage('tools');
                     }}
                   />
+                  <CompletenessCard issues={issues} onFix={fixIssue} />
                   <div className="panel-card side-card">
                     <div className="side-card-heading">
                       <span className="small-icon">T</span>
@@ -1273,7 +1604,7 @@ function App() {
                           const nextSpacing = estimatedPages > 1 ? 'compact' : 'normal';
                           updateDoc({ theme: { ...doc.theme, spacing: nextSpacing } });
                           setNotice(
-                            `Auto-fit set ${nextSpacing} spacing. Estimated length: ${estimateCVPages(state.profile, doc.purposeId, nextSpacing, doc)} page(s); all content is retained. Check the print preview before submitting.`,
+                            `Auto-fit set ${nextSpacing} spacing. Estimated length: ${estimateCVPages(profile, doc.purposeId, nextSpacing, doc)} page(s); all content is retained. Check the print preview before submitting.`,
                           );
                         }}
                       >
@@ -1286,7 +1617,7 @@ function App() {
                   </div>
                   <div className="printable-area">
                     <CVPreview
-                      profile={state.profile}
+                      profile={profile}
                       doc={doc}
                       onSelectSection={(sectionId) => {
                         setSelectedSection(sectionId);
@@ -1381,21 +1712,16 @@ function App() {
                       className="button button-light button-block top-gap"
                       onClick={() => {
                         // A twin is a separate version, so the designed CV stays as it was.
-                        const twin = {
-                          ...createDocument(`${doc.name} - ATS`, doc),
+                        copyCurrentCv(`${doc.name} - ATS`, (twin) => ({
+                          ...twin,
                           templateId: 'ats-classic',
                           theme: {
-                            ...doc.theme,
+                            ...twin.theme,
                             primary: '#20283b',
                             accent: '#4b5563',
                             font: 'Arial' as const,
                             spacing: 'compact' as const,
                           },
-                        };
-                        setState((previous) => ({
-                          ...previous,
-                          documents: [...previous.documents, twin],
-                          activeDocId: twin.id,
                         }));
                         setNotice(
                           'Created a plain, ATS-friendly copy of this CV. Your designed version is unchanged in My CVs.',
@@ -1461,8 +1787,8 @@ function App() {
                       className="button button-light button-block top-gap"
                       onClick={() =>
                         downloadJSON(
-                          toJSONResume(state.profile, doc.purposeId, doc),
-                          `${slugify(state.profile.basics.name || 'resume')}-json-resume.json`,
+                          toJSONResume(profile, doc.purposeId, doc),
+                          `${slugify(profile.basics.name || 'resume')}-json-resume.json`,
                         )
                       }
                     >
@@ -1474,7 +1800,7 @@ function App() {
             ) : (
               <Suspense fallback={<div className="lazy-loading">Opening the designer…</div>}>
                 <DesignerWorkspace
-                  profile={state.profile}
+                  profile={profile}
                   doc={doc}
                   updateDoc={updateDoc}
                   onEditField={(field, value) =>
@@ -1506,7 +1832,7 @@ function App() {
 
         {page === 'match' && (
           <JobMatchPage
-            profile={state.profile}
+            profile={profile}
             doc={doc}
             updateDoc={updateDoc}
             onBack={() => {
@@ -1524,19 +1850,74 @@ function App() {
             setScholarshipFilter={setScholarshipFilter}
             jobFilter={jobFilter}
             setJobFilter={setJobFilter}
-            profile={state.profile}
+            profile={profile}
             onStart={() => setModeAndGo('quick')}
           />
         )}
         {page === 'applications' && (
-          <ApplicationsPage state={state} setState={setState} onSelectDoc={selectDocument} />
+          <ApplicationsPage
+            state={state}
+            setState={setState}
+            onSelectDoc={selectDocument}
+            loadPerson={loadPerson}
+            onOpenSnapshot={async (application) => {
+              const meta = listCvs(state).find((cv) => cv.id === application.cvId);
+              if (meta && !(await loadPerson(meta.personId))) return;
+              setState((previous) => {
+                const snapshot = previous.versions?.find(
+                  (version) => version.id === application.submittedSnapshotId,
+                );
+                const owner = snapshot && getPerson(previous, snapshot.personId || meta?.personId || '');
+                if (!snapshot || !owner) return previous;
+                const result = cvFromContent(
+                  owner,
+                  snapshot.profile,
+                  snapshot.document,
+                  `Sent to ${application.organization}`,
+                );
+                return {
+                  ...previous,
+                  people: previous.people.map((item) => (item.id === owner.id ? result.person : item)),
+                  documents: [...previous.documents, result.cv],
+                  activeDocId: result.cv.id,
+                };
+              });
+              setPage('builder');
+              setBuilderView('page');
+              setNotice(
+                'This is a copy of the CV exactly as you sent it, opened as a new CV. Your other CVs are unchanged.',
+              );
+            }}
+          />
+        )}
+        {page === 'people' && (
+          <PeoplePage
+            state={state}
+            setState={setState}
+            activePersonId={person.id}
+            storage={storage}
+            storageActions={storageActions}
+            loadPerson={loadPerson}
+            onOpenCv={(cvId) => {
+              void selectDocument(cvId);
+            }}
+            onNotice={setNotice}
+          />
         )}
         {page === 'tools' && (
           <Suspense fallback={<div className="lazy-loading">Loading tools…</div>}>
             <AdvancedTools
+              key={toolsTab}
+              initialTab={toolsTab}
               state={state}
               setState={setState}
               doc={doc}
+              profile={profile}
+              person={person}
+              library={{
+                everything: storageActions.everything,
+                replaceEverything: storageActions.replaceEverything,
+              }}
               updateDoc={updateDoc}
               updateProfile={updateProfile}
               onNotice={setNotice}
@@ -1606,8 +1987,14 @@ function App() {
         />
       )}
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
+      {choiceRequest && <ChoiceDialog request={choiceRequest} onDone={() => setChoiceRequest(null)} />}
       {showSettings && (
         <SettingsModal
+          storageLabel={storage.kind === 'folder' ? `the folder “${storage.label}”` : 'this browser'}
+          onOpenLibrary={() => {
+            setShowSettings(false);
+            setPage('people');
+          }}
           onClose={() => setShowSettings(false)}
           level={level}
           setLevel={setLevel}

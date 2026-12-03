@@ -1249,26 +1249,15 @@ export function createDemoProfile(): Profile {
   };
 }
 
-function makeDoc(): CvDocument {
-  return {
-    id: uid(),
-    name: 'My first CV',
-    purposeId: 'job-corporate',
-    templateId: 'modern-minimal',
-    pageSize: 'A4',
-    theme: { ...DEFAULT_THEME },
-    targetPost: '',
-    designElements: createDesignElements(),
-    updatedAt: new Date().toISOString(),
-  };
-}
-
 export function createInitialState(): AppState {
-  const doc = makeDoc();
+  // New users start blank so example claims can never end up in a real CV by accident.
+  const profile = createBlankProfile();
+  const stamp = new Date().toISOString();
+  const doc = { ...createDocument('My first CV'), personId: profile.id };
   return {
-    // New users start blank so example claims can never end up in a real CV by accident.
-    profile: createBlankProfile(),
+    people: [{ ...profile, createdAt: stamp, updatedAt: stamp }],
     documents: [doc],
+    catalog: { people: [], cvs: [] },
     activeDocId: doc.id,
     applications: [],
     savedTemplates: [],
@@ -1300,6 +1289,8 @@ export function createDocument(name = 'Untitled CV', source?: CvDocument): CvDoc
       }
     : {
         id: uid(),
+        // Set by the caller, which knows which person the CV is for.
+        personId: '',
         name,
         purposeId: 'job-corporate',
         templateId: 'ats-classic',

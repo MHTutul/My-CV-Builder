@@ -20,13 +20,17 @@ export default function AdvancedTools({
   state,
   setState,
   doc,
+  profile,
+  person,
   updateDoc,
   updateProfile,
   onNotice,
+  library,
   onSelectDoc,
   onStartDesigner,
-}: AdvancedToolsProps) {
-  const [tab, setTab] = useState<ToolTab>('letters');
+  initialTab = 'letters',
+}: AdvancedToolsProps & { initialTab?: ToolTab }) {
+  const [tab, setTab] = useState<ToolTab>(initialTab);
   const [pasteText, setPasteText] = useState('');
   const [aiTask, setAiTask] = useState<AiTask>('rewrite');
   const [referenceImage, setReferenceImage] = useState<File | null>(null);
@@ -63,9 +67,12 @@ export default function AdvancedTools({
     state,
     setState,
     doc,
+    profile,
+    person,
     updateDoc,
     updateProfile,
     onNotice,
+    library,
     onSelectDoc,
     onStartDesigner,
     shared,
@@ -88,7 +95,7 @@ export default function AdvancedTools({
         <div>
           <strong>Your CV stays on this device by default.</strong>
           <p>
-            Only OCR code/language data, explicit AI requests, public template browsing, or encrypted GitHub
+            Only OCR code/language data, explicit AI requests, public template imports, or encrypted GitHub
             sync contact external services. Each network feature is opt-in.
           </p>
         </div>

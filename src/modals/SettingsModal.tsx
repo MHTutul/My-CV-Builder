@@ -1,6 +1,8 @@
 import type { Level } from '../appTypes';
 
 export function SettingsModal({
+  storageLabel,
+  onOpenLibrary,
   onClose,
   level,
   setLevel,
@@ -9,6 +11,8 @@ export function SettingsModal({
   onReset,
   onClear,
 }: {
+  storageLabel: string;
+  onOpenLibrary: () => void;
   onClose: () => void;
   level: Level;
   setLevel: (level: Level) => void;
@@ -53,29 +57,33 @@ export function SettingsModal({
           </div>
         </div>
         <div className="settings-section">
-          <h3>Backup and move your data</h3>
+          <h3>Where your CVs are saved</h3>
           <p>
-            Your profile and CVs are stored in this browser. Export a project file to make a backup or move to
-            another device.
+            Your people and CVs are saved in {storageLabel} on this computer. Choose a folder, see each
+            person’s saved details, or add people under People &amp; data. Download a backup to move
+            everything to another device.
           </p>
           <div className="settings-actions">
-            <button className="button button-primary" onClick={onExport}>
-              Download project backup
+            <button className="button button-primary" onClick={onOpenLibrary}>
+              People &amp; data
+            </button>
+            <button className="button button-light" onClick={onExport}>
+              Download backup
             </button>
             <button className="button button-light" onClick={onOpen}>
-              Open project / CV file
+              Open backup / CV file
             </button>
           </div>
         </div>
         <div className="settings-section">
           <h3>Start over</h3>
-          <p>Use a blank profile to remove the sample content, or clear all local data from this browser.</p>
+          <p>Clear the open person’s details, or delete everything in the CV library.</p>
           <div className="settings-actions">
             <button className="button button-light" onClick={onReset}>
-              Use blank profile
+              Clear this person’s details
             </button>
             <button className="button button-danger" onClick={onClear}>
-              Clear local data
+              Delete everything
             </button>
           </div>
         </div>

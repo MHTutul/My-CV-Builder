@@ -2,7 +2,7 @@ import { downloadBlob, slugify } from '../../utils';
 import { generateLetter, generateSop } from '../../lib/writing';
 import type { ToolTabProps } from '../toolTypes';
 
-export function LettersTab({ state, doc, updateDoc, shared }: ToolTabProps) {
+export function LettersTab({ profile, doc, updateDoc, shared }: ToolTabProps) {
   const { setAiTask } = shared;
 
   return (
@@ -40,11 +40,7 @@ export function LettersTab({ state, doc, updateDoc, shared }: ToolTabProps) {
             className="button button-primary"
             onClick={() =>
               updateDoc({
-                coverLetter: generateLetter(
-                  state.profile,
-                  doc.targetOrganization || '',
-                  doc.targetRole || '',
-                ),
+                coverLetter: generateLetter(profile, doc.targetOrganization || '', doc.targetRole || ''),
               })
             }
           >
@@ -54,11 +50,7 @@ export function LettersTab({ state, doc, updateDoc, shared }: ToolTabProps) {
             className="button button-light"
             onClick={() =>
               updateDoc({
-                statementOfPurpose: generateSop(
-                  state.profile,
-                  doc.targetOrganization || '',
-                  doc.targetRole || '',
-                ),
+                statementOfPurpose: generateSop(profile, doc.targetOrganization || '', doc.targetRole || ''),
               })
             }
           >

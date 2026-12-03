@@ -1,32 +1,61 @@
 # CV Studio
 
-CV Studio is a local-first CV and resume builder built with React, TypeScript and Vite. The project is designed around the product brief supplied for this build: one master profile, purpose-specific CV versions, editable visual themes, and privacy-first local storage.
+CV Studio is a private CV and resume builder for students and first-time job seekers, and for anyone who makes CVs for others (teachers, career offices). It runs as an installable app that works offline; CVs are saved on the user's own computer, never uploaded.
 
-## Run locally
+**Open it:** https://mhtutul.github.io/My-CV-Builder/
 
-Requirements: Node.js 20.19+ or 22.12+ and npm.
+## Install (no setup needed)
+
+Nothing has to be installed by hand: no npm, no Node.js, no downloads.
+
+- **Windows, Mac, Linux, Chromebook (Chrome or Edge):** open the link above and press **Install app** in the sidebar (or the install icon in the address bar). CV Studio then opens from the Start menu, Dock or desktop like any other app.
+- **Android (Chrome):** open the link and choose **Install app**.
+- **iPhone / iPad (Safari):** open the link, tap **Share**, then **Add to Home Screen**.
+- **Firefox:** use it in the browser; it still works offline after the first visit.
+
+After the first visit every part of the app is stored on the device, including the PDF reader, the Bangla fonts and the text-recognition (OCR) engine with English and Bangla, so it works without internet. New versions install themselves in the background; the app shows **Update now** when one is ready. Only optional features that are online by nature need internet: AI writing help, encrypted GitHub Gist backup and importing a template from a Gist.
+
+## Where CVs are saved
+
+- **People and CVs.** Each person's details (contacts, education, experience, ...) are saved once and shared by all of their CVs. A CV stores only what it does differently: its design, which items it leaves out, items added for it alone, and its own wording. One user can keep CVs for many people. Manage everything under **People & data**.
+- **Editing.** When a person has several CVs, the editor asks where a change goes: **This CV only** (the default, so another CV never changes by surprise) or **All CVs** of that person.
+- **On this computer.** By default the library is kept in the browser's storage on this device. In Chrome or Edge on a computer, **People & data → Save in a folder** keeps it as ordinary files in a folder you choose, which you can back up, copy or edit:
+
+  ```text
+  library.json          list of people and CVs, applications, templates, preferences
+  people/<id>.json      one person's details, stored once
+  cvs/<id>.json         one CV: its design and only what it changes
+  versions/<id>.json    saved versions, including the exact CV sent with an application
+  assets/<hash>.png     each image once, however many CVs use it
+  ```
+
+  Only the files of the person being worked on are read. Changes are written as you type, and only the files that changed. Edits made to the files outside the app are picked up with **Reload from folder**; a file that cannot be read is reported, never overwritten.
+
+- **Moving.** **Settings & data → Download backup** saves everything in one file; opening it on another device adds its people and CVs to that library.
+
+## For developers
+
+The app is React + TypeScript + Vite. Every push to `main` in this repository (`MHTutul/My-CV-Builder`) is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`; pushes to other branches run `.github/workflows/ci.yml`. To work on it locally (Node.js 20.19+ or 22.12+):
 
 ```bash
 npm install
+```
+
+```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite. To create a production build:
-
 ```bash
-npm run build
-npm run preview
+npm test
 ```
 
-The app is configured for static hosting with a relative Vite base path, including GitHub Pages project sites. The production build registers a lightweight service worker so the app shell and same-origin assets can be cached for later offline visits.
-
-You do not need to run anything locally to use the app: every push to `main` (or `Boss`) is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`. Enable it once under **Settings → Pages → Source: GitHub Actions**.
+The build (`npm run build`) also writes the list of files the offline app stores into `dist/sw.js` and ships the OCR engine and language data from `node_modules` (see `vite.config.ts`).
 
 ## Included in this build
 
 - Five entry modes: Quick CV, Restyle my CV, Blank canvas, Use this look (content import), and Continue / open.
 - Easy, Standard and Pro working levels. Easy mode includes a step-by-step flow, browser read-aloud, optional speech recognition, job starter packs, and a no-formal-experience path.
-- A master profile with personal details, summary, education, work, research, projects, publications, skills, training, awards, languages, references, and custom sections.
+- People with shared details (stored once for all their CVs) including personal details, summary, education, work, research, projects, publications, skills, training, awards, languages, references, and custom sections.
 - Purpose presets for corporate jobs, tech jobs, internships, Master's scholarships, PhD/research, admissions, academic jobs, creative roles, trade jobs, overseas work and first jobs.
 - Twenty original CV looks, palette/font/spacing controls, A4/Letter selection, photo upload, a live CV preview with click-to-edit name, headline and summary, plus a content-preserving Auto-fit density control and approximate page-count estimate.
 - A basic DOM-based template designer with movable elements, field/section bindings, colour and size properties, and reusable saved templates.
@@ -48,15 +77,11 @@ This is a runnable first implementation, not every item in the full planning bri
 
 ## Privacy and data
 
-Profile, CV versions, saved templates and application notes stay in browser storage. Use **Save project** to download a `.cvstudio.json` backup. Use **Settings \& data** to open a project, switch work level, reset to a blank profile or clear local data. Imported files are parsed in the browser. The app contains no analytics. The optional AI tab sends the text or image shown to Anthropic only after the user enters their own API key, ticks the consent box and presses an AI button. Importing a CV or a shared link over an existing profile first saves a restore point in **More tools → Versions**.
+People, CVs, versions, templates and application notes stay on the user's computer (browser storage or a chosen folder). Imported files are read in the app; nothing is uploaded. The app contains no analytics. The optional AI tab sends the text or image shown to Anthropic only after the user enters their own API key, ticks the consent box and presses an AI button. Imports and shared links are always added as new CVs, so nothing already saved is replaced; opening a backup adds its people and CVs to the library.
 
 ## Deployment
 
-1. Push this folder to the `MehediHasanTutul/cv-studio` repository.
-2. Run `npm install` and `npm run build` in CI or locally.
-3. Publish the generated `dist/` folder with GitHub Pages. The relative base path is set in `vite.config.ts`.
-
-If using a GitHub Actions Pages workflow, install dependencies, run `npm run build`, and upload `dist/` as the Pages artifact.
+Deployment is automatic: merging into `main` of `MHTutul/My-CV-Builder` publishes the app to https://mhtutul.github.io/My-CV-Builder/ (GitHub Pages, source: GitHub Actions). The relative base path in `vite.config.ts` lets the same build run from any folder.
 
 ## Remaining production work
 

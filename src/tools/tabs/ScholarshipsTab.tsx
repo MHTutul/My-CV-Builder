@@ -3,11 +3,11 @@ import { SCHOLARSHIP_PRESETS, makeId } from '../../data';
 import { matchJobPost } from '../../utils';
 import type { ToolTabProps } from '../toolTypes';
 
-export function ScholarshipsTab({ state, setState, doc, updateDoc, onNotice }: ToolTabProps) {
+export function ScholarshipsTab({ profile, setState, doc, updateDoc, onNotice }: ToolTabProps) {
   const [scholarshipId, setScholarshipId] = useState<string>(SCHOLARSHIP_PRESETS[0].id);
   const matchResult = useMemo(
-    () => matchJobPost(state.profile, doc.purposeId, doc.targetPost, doc),
-    [state.profile, doc],
+    () => matchJobPost(profile, doc.purposeId, doc.targetPost, doc),
+    [profile, doc],
   );
   const selectedPreset =
     SCHOLARSHIP_PRESETS.find((preset) => preset.id === scholarshipId) || SCHOLARSHIP_PRESETS[0];
@@ -92,7 +92,9 @@ export function ScholarshipsTab({ state, setState, doc, updateDoc, onNotice }: T
         <p className="muted-copy">
           Current keyword coverage:{' '}
           <strong>
-            {doc.targetPost.trim().length > 30 ? `${matchResult.score}%` : 'not calculated yet'}
+            {doc.targetPost.trim().length > 30 && matchResult.score !== null
+              ? `${matchResult.score}%`
+              : 'not calculated yet'}
           </strong>
           . Paste a current official scholarship or job description in the Job match screen to compare it
           locally.

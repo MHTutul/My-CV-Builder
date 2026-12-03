@@ -14,7 +14,7 @@ type AiModel = (typeof AI_MODELS)[number]['id'];
 /** Models that accept server-side fallbacks, so a safety decline is retried on another model. */
 const FALLBACK_MODELS: readonly AiModel[] = ['claude-opus-5-5', 'claude-sonnet-5-5'];
 
-export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }: ToolTabProps) {
+export function AiTab({ profile, doc, updateDoc, updateProfile, onNotice, shared }: ToolTabProps) {
   const { aiTask, setAiTask, referenceImage, setReferenceImagePreview } = shared;
   const [aiKey, setAiKey] = useState('');
   const [aiModel, setAiModel] = useState<AiModel>(AI_MODELS[0].id);
@@ -23,7 +23,7 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
   const [aiResult, setAiResult] = useState('');
   const [aiOriginal, setAiOriginal] = useState('');
   const [aiEntryId, setAiEntryId] = useState(
-    state.profile.sections.flatMap((section) => section.entries)[0]?.id || '',
+    profile.sections.flatMap((section) => section.entries)[0]?.id || '',
   );
   const [aiBusy, setAiBusy] = useState(false);
   const callAI = async (prompt: string, image?: { mediaType: string; data: string }) => {
@@ -81,27 +81,26 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
     setAiBusy(true);
     setAiResult('');
     try {
-      const selectedEntry = state.profile.sections
+      const selectedEntry = profile.sections
         .flatMap((section) => section.entries)
         .find((entry) => entry.id === aiEntryId);
       const target =
         aiTask === 'summary'
-          ? state.profile.summary
+          ? profile.summary
           : aiTask === 'letter'
-            ? doc.coverLetter ||
-              generateLetter(state.profile, doc.targetOrganization || '', doc.targetRole || '')
+            ? doc.coverLetter || generateLetter(profile, doc.targetOrganization || '', doc.targetRole || '')
             : aiTask === 'sop'
               ? doc.statementOfPurpose ||
-                generateSop(state.profile, doc.targetOrganization || '', doc.targetRole || '')
+                generateSop(profile, doc.targetOrganization || '', doc.targetRole || '')
               : aiTask === 'bullet'
                 ? selectedEntry?.bullets.join('\n') || aiText
                 : aiText;
       setAiOriginal(target);
       const prompt = `You are a careful career-writing assistant. Improve the provided text for clarity, specificity, and professional tone. Do not invent qualifications, metrics, awards, dates, or facts. Keep placeholders where evidence is missing. Return only the revised draft.\n\nTask: ${aiTask}\nApplicant context: ${JSON.stringify(
         {
-          headline: state.profile.basics.headline,
-          summary: state.profile.summary,
-          education: state.profile.sections
+          headline: profile.basics.headline,
+          summary: profile.summary,
+          education: profile.sections
             .filter((section) => ['education', 'research', 'projects'].includes(section.type))
             .flatMap((section) => section.entries)
             .slice(0, 6)
@@ -128,7 +127,7 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
     else if (aiTask === 'letter') updateDoc({ coverLetter: aiResult });
     else if (aiTask === 'sop') updateDoc({ statementOfPurpose: aiResult });
     else if (aiTask === 'bullet') {
-      const entry = state.profile.sections
+      const entry = profile.sections
         .flatMap((section) => section.entries)
         .find((item) => item.id === aiEntryId);
       if (!entry) {
@@ -273,7 +272,7 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
           <label className="select-field">
             <span>CV entry to update</span>
             <select value={aiEntryId} onChange={(event) => setAiEntryId(event.target.value)}>
-              {state.profile.sections
+              {profile.sections
                 .flatMap((section) => section.entries.map((entry) => ({ entry, section: section.title })))
                 .map(({ entry, section }) => (
                   <option value={entry.id} key={entry.id}>

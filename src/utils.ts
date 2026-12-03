@@ -299,7 +299,8 @@ export function matchJobPost(
   const found = keywords.filter((keyword) => containsKeyword(profileText, keyword));
   const missing = keywords.filter((keyword) => !containsKeyword(profileText, keyword));
   return {
-    score: keywords.length ? Math.round((found.length / keywords.length) * 100) : 0,
+    // null: nothing in the text to compare, which must not look like a 0% match.
+    score: keywords.length ? Math.round((found.length / keywords.length) * 100) : null,
     found,
     missing,
     keywords,
@@ -355,7 +356,8 @@ export function toJSONResume(
   document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
 ) {
   const sections = purposeId ? getOrderedSections(profile, purposeId, document) : profile.sections;
-  const section = (type: string) => sections.find((s) => s.type === type)?.entries || [];
+  // Every section of the type (a CV can have two skill sections), not only the first.
+  const section = (type: string) => sections.filter((s) => s.type === type).flatMap((s) => s.entries);
   return {
     $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
     basics: {
@@ -752,6 +754,15 @@ function firstCSVValue(row: Record<string, string>, keys: string[]): string {
 async function parseLinkedInZip(file: File): Promise<Profile> {
   const JSZip = (await import('jszip')).default;
   const archive = await JSZip.loadAsync(await file.arrayBuffer());
+  // A LinkedIn export is a few CSV files; refuse archives that would unpack into something huge.
+  const entries = Object.values(archive.files);
+  const unpacked = entries.reduce(
+    (sum, entry) =>
+      sum + ((entry as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0),
+    0,
+  );
+  if (entries.length > LIMITS.zipEntries || unpacked > LIMITS.zipUnpackedBytes)
+    throw new Error('This ZIP file is too large to be a LinkedIn export.');
   const findFile = (baseName: string) =>
     Object.keys(archive.files).find(
       (name) => name.split('/').pop()?.toLowerCase() === baseName.toLowerCase(),
@@ -1040,6 +1051,15 @@ export async function detectImageStyle(
   };
 }
 
+/** Import limits: generous for real CVs, but stop files that would freeze the browser. */
+export const LIMITS = {
+  jsonBytes: 20 * 1024 * 1024,
+  imageBytes: 10 * 1024 * 1024,
+  pdfPages: 100,
+  zipEntries: 1000,
+  zipUnpackedBytes: 50 * 1024 * 1024,
+};
+
 export async function readCVFile(
   file: File,
 ): Promise<{ profile?: Profile; state?: AppState; text?: string; note?: string; layout?: ImportedLayout }> {
@@ -1059,6 +1079,8 @@ export async function readCVFile(
     };
   }
   if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|tiff?)$/i.test(lower)) {
+    if (file.size > LIMITS.imageBytes)
+      throw new Error('This image is larger than 10 MB. Please use a smaller photo or scan.');
     const text = await recognizeImageText(file, 'eng+ben');
     if (!text)
       return { text: '', note: 'OCR could not read text from this image. Try a clearer, well-lit image.' };
@@ -1069,8 +1091,18 @@ export async function readCVFile(
     };
   }
   if (lower.endsWith('.cvstudio.json') || lower.endsWith('.json')) {
-    const raw = JSON.parse(await file.text()) as Record<string, unknown>;
-    if (raw.profile && raw.documents) return { state: raw as unknown as AppState, note: 'Project opened.' };
+    if (file.size > LIMITS.jsonBytes)
+      throw new Error('This file is larger than 20 MB, too large for a CV or project file.');
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(await file.text()) as Record<string, unknown>;
+    } catch {
+      throw new Error('This file is not valid JSON. It may be damaged or not a CV Studio file.');
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      throw new Error('This is not a CV or CV Studio project file.');
+    if ((raw.profile || raw.people) && raw.documents)
+      return { state: raw as unknown as AppState, note: 'Project opened.' };
     if (raw.basics && typeof raw.basics === 'object') {
       const basics = raw.basics as Record<string, unknown>;
       const profile = createBlankProfile();
@@ -1178,6 +1210,10 @@ export async function readCVFile(
     let layout: ImportedLayout = { templateId: 'ats-classic', pageSize: 'A4', confidence: 0.25 };
     let bijoyPieces = 0;
     try {
+      if (pdf.numPages > LIMITS.pdfPages)
+        throw new Error(
+          `This PDF has ${pdf.numPages} pages. CVs up to ${LIMITS.pdfPages} pages can be imported.`,
+        );
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
         const page = await pdf.getPage(pageNumber);
         const content = await page.getTextContent();
@@ -1360,7 +1396,16 @@ export async function decryptShareData(envelopeText: string, passphrase: string)
 
 export async function recognizeImageText(file: File, language = 'eng+ben'): Promise<string> {
   const { createWorker } = await import('tesseract.js');
+  // The engine and language data ship with the app (see vite.config.ts), so OCR works offline
+  // and never contacts a third-party CDN.
+  const base = new URL('./ocr/', document.baseURI).href;
   const worker = await createWorker(language, 1, {
+    workerPath: `${base}worker.min.js`,
+    corePath: base,
+    langPath: `${base}lang`,
+    gzip: true,
+    // A worker from a normal URL (not a blob) is served by the offline cache.
+    workerBlobURL: false,
     logger: () => undefined,
   });
   try {

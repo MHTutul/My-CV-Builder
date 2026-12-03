@@ -1,18 +1,32 @@
-// Offline support for CV Studio.
-// - Pages (HTML) are network-first, so a new deployment is picked up on the next visit
-//   and the cached copy is only used when offline.
-// - Files under assets/ have content hashes in their names and never change, so they are cache-first.
-// - Other same-origin files (icon, manifest) are served from cache and refreshed in the background.
-const CACHE_PREFIX = 'cv-studio-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
-const CORE_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+// Offline support for the installed CV Studio app.
+//
+// The build fills in VERSION and the file lists below. On install every file of the app is
+// stored on the device, so the app opens and works without internet. The text-recognition
+// (OCR) files are larger and are stored separately, in the background, when the app asks
+// (see main.tsx), so installing stays quick.
+//
+// A new version is installed in the background and waits; the app shows "Update ready" and
+// switches when the user agrees, so an update never interrupts their work.
+const VERSION = 'dev';
+const APP_FILES = [];
+const OCR_FILES = [];
+
+const PREFIX = 'cv-studio-';
+const APP_CACHE = `${PREFIX}app-${VERSION}`;
+// OCR files have their version in their content, not in their names; one cache is enough.
+const OCR_CACHE = `${PREFIX}ocr-v1`;
+const scoped = (path) => new URL(path, self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_FILES))
-      .then(() => self.skipWaiting()),
+      .open(APP_CACHE)
+      .then((cache) => cache.addAll(APP_FILES.map(scoped)))
+      .then(async () => {
+        // The very first install has nothing to interrupt, so it takes over straight away.
+        const clients = await self.clients.matchAll({ type: 'window' });
+        if (!clients.length) await self.skipWaiting();
+      }),
   );
 });
 
@@ -21,11 +35,10 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        // Only this app's old caches: other apps on the same origin (e.g. other github.io
-        // project sites of the same account) keep theirs.
+        // Only this app's old versions: other apps on the same site keep their caches.
         Promise.all(
           keys
-            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .filter((key) => key.startsWith(`${PREFIX}app-`) && key !== APP_CACHE)
             .map((key) => caches.delete(key)),
         ),
       )
@@ -33,13 +46,27 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function cacheResponse(request, response) {
-  if (response && response.status === 200 && response.type === 'basic') {
-    const copy = response.clone();
-    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+async function cacheOcr() {
+  const cache = await caches.open(OCR_CACHE);
+  for (const path of OCR_FILES) {
+    const url = scoped(path);
+    if (await cache.match(url)) continue;
+    const response = await fetch(url);
+    if (response.ok) await cache.put(url, response);
   }
-  return response;
 }
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'CACHE_OCR') event.waitUntil(cacheOcr().catch(() => undefined));
+  if (event.data?.type === 'OCR_STATUS')
+    event.waitUntil(
+      caches.open(OCR_CACHE).then(async (cache) => {
+        const ready = (await Promise.all(OCR_FILES.map((path) => cache.match(scoped(path))))).every(Boolean);
+        event.source?.postMessage({ type: 'OCR_STATUS', ready: ready || OCR_FILES.length === 0 });
+      }),
+    );
+});
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -48,29 +75,30 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // Pages: the network first so a new version is seen, the stored app when offline.
     event.respondWith(
-      fetch(request)
-        .then((response) => cacheResponse('./index.html', response))
-        .catch(() => caches.match('./index.html')),
+      fetch(request).catch(
+        async () =>
+          (await caches.match(scoped('./'), { ignoreVary: true })) ||
+          (await caches.match(scoped('index.html'), { ignoreVary: true })),
+      ),
     );
     return;
   }
-
-  if (url.pathname.includes('/assets/')) {
-    event.respondWith(
-      caches
-        .match(request)
-        .then((cached) => cached || fetch(request).then((response) => cacheResponse(request, response))),
-    );
-    return;
-  }
-
+  // Everything else: from the device first, so the app is fast and works offline.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => cacheResponse(request, response))
-        .catch(() => cached);
-      return cached || network;
-    }),
+    // ignoreVary: module scripts are requested with an Origin header the stored copy was not,
+    // and a "Vary: Origin" response would otherwise never match, breaking the app offline.
+    caches.match(request, { ignoreSearch: true, ignoreVary: true }).then(
+      (cached) =>
+        cached ||
+        fetch(request).then((response) => {
+          if (response.ok && response.type === 'basic' && url.pathname.includes('/ocr/')) {
+            const copy = response.clone();
+            caches.open(OCR_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        }),
+    ),
   );
 });

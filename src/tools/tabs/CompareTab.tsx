@@ -4,16 +4,16 @@ import { PURPOSES } from '../../data';
 import { getOrderedSections } from '../../utils';
 import type { ToolTabProps } from '../toolTypes';
 
-export function CompareTab({ state, doc, updateDoc, onNotice }: ToolTabProps) {
+export function CompareTab({ profile, doc, updateDoc, onNotice }: ToolTabProps) {
   const [comparePurpose, setComparePurpose] = useState(
     PURPOSES.find((purpose) => purpose.id !== doc.purposeId)?.id || 'internship',
   );
   const comparison = useMemo(
     () => ({
-      current: getOrderedSections(state.profile, doc.purposeId, doc),
-      alternate: getOrderedSections(state.profile, comparePurpose as CvDocument['purposeId']),
+      current: getOrderedSections(profile, doc.purposeId, doc),
+      alternate: getOrderedSections(profile, comparePurpose as CvDocument['purposeId']),
     }),
-    [state.profile, doc.purposeId, comparePurpose],
+    [profile, doc.purposeId, comparePurpose],
   );
 
   return (

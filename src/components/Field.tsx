@@ -6,6 +6,7 @@ export function Field({
   type = 'text',
   required = false,
   hint,
+  id,
 }: {
   label: string;
   value: string;
@@ -14,6 +15,8 @@ export function Field({
   type?: string;
   required?: boolean;
   hint?: string;
+  /** Lets "Go" buttons in the CV check jump to this field. */
+  id?: string;
 }) {
   return (
     <label className="form-field">
@@ -22,6 +25,7 @@ export function Field({
         {required && <b> *</b>}
       </span>
       <input
+        id={id}
         className="text-input"
         type={type}
         value={value}

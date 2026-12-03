@@ -67,8 +67,8 @@ describe('CV content', () => {
 
   it('starts new users with a blank profile, not the example person', () => {
     const state = createInitialState();
-    expect(state.profile.isDemo).toBeFalsy();
-    expect(state.profile.basics.name).toBe('');
+    expect(state.people[0].isDemo).toBeFalsy();
+    expect(state.people[0].basics.name).toBe('');
   });
 });
 
@@ -94,5 +94,19 @@ describe('share links and custom designs show only the visible CV', () => {
     expect(payload.profile.basics.photoDataUrl).toBeUndefined();
     expect(text).toContain('Excel');
     expect(resolveProfileForCv(profile, doc).basics.photoDataUrl).toBeUndefined();
+  });
+});
+
+describe('JSON Resume export', () => {
+  it('includes every section of a type, not only the first', () => {
+    const profile = createBlankProfile();
+    const first = profile.sections.find((section) => section.type === 'skills')!;
+    first.entries.push({ ...emptyEntry(), title: 'Excel' });
+    const second = createSection('skills', 'Languages and tools');
+    second.entries.push({ ...emptyEntry(), title: 'Python' });
+    profile.sections.push(second);
+    expect(
+      toJSONResume(profile, 'job-corporate', createDocument('x')).skills.map((skill) => skill.name),
+    ).toEqual(['Excel', 'Python']);
   });
 });

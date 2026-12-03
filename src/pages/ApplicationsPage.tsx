@@ -2,16 +2,38 @@ import { useState } from 'react';
 import { makeId } from '../data';
 import type { AppState, Application } from '../types';
 import { Field } from '../components/Field';
+import { listCvs, listPeople, personLabel } from '../library/model';
+import { markSubmitted } from '../state';
 
 export function ApplicationsPage({
   state,
   setState,
   onSelectDoc,
+  loadPerson,
+  onOpenSnapshot,
 }: {
   state: AppState;
   setState: (updater: (previous: AppState) => AppState) => void;
   onSelectDoc: (id: string) => void;
+  loadPerson: (personId: string) => Promise<boolean>;
+  /** Opens the frozen copy that was sent, as a new CV. */
+  onOpenSnapshot: (application: Application) => void;
 }) {
+  const cvs = listCvs(state);
+  const people = listPeople(state);
+  const cvLabel = (cvId?: string) => {
+    const cv = cvs.find((item) => item.id === cvId);
+    if (!cv) return '';
+    return people.length > 1
+      ? `${personLabel(people.find((item) => item.id === cv.personId))}: ${cv.name}`
+      : cv.name;
+  };
+  /** Freezes the CV this application was sent with (reading its person's files first if needed). */
+  const freezeSent = async (applicationId: string, cvId?: string) => {
+    const personId = cvs.find((item) => item.id === cvId)?.personId;
+    if (!personId || !(await loadPerson(personId))) return;
+    setState((previous) => markSubmitted(previous, applicationId));
+  };
   const [showForm, setShowForm] = useState(false);
   const [draft, setDraft] = useState({
     organization: '',
@@ -25,6 +47,7 @@ export function ApplicationsPage({
     if (!draft.organization.trim() || !draft.role.trim()) return;
     const application: Application = { id: makeId(), ...draft };
     setState((previous) => ({ ...previous, applications: [application, ...previous.applications] }));
+    if (application.status !== 'planned') void freezeSent(application.id, application.cvId);
     setDraft({
       organization: '',
       role: '',
@@ -125,9 +148,9 @@ export function ApplicationsPage({
                 value={draft.cvId}
                 onChange={(event) => setDraft({ ...draft, cvId: event.target.value })}
               >
-                {state.documents.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.name}
+                {cvs.map((cv) => (
+                  <option key={cv.id} value={cv.id}>
+                    {cvLabel(cv.id)}
                   </option>
                 ))}
               </select>
@@ -173,21 +196,43 @@ export function ApplicationsPage({
                       : 'No deadline set'}
                     {item.notes ? ` / ${item.notes}` : ''}
                   </small>
+                  {item.submittedSnapshotId ? (
+                    <small className="sent-copy">
+                      Sent version saved{' '}
+                      {item.submittedAt ? new Date(item.submittedAt).toLocaleDateString() : ''} ·{' '}
+                      <button className="text-button" onClick={() => onOpenSnapshot(item)}>
+                        Open what was sent
+                      </button>
+                    </small>
+                  ) : item.cvId && cvLabel(item.cvId) ? (
+                    <small className="sent-copy">
+                      CV: {cvLabel(item.cvId)} ·{' '}
+                      <button
+                        className="text-button"
+                        onClick={() => void freezeSent(item.id, item.cvId)}
+                        title="Keep an unchangeable copy of this CV exactly as it is now"
+                      >
+                        Save the version I sent
+                      </button>
+                    </small>
+                  ) : null}
                 </div>
                 <select
                   className={`status-select status-${item.status}`}
                   value={item.status}
                   aria-label={`Status for ${item.organization}`}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    const status = event.target.value as Application['status'];
                     setState((previous) => ({
                       ...previous,
                       applications: previous.applications.map((application) =>
-                        application.id === item.id
-                          ? { ...application, status: event.target.value as Application['status'] }
-                          : application,
+                        application.id === item.id ? { ...application, status } : application,
                       ),
-                    }))
-                  }
+                    }));
+                    // Once sent, keep the CV exactly as it was, whatever is edited later.
+                    if (status !== 'planned' && !item.submittedSnapshotId)
+                      void freezeSent(item.id, item.cvId);
+                  }}
                 >
                   {Object.entries(statusLabel).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -204,6 +249,12 @@ export function ApplicationsPage({
                     setState((previous) => ({
                       ...previous,
                       applications: previous.applications.filter((application) => application.id !== item.id),
+                      // The sent copy stays as an ordinary saved version.
+                      versions: (previous.versions ?? []).map((version) =>
+                        version.id === item.submittedSnapshotId
+                          ? { ...version, submitted: undefined }
+                          : version,
+                      ),
                     }))
                   }
                   title="Remove application"
@@ -225,8 +276,8 @@ export function ApplicationsPage({
         )}
       </div>
       <div className="application-privacy">
-        Application notes are saved locally with your CV data. Export a project backup before clearing browser
-        data.
+        Applications are saved on this computer with your CVs. When you mark an application as applied, the CV
+        you sent is kept exactly as it was, even if you edit the CV later.
       </div>
     </div>
   );

@@ -16,6 +16,8 @@
     "@anthropic-ai/sdk": "^1.16.0",
     "@fontsource/noto-sans-bengali": "^5.3.0",
     "@fontsource/noto-serif-bengali": "^5.3.0",
+    "@tesseract.js-data/ben": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "docx": "^9.5.1",
     "jszip": "^3.10.1",
     "mammoth": "^1.10.0",

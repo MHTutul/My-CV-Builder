@@ -1,44 +1,38 @@
-import { makeId } from '../../data';
 import { downloadJSON, slugify } from '../../utils';
-import { clone } from '../../lib/files';
+import { withCheckpoint } from '../../state';
+import { cvFromContent, getPerson } from '../../library/model';
 import type { ToolTabProps } from '../toolTypes';
 
-export function VersionsTab({ state, setState, doc, onNotice }: ToolTabProps) {
-  const snapshots = state.versions || [];
+export function VersionsTab({ person, profile, state, setState, doc, onNotice }: ToolTabProps) {
+  // Frozen copies of this person's CVs, newest first.
+  const snapshots = (state.versions || []).filter(
+    (version) => !version.personId || version.personId === person.id,
+  );
   const createCheckpoint = () => {
-    const snapshot = {
-      id: makeId(),
-      label: `${doc.name} · ${new Date().toLocaleString()}`,
-      createdAt: new Date().toISOString(),
-      profile: clone(state.profile),
-      document: clone(doc),
-    };
-    setState((previous) => ({
-      ...previous,
-      versions: [snapshot, ...(previous.versions || [])].slice(0, 40),
-    }));
-    onNotice('Version checkpoint saved. You can restore it later from Version history.');
+    setState((previous) => withCheckpoint(previous, `${doc.name} · ${new Date().toLocaleString()}`));
+    onNotice('Version checkpoint saved. You can open it again later from Version history.');
   };
+  /** Opens a frozen copy as a new CV; nothing existing is replaced. */
   const restoreCheckpoint = (id: string) => {
     const snapshot = snapshots.find((item) => item.id === id);
     if (!snapshot) return;
-    if (
-      !window.confirm(
-        `Restore “${snapshot.label}”? Your current profile and active CV will be replaced. Save a checkpoint first if needed.`,
-      )
-    )
-      return;
-    setState((previous) => ({
-      ...previous,
-      profile: clone(snapshot.profile),
-      documents: previous.documents.map((item) =>
-        item.id === previous.activeDocId
-          ? { ...clone(snapshot.document), id: item.id, name: item.name }
-          : item,
-      ),
-      activeDocId: previous.activeDocId,
-    }));
-    onNotice('Version restored. The rest of your CV documents were left unchanged.');
+    setState((previous) => {
+      const owner = getPerson(previous, snapshot.personId || person.id);
+      if (!owner) return previous;
+      const result = cvFromContent(
+        owner,
+        snapshot.profile,
+        snapshot.document,
+        `${snapshot.document.name} (restored)`,
+      );
+      return {
+        ...previous,
+        people: previous.people.map((item) => (item.id === owner.id ? result.person : item)),
+        documents: [...previous.documents, result.cv],
+        activeDocId: result.cv.id,
+      };
+    });
+    onNotice('The saved version was opened as a new CV, exactly as it was. Your other CVs were not changed.');
   };
 
   return (
@@ -57,8 +51,8 @@ export function VersionsTab({ state, setState, doc, onNotice }: ToolTabProps) {
           <strong>Current: {doc.name}</strong>
           <span>Updated {new Date(doc.updatedAt).toLocaleString()}</span>
           <small>
-            {state.profile.sections.reduce((sum, section) => sum + section.entries.length, 0)} entries across{' '}
-            {state.profile.sections.length} sections
+            {profile.sections.reduce((sum, section) => sum + section.entries.length, 0)} entries across{' '}
+            {profile.sections.length} sections
           </small>
         </div>
         {snapshots.length ? (
@@ -76,7 +70,7 @@ export function VersionsTab({ state, setState, doc, onNotice }: ToolTabProps) {
                   className="button button-small button-light"
                   onClick={() => restoreCheckpoint(snapshot.id)}
                 >
-                  Restore
+                  Open as new CV
                 </button>
                 <button
                   className="text-button"
@@ -86,6 +80,12 @@ export function VersionsTab({ state, setState, doc, onNotice }: ToolTabProps) {
                 </button>
                 <button
                   className="text-button"
+                  disabled={snapshot.submitted}
+                  title={
+                    snapshot.submitted
+                      ? 'This is the copy you sent; it is kept with the application.'
+                      : undefined
+                  }
                   onClick={() =>
                     setState((previous) => ({
                       ...previous,

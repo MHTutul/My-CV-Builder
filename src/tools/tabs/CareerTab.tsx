@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { buildCareerGapText } from '../../lib/writing';
 import type { ToolTabProps } from '../toolTypes';
 
-export function CareerTab({ state, updateProfile, onNotice }: ToolTabProps) {
+export function CareerTab({ profile, updateProfile, onNotice }: ToolTabProps) {
   const [gapReason, setGapReason] = useState('study');
   const [gapStart, setGapStart] = useState('');
   const [gapEnd, setGapEnd] = useState('');
@@ -92,7 +92,7 @@ export function CareerTab({ state, updateProfile, onNotice }: ToolTabProps) {
           Dates are read from the experience section only. Overlaps may be valid; this is a review prompt, not
           a judgment.
         </p>
-        {(state.profile.sections.find((section) => section.type === 'experience')?.entries || [])
+        {(profile.sections.find((section) => section.type === 'experience')?.entries || [])
           .filter((entry) => entry.start || entry.end)
           .map((entry) => (
             <div className="timeline-entry" key={entry.id}>

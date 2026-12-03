@@ -29,8 +29,8 @@ describe('matchJobPost', () => {
     expect(result.score).toBe(67);
   });
 
-  it('scores an empty post as zero', () => {
-    expect(matchJobPost(profileWith('Python'), 'job-corporate', '').score).toBe(0);
+  it('gives no score when there is nothing to compare (not a misleading 0%)', () => {
+    expect(matchJobPost(profileWith('Python'), 'job-corporate', '').score).toBeNull();
   });
 });
 

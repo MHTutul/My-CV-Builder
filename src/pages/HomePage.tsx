@@ -2,6 +2,7 @@ import type { AppState } from '../types';
 import Icon from '../Icon';
 import type { IconName } from '../Icon';
 import { getActiveDocument, getPurpose } from '../utils';
+import { listCvs, listPeople, personLabel } from '../library/model';
 import type { Page, Mode, Level } from '../appTypes';
 
 export function HomePage({
@@ -30,6 +31,8 @@ export function HomePage({
   translated: (label: string) => string;
 }) {
   const activeDoc = getActiveDocument(state);
+  const people = listPeople(state);
+  const recent = listCvs(state).slice(0, 5);
   const startCards: {
     mode: Mode;
     title: string;
@@ -216,23 +219,29 @@ export function HomePage({
             </button>
           </div>
           <div className="recent-list">
-            {state.documents.slice(0, 4).map((doc) => (
-              <button key={doc.id} className="recent-item" onClick={() => onSelectDoc(doc.id)}>
-                <div className={`recent-thumb thumb-${doc.templateId}`}>
-                  <span>{state.profile.basics.name.slice(0, 1) || 'Y'}</span>
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <div className="recent-info">
-                  <strong>{doc.name}</strong>
-                  <span>{getPurpose(doc.purposeId).label}</span>
-                  <small>Edited {new Date(doc.updatedAt).toLocaleDateString()}</small>
-                </div>
-                <span className="recent-arrow">-&gt;</span>
-              </button>
-            ))}
-            {state.documents.length === 0 && <div className="empty-inline">No saved CVs yet.</div>}
+            {recent.map((cv) => {
+              const owner = personLabel(people.find((item) => item.id === cv.personId));
+              return (
+                <button key={cv.id} className="recent-item" onClick={() => onSelectDoc(cv.id)}>
+                  <div className="recent-thumb thumb-ats-classic">
+                    <span>{owner.slice(0, 1).toUpperCase()}</span>
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                  <div className="recent-info">
+                    <strong>{cv.name}</strong>
+                    <span>
+                      {people.length > 1 ? `${owner} · ` : ''}
+                      {getPurpose(cv.purposeId).label}
+                    </span>
+                    <small>Edited {cv.updatedAt ? new Date(cv.updatedAt).toLocaleDateString() : '—'}</small>
+                  </div>
+                  <span className="recent-arrow">-&gt;</span>
+                </button>
+              );
+            })}
+            {recent.length === 0 && <div className="empty-inline">No saved CVs yet.</div>}
           </div>
         </div>
         <div className="panel-card progress-card">
@@ -257,7 +266,7 @@ export function HomePage({
             <span>{completeness.missing.length} items to review</span>
           </div>
           <div className="checklist-mini">
-            {['Full name', 'Email address', 'Education', 'Skills'].map((label) => (
+            {['Full name', 'Valid email address', 'Education', 'Skills'].map((label) => (
               <div key={label}>
                 <span className={completeness.missing.includes(label) ? 'check-empty' : 'check-done'}>
                   {completeness.missing.includes(label) ? '+' : 'v'}
@@ -298,8 +307,8 @@ export function HomePage({
         <div>
           <strong>Your details stay yours.</strong>
           <p>
-            CV Studio stores your profile in this browser. Export a project file to back it up or move it to
-            another device.
+            CV Studio keeps your CVs on this computer: in this browser, or in a folder you choose under
+            Settings &amp; data. Nothing is uploaded. Save a backup to move them to another device.
           </p>
         </div>
       </div>

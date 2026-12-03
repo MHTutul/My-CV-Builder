@@ -4,14 +4,14 @@ import { encryptSnapshot, encodeShareData } from '../../lib/crypto';
 import { buildSharePayload } from '../../share';
 import type { ToolTabProps } from '../toolTypes';
 
-export function ShareTab({ state, doc, onNotice }: ToolTabProps) {
+export function ShareTab({ profile, doc, onNotice }: ToolTabProps) {
   const [shareUrl, setShareUrl] = useState('');
   const [sharePassword, setSharePassword] = useState('');
   const [shareExpiry, setShareExpiry] = useState('');
   const generateShareLink = async () => {
     // End of the chosen day in the sender's own time zone (a "Z" here made links expire early or late).
     const expiresAt = shareExpiry ? new Date(`${shareExpiry}T23:59:59.999`).toISOString() : undefined;
-    const payload = buildSharePayload(state.profile, doc, expiresAt);
+    const payload = buildSharePayload(profile, doc, expiresAt);
     const encoded = sharePassword
       ? encodeShareData(await encryptSnapshot(payload, sharePassword))
       : encodeShareData(payload);

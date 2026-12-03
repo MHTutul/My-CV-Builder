@@ -55,6 +55,11 @@ export interface CVEntry {
   relevance: 'always' | 'job' | 'scholarship' | 'internship' | 'hide';
   short?: string;
   long?: string;
+  /**
+   * Set when the entry was added for particular CVs only ("this CV only"); it is then not shown
+   * in the person's other CVs. Unset means it belongs to all of the person's CVs.
+   */
+  onlyInCvIds?: string[];
 }
 
 export interface SectionPicture {
@@ -73,6 +78,8 @@ export interface CVSection {
   table?: DesignTable;
   /** Content of a 'pictures' section; framed by the CV's picture style. */
   pictures?: SectionPicture[];
+  /** Same meaning as CVEntry.onlyInCvIds. */
+  onlyInCvIds?: string[];
 }
 
 export interface ProfileBasics {
@@ -92,6 +99,37 @@ export interface Profile {
   summary: string;
   sections: CVSection[];
   isDemo?: boolean;
+}
+
+/**
+ * A person whose CVs are kept in the library. Their details are stored once and shared by all
+ * of their CVs; each CV only stores what it changes (see CvDocument).
+ */
+export interface Person extends Profile {
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Per-CV changes to a section of the person's shared data. */
+export interface SectionOverride {
+  title?: string;
+  hidden?: boolean;
+  table?: DesignTable;
+  pictures?: SectionPicture[];
+}
+
+/** Short descriptions kept for every person and CV, including those not loaded yet. */
+export interface PersonMeta {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+export interface CvMeta {
+  id: string;
+  personId: string;
+  name: string;
+  purposeId: PurposeId;
+  updatedAt: string;
 }
 
 export interface CVTheme {
@@ -219,6 +257,8 @@ export interface InstitutionBranding {
 
 export interface CvDocument {
   id: string;
+  /** The person this CV is for; their shared details are the starting content. */
+  personId: string;
   name: string;
   purposeId: PurposeId;
   templateId: string;
@@ -238,16 +278,29 @@ export interface CvDocument {
   sectionOrder?: string[];
   entryOrder?: string[];
   targetKeywords?: string[];
+  /** This CV's own wording for entries of the shared data (only the fields that differ). */
   entryOverrides?: Record<string, Partial<CVEntry>>;
   designStyles?: DesignStyles;
+  /** This CV's own values for personal details and the summary (only those that differ). */
+  basicsOverrides?: Partial<ProfileBasics>;
+  summaryOverride?: string;
+  sectionOverrides?: Record<string, SectionOverride>;
+  /** Shared sections and entries left out of this CV (they stay in the shared data). */
+  excludedSectionIds?: string[];
+  excludedEntryIds?: string[];
 }
 
+/** A frozen copy of a CV exactly as it was: the details it showed and its design. */
 export interface VersionSnapshot {
   id: string;
   label: string;
   createdAt: string;
   profile: Profile;
   document: CvDocument;
+  personId?: string;
+  cvId?: string;
+  /** Set for the copy saved when an application was sent; it is never changed afterwards. */
+  submitted?: boolean;
 }
 
 export interface AppPreferences {
@@ -268,12 +321,20 @@ export interface Application {
   status: 'planned' | 'applied' | 'interview' | 'offer' | 'rejected';
   notes: string;
   cvId?: string;
+  /** The frozen copy of the CV that was sent (see VersionSnapshot.submitted). */
+  submittedSnapshotId?: string;
+  submittedAt?: string;
 }
 
+/**
+ * The workspace in memory. Only the people (and their CVs) that have been opened are loaded;
+ * `catalog` lists everything in the library so lists can show people and CVs not yet loaded.
+ */
 export interface AppState {
   schemaVersion?: number;
-  profile: Profile;
+  people: Person[];
   documents: CvDocument[];
+  catalog: { people: PersonMeta[]; cvs: CvMeta[] };
   activeDocId: string;
   applications: Application[];
   savedTemplates: {
@@ -285,4 +346,10 @@ export interface AppState {
   }[];
   versions?: VersionSnapshot[];
   preferences?: AppPreferences;
+}
+
+/** The workspace layout before people existed (schema 1 and 2): one shared profile for every CV. */
+export interface LegacyAppState extends Omit<AppState, 'people' | 'catalog' | 'documents'> {
+  profile: Profile;
+  documents: Omit<CvDocument, 'personId'>[];
 }

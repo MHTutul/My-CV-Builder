@@ -17,6 +17,8 @@ const PATHS = {
   upload: 'M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v5h14v-5',
   folder: 'M3 6h6l2 2.5h10V19H3z',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  people:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c1.8.9 3 2.9 3 5.6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

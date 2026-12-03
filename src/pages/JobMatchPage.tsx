@@ -18,7 +18,9 @@ export function JobMatchPage({
 }) {
   const [showAll, setShowAll] = useState(false);
   const result = useMemo(() => matchJobPost(profile, doc.purposeId, doc.targetPost, doc), [profile, doc]);
-  const ready = doc.targetPost.trim().length > 30;
+  // A score needs enough text and at least one useful term; otherwise it would be meaningless.
+  const ready = doc.targetPost.trim().length > 30 && result.score !== null;
+  const score = result.score ?? 0;
   return (
     <div className="workspace-page match-page">
       <div className="page-heading">
@@ -66,28 +68,26 @@ export function JobMatchPage({
                 <p>
                   {ready
                     ? `${result.found.length} of ${result.keywords.length} key terms appear in your CV.`
-                    : 'Paste a job post with at least a few sentences to see a useful comparison.'}
+                    : doc.targetPost.trim().length > 30
+                      ? 'No skills or requirements were found in this text yet. Paste the requirements part of the post.'
+                      : 'Paste a job post with at least a few sentences to see a useful comparison.'}
                 </p>
               </div>
               {ready && (
-                <div className="match-score-ring" style={{ '--score': `${result.score}%` } as CSSProperties}>
-                  <strong>{result.score}%</strong>
+                <div className="match-score-ring" style={{ '--score': `${score}%` } as CSSProperties}>
+                  <strong>{score}%</strong>
                 </div>
               )}
             </div>
             {ready && (
               <>
                 <div className="progress-track">
-                  <span style={{ width: `${result.score}%` }} />
+                  <span style={{ width: `${score}%` }} />
                 </div>
                 <div className="match-score-labels">
-                  <span>Keyword coverage</span>
+                  <span>Keyword coverage (not a hiring score)</span>
                   <strong>
-                    {result.score < 35
-                      ? 'Needs tailoring'
-                      : result.score < 65
-                        ? 'Room to improve'
-                        : 'Good coverage'}
+                    {score < 35 ? 'Needs tailoring' : score < 65 ? 'Room to improve' : 'Good coverage'}
                   </strong>
                 </div>
               </>

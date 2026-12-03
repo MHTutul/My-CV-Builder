@@ -83,12 +83,14 @@ describe('templates and checkpoints', () => {
     expect(template?.designElements[0]).toMatchObject({ kind: 'text', x: 0 });
   });
 
-  it('saves the current profile before an import replaces it', () => {
+  it('a checkpoint freezes exactly what the CV shows', () => {
     const state = { ...createInitialState(), versions: [] };
     const next = withCheckpoint(state, 'Before import');
     expect(next.versions).toHaveLength(1);
-    expect(next.versions![0].profile).toEqual(state.profile);
-    expect(next.versions![0].profile).not.toBe(state.profile);
+    expect(next.versions![0].profile.basics).toEqual(state.people[0].basics);
+    expect(next.versions![0].profile.sections).toEqual(state.people[0].sections);
+    expect(next.versions![0].personId).toBe(state.people[0].id);
+    expect(next.versions![0].cvId).toBe(state.documents[0].id);
     expect(createDocument('x').id).not.toBe(createDocument('x').id);
   });
 });

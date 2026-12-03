@@ -1,47 +1,47 @@
-import type { CSSProperties } from 'react';
+import type { CvIssue } from '../lib/cvCheck';
 
-export function CompletenessCard({
-  score,
-  missing,
-  onFix,
-}: {
-  score: number;
-  missing: string[];
-  onFix: () => void;
-}) {
+const LABEL: Record<CvIssue['severity'], string> = { error: 'Fix', warning: 'Check', tip: 'Tip' };
+
+/** CV check: a short, specific list of what to fix, each with a button that goes there. */
+export function CompletenessCard({ issues, onFix }: { issues: CvIssue[]; onFix: (issue: CvIssue) => void }) {
+  const errors = issues.filter((issue) => issue.severity === 'error').length;
+  const warnings = issues.filter((issue) => issue.severity === 'warning').length;
+  const shown = [...issues].sort((a, b) => order(a) - order(b)).slice(0, 6);
   return (
     <div className="panel-card completeness-card">
       <div className="completeness-head">
         <div>
-          <span className="eyebrow">CV HEALTH</span>
-          <h3>Looking stronger</h3>
-        </div>
-        <div className="score-ring" style={{ '--score': `${score}%` } as CSSProperties}>
-          <strong>{score}%</strong>
+          <span className="eyebrow">CV CHECK</span>
+          <h3>
+            {errors
+              ? `${errors} thing${errors === 1 ? '' : 's'} to fix`
+              : warnings
+                ? `${warnings} thing${warnings === 1 ? '' : 's'} to check`
+                : 'Ready to send'}
+          </h3>
         </div>
       </div>
       <p className="completeness-desc">
-        A few details can help recruiters understand your experience quickly.
+        {issues.length
+          ? 'Checked on this device. These are suggestions, not a hiring score.'
+          : 'No problems found. Read it once more before you send it.'}
       </p>
-      <div className="progress-track">
-        <span style={{ width: `${score}%` }} />
-      </div>
-      <div className="completeness-list">
-        {(missing.length
-          ? missing.slice(0, 3)
-          : ['Name and contact details', 'Education and experience', 'Clear, focused content']
-        ).map((item) => (
-          <div key={item}>
-            <span className={missing.includes(item) ? 'todo-dot' : 'done-dot'}>
-              {missing.includes(item) ? '+' : 'v'}
-            </span>
-            <span>{missing.includes(item) ? `Add ${item.toLowerCase()}` : item}</span>
+      <div className="issue-list">
+        {shown.map((issue) => (
+          <div key={issue.id} className={`issue-row issue-${issue.severity}`}>
+            <span className="issue-badge">{LABEL[issue.severity]}</span>
+            <span className="issue-text">{issue.message}</span>
+            {issue.fix && (
+              <button className="text-button" onClick={() => onFix(issue)}>
+                Go
+              </button>
+            )}
           </div>
         ))}
+        {issues.length > shown.length && <small>+ {issues.length - shown.length} more tips</small>}
       </div>
-      <button className="button button-light button-block" onClick={onFix}>
-        {missing.length ? 'Review missing details' : 'Run CV check'}
-      </button>
     </div>
   );
 }
+
+const order = (issue: CvIssue) => (issue.severity === 'error' ? 0 : issue.severity === 'warning' ? 1 : 2);

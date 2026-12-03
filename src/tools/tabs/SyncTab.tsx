@@ -4,7 +4,7 @@ import { createProjectSnapshot } from '../../utils';
 import { encryptSnapshot, decryptSnapshot } from '../../lib/crypto';
 import type { ToolTabProps } from '../toolTypes';
 
-export function SyncTab({ state, setState, onNotice }: ToolTabProps) {
+export function SyncTab({ library, onNotice }: ToolTabProps) {
   const [syncToken, setSyncToken] = useState('');
   const [syncPassphrase, setSyncPassphrase] = useState('');
   const [gistId, setGistId] = useState('');
@@ -16,7 +16,10 @@ export function SyncTab({ state, setState, onNotice }: ToolTabProps) {
     }
     setSyncBusy(true);
     try {
-      const encrypted = await encryptSnapshot(createProjectSnapshot(state), syncPassphrase);
+      const encrypted = await encryptSnapshot(
+        createProjectSnapshot(await library.everything()),
+        syncPassphrase,
+      );
       const payload = {
         description: 'Encrypted CV Studio device sync',
         public: false,
@@ -56,7 +59,7 @@ export function SyncTab({ state, setState, onNotice }: ToolTabProps) {
     }
     if (
       !window.confirm(
-        'Download and decrypt this Gist, then replace your current CV Studio workspace? Back up your current workspace first if needed.',
+        'Download and decrypt this Gist, then replace your whole CV library with it? Download a backup of your current library first if needed.',
       )
     )
       return;
@@ -74,8 +77,8 @@ export function SyncTab({ state, setState, onNotice }: ToolTabProps) {
       if (!content) throw new Error('The Gist does not contain cv-studio-sync.enc.json.');
       const imported = await decryptSnapshot(content, syncPassphrase);
       const restored = normalizeState(imported);
-      if (!restored) throw new Error('The decrypted backup is missing the profile.');
-      setState(restored);
+      if (!restored) throw new Error('The decrypted backup is missing the people or CVs.');
+      await library.replaceEverything(restored);
       onNotice('Encrypted workspace downloaded and decrypted on this device.');
     } catch (error) {
       onNotice(
