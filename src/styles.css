@@ -6406,3 +6406,9 @@ a {
   gap: 10px;
   margin: 14px 0;
 }
+
+.pack-verify .checkbox-row small {
+  display: block;
+  color: var(--muted, #68738a);
+  font-size: 0.86em;
+}

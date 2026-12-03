@@ -1712,8 +1712,10 @@ function App() {
                   <div className="control-section design-library-cta">
                     <h3>{t('Design library')}</h3>
                     <p className="mini-help">
-                      {DESIGNS.length} designs for jobs, internships, scholarships, research and more. Your
-                      details stay the same; only the look changes.
+                      {DESIGNS.length}{' '}
+                      {t(
+                        'designs for jobs, internships, scholarships, research and more. Your details stay the same; only the look changes.',
+                      )}
                     </p>
                     <button
                       className="button button-primary button-block"
@@ -1726,7 +1728,7 @@ function App() {
                     <DesignPanel doc={doc} updateDoc={updateDoc} />
                   )}
                   <div className="control-section">
-                    <h3>{doc.templateId === 'design' ? 'Or a classic template' : 'Classic templates'}</h3>
+                    <h3>{t(doc.templateId === 'design' ? 'Or a classic template' : 'Classic templates')}</h3>
                     <TemplateMiniPicker
                       current={doc.templateId}
                       onChoose={(templateId) => updateDoc({ templateId })}

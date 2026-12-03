@@ -1,4 +1,4 @@
-import { PURPOSES, SECTION_DEFS, createBlankProfile, createInitialState, makeId } from './data';
+import { PURPOSES, createBlankProfile, makeId } from './data';
 import type {
   AppState,
   CVEntry,
@@ -1173,14 +1173,6 @@ export function slugify(value: string) {
       .replace(/[^\p{L}\p{M}\p{N}]+/gu, '_')
       .replace(/^_+|_+$/g, '') || 'my_cv'
   );
-}
-
-export function emptyStateFromCurrent() {
-  return createInitialState();
-}
-
-export function sectionTitleFor(type: SectionType) {
-  return SECTION_DEFS.find((section) => section.type === type)?.title || 'Custom section';
 }
 
 export async function decryptShareData(envelopeText: string, passphrase: string): Promise<unknown> {

@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { t } from '../i18n';
+import { isSent, isValidEmail, loadRegistration, register, sendRegistration } from '../registration';
 import type { Level } from '../appTypes';
-import { AccountPanel } from '../auth/AccessGate';
 
 export function SettingsModal({
   storageLabel,
@@ -41,19 +42,20 @@ export function SettingsModal({
             x
           </button>
         </div>
-        <AccountPanel />
         <div className="settings-section">
           <h3>{t('How do you want to work?')}</h3>
           <div className="settings-levels">
             {(['easy', 'standard', 'pro'] as Level[]).map((item) => (
               <button key={item} className={level === item ? 'selected' : ''} onClick={() => setLevel(item)}>
-                <strong>{item === 'easy' ? 'Easy' : item === 'standard' ? 'Standard' : 'Pro'}</strong>
+                <strong>{t(item === 'easy' ? 'Easy' : item === 'standard' ? 'Standard' : 'Pro')}</strong>
                 <span>
-                  {item === 'easy'
-                    ? 'One question at a time'
-                    : item === 'standard'
-                      ? 'Guided forms and preview'
-                      : 'Full editor and designer'}
+                  {t(
+                    item === 'easy'
+                      ? 'One question at a time'
+                      : item === 'standard'
+                        ? 'Guided forms and preview'
+                        : 'Full editor and designer',
+                  )}
                 </span>
               </button>
             ))}
@@ -62,13 +64,14 @@ export function SettingsModal({
         <div className="settings-section">
           <h3>{t('Where your CVs are saved')}</h3>
           <p>
-            Your people and CVs are saved in {storageLabel} on this computer. Choose a folder, see each
-            person’s saved details, or add people under People &amp; data. Download a backup to move
-            everything to another device.
+            {t('Your people and CVs are saved in')} {storageLabel}.{' '}
+            {t(
+              'Choose a folder, see each person’s saved details, or add people under People & data. Download a backup to move everything to another device.',
+            )}
           </p>
           <div className="settings-actions">
             <button className="button button-primary" onClick={onOpenLibrary}>
-              People &amp; data
+              {t('People & data')}
             </button>
             <button className="button button-light" onClick={onExport}>
               {t('Download backup')}
@@ -78,6 +81,7 @@ export function SettingsModal({
             </button>
           </div>
         </div>
+        <RegistrationSettings />
         <div className="settings-section">
           <h3>{t('Start over')}</h3>
           <p>{t('Clear the open person’s details, or delete everything in the CV library.')}</p>
@@ -97,6 +101,89 @@ export function SettingsModal({
           </button>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** The email given when the app was first opened, with a way to correct it. */
+function RegistrationSettings() {
+  const [registration, setRegistration] = useState(loadRegistration);
+  const [editing, setEditing] = useState(false);
+  const [email, setEmail] = useState(registration?.email ?? '');
+  const [error, setError] = useState('');
+  if (!registration) return null;
+  const save = () => {
+    if (!isValidEmail(email)) {
+      setError(t('Enter a valid email address, such as name@example.com.'));
+      return;
+    }
+    register(email);
+    setRegistration(loadRegistration());
+    setEditing(false);
+    void sendRegistration().then(() => setRegistration(loadRegistration()));
+  };
+  return (
+    <div className="settings-section">
+      <h3>{t('Your email')}</h3>
+      {editing ? (
+        <form
+          className="access-form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            save();
+          }}
+        >
+          <input
+            className="text-input"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            aria-label={t('Email address')}
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setError('');
+            }}
+          />
+          {error && (
+            <p className="tool-warning" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="settings-actions">
+            <button className="button button-primary" type="submit">
+              {t('Save')}
+            </button>
+            <button
+              className="button button-light"
+              type="button"
+              onClick={() => {
+                setEditing(false);
+                setEmail(registration.email);
+                setError('');
+              }}
+            >
+              {t('Cancel')}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p>
+            <strong>{registration.email}</strong>
+            {' · '}
+            {isSent(registration)
+              ? t('Registered')
+              : t('Waiting to be sent; it is sent automatically when you are online.')}
+          </p>
+          <div className="settings-actions">
+            <button className="button button-light" onClick={() => setEditing(true)}>
+              {t('Change email')}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

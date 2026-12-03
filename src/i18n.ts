@@ -5,59 +5,47 @@
  */
 export const BN: Record<string, string> = {
   Added: 'যোগ করা হয়েছে',
-  'A device can be removed only once every 7 days. Next possible on':
-    'প্রতি ৭ দিনে একবারই একটি ডিভাইস সরানো যায়। পরের সুযোগ',
-  'Already used on': 'ইতিমধ্যে ব্যবহার হচ্ছে',
-  'Ask for a new link': 'নতুন লিংক চান',
-  'CV Studio is for students and staff of the university. We email you a sign-in link; there is no password to remember.':
-    'CV Studio বিশ্ববিদ্যালয়ের শিক্ষার্থী ও কর্মীদের জন্য। আমরা আপনার ইমেইলে একটি সাইন-ইন লিংক পাঠাই; কোনো পাসওয়ার্ড মনে রাখতে হয় না।',
-  'Check your email': 'আপনার ইমেইল দেখুন',
-  'Checking your account…': 'আপনার অ্যাকাউন্ট যাচাই হচ্ছে…',
-  'Confirm your email': 'আপনার ইমেইল নিশ্চিত করুন',
-  'Connect to the internet once': 'একবার ইন্টারনেটে যুক্ত হোন',
-  'CV Studio works offline, but every 30 days it needs the internet once to confirm your account. It continues by itself when you are back online.':
-    'CV Studio ইন্টারনেট ছাড়াই চলে, তবে প্রতি ৩০ দিনে একবার অ্যাকাউন্ট নিশ্চিত করতে ইন্টারনেট লাগে। আবার অনলাইনে এলে নিজে থেকেই চালু হবে।',
-  'Each account can be used on': 'প্রতিটি অ্যাকাউন্ট ব্যবহার করা যায়',
-  'devices. Your CVs stay on your own computer; only your email and your device list are stored online.':
-    'টি ডিভাইসে। আপনার CV আপনার নিজের কম্পিউটারেই থাকে; অনলাইনে শুধু আপনার ইমেইল ও ডিভাইসের তালিকা রাখা হয়।',
-  'Email me a sign-in link': 'আমাকে সাইন-ইন লিংক ইমেইল করুন',
-  'For your security, type the email address the link was sent to.':
-    'নিরাপত্তার জন্য, যে ইমেইলে লিংক পাঠানো হয়েছিল সেটি লিখুন।',
-  'Last used': 'শেষ ব্যবহার',
-  'Not used yet': 'এখনো ব্যবহার হয়নি',
-  'Only verified university email addresses ending in': 'শুধু যাচাই করা বিশ্ববিদ্যালয় ইমেইল, যার শেষে আছে',
-  'Open it on this device. It can take a minute; check the spam folder too.':
-    'এই ডিভাইসে লিংকটি খুলুন। এক মিনিট লাগতে পারে; স্প্যাম ফোল্ডারও দেখুন।',
-  'Opened the email somewhere else? Paste the link here:':
-    'অন্য কোথাও ইমেইল খুলেছেন? লিংকটি এখানে পেস্ট করুন:',
-  Remove: 'সরান',
-  'Remove this device? It will need to sign in again, and another device can be removed only after 7 days.':
-    'এই ডিভাইসটি সরাবেন? এটিতে আবার সাইন ইন করতে হবে, এবং ৭ দিনের আগে আর কোনো ডিভাইস সরানো যাবে না।',
-  'Sending…': 'পাঠানো হচ্ছে…',
-  'Sign in': 'সাইন ইন',
-  'Sign in with another email': 'অন্য ইমেইল দিয়ে সাইন ইন',
-  'Sign in with this link': 'এই লিংক দিয়ে সাইন ইন',
-  'Sign in with your university email': 'বিশ্ববিদ্যালয়ের ইমেইল দিয়ে সাইন ইন করুন',
-  'Sign out': 'সাইন আউট',
-  'Signed in as': 'সাইন ইন করা আছে',
-  'The device could not be removed. Try again.': 'ডিভাইসটি সরানো যায়নি। আবার চেষ্টা করুন।',
-  'The email could not be sent. Check your internet connection and try again.':
-    'ইমেইল পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
-  'This account cannot use CV Studio': 'এই অ্যাকাউন্ট দিয়ে CV Studio ব্যবহার করা যাবে না',
-  'This link did not work. It may have expired or been used already; ask for a new one.':
-    'লিংকটি কাজ করেনি। মেয়াদ শেষ হয়েছে বা আগেই ব্যবহার হয়েছে; নতুন লিংক চান।',
-  'University email': 'বিশ্ববিদ্যালয়ের ইমেইল',
-  'Use another email': 'অন্য ইমেইল ব্যবহার করুন',
-  'Use your university email address ending in': 'আপনার বিশ্ববিদ্যালয়ের ইমেইল ব্যবহার করুন, যার শেষে আছে',
-  'We sent a sign-in link to': 'সাইন-ইন লিংক পাঠানো হয়েছে',
-  'Working offline; your account is checked again when you are online.':
-    'ইন্টারনেট ছাড়া চলছে; অনলাইনে এলে অ্যাকাউন্ট আবার যাচাই হবে।',
-  'Your account': 'আপনার অ্যাকাউন্ট',
-  'can sign in.': 'শুধু তারাই সাইন ইন করতে পারবেন।',
-  devices: 'টি ডিভাইসে',
-  'is registered on these devices. To use CV Studio here, remove one you no longer use. A device can be removed once every 7 days.':
-    'এই ডিভাইসগুলোতে নিবন্ধিত। এখানে CV Studio ব্যবহার করতে, যেটি আর ব্যবহার করেন না সেটি সরান। প্রতি ৭ দিনে একবার একটি ডিভাইস সরানো যায়।',
-  'this device': 'এই ডিভাইস',
+  'Welcome to CV Studio': 'CV Studio-তে স্বাগতম',
+  'Enter your email address to start. You only do this once on this device.':
+    'শুরু করতে আপনার ইমেইল ঠিকানা লিখুন। এই ডিভাইসে শুধু একবারই এটি করতে হবে।',
+  'Enter a valid email address, such as name@example.com.':
+    'একটি সঠিক ইমেইল ঠিকানা লিখুন, যেমন name@example.com।',
+  'Please tick the box to continue.': 'চালিয়ে যেতে বক্সে টিক দিন।',
+  'I agree that this email address is sent once to the CV Studio team, who keep a private list of the people using the app.':
+    'আমি সম্মত যে এই ইমেইল ঠিকানাটি একবার CV Studio টিমের কাছে পাঠানো হবে, যারা অ্যাপ ব্যবহারকারীদের একটি গোপন তালিকা রাখে।',
+  'Your CVs and personal details stay on this device. Only the email address is sent, when you are online; the app works offline too.':
+    'আপনার CV ও ব্যক্তিগত তথ্য এই ডিভাইসেই থাকে। শুধু ইমেইল ঠিকানাটি পাঠানো হয়, অনলাইনে থাকলে; অ্যাপটি ইন্টারনেট ছাড়াও চলে।',
+  'Your email': 'আপনার ইমেইল',
+  Registered: 'নিবন্ধিত',
+  'Waiting to be sent; it is sent automatically when you are online.':
+    'পাঠানোর অপেক্ষায়; অনলাইনে এলে নিজে থেকেই পাঠানো হবে।',
+  'Change email': 'ইমেইল বদলান',
+  'This is the only CV of': 'এটি একমাত্র CV:',
+  'Changes are saved to their details. With more CVs, you can change one CV on its own.':
+    'পরিবর্তনগুলো তাঁর সংরক্ষিত তথ্যে জমা হয়। একাধিক CV থাকলে একটি CV আলাদাভাবে বদলাতে পারবেন।',
+  'All CVs of': 'সব CV:',
+  'Edits stay in this CV. Added items appear only here; removed items stay in the other CVs.':
+    'পরিবর্তন শুধু এই CV-তে থাকবে। যোগ করা অংশ শুধু এখানে দেখাবে; মুছে ফেলা অংশ অন্য CV-তে থেকে যাবে।',
+  'Edits change the saved details, so every CV shows them unless it has its own wording.':
+    'পরিবর্তন সংরক্ষিত তথ্যে হবে, তাই প্রতিটি CV-তে দেখাবে, যদি না সেই CV-তে নিজস্ব লেখা থাকে।',
+  'designs for jobs, internships, scholarships, research and more. Your details stay the same; only the look changes.':
+    'টি ডিজাইন—চাকরি, ইন্টার্নশিপ, বৃত্তি, গবেষণা ও আরও অনেক কিছুর জন্য। আপনার তথ্য একই থাকে; শুধু চেহারা বদলায়।',
+  'Or a classic template': 'অথবা একটি ক্লাসিক টেমপ্লেট',
+  'Classic templates': 'ক্লাসিক টেমপ্লেট',
+  'Get my CV': 'আমার CV দেখুন',
+  Easy: 'সহজ',
+  Standard: 'সাধারণ',
+  Pro: 'প্রো',
+  'One question at a time': 'একবারে একটি প্রশ্ন',
+  'Guided forms and preview': 'সহায়ক ফর্ম ও প্রিভিউ',
+  'Full editor and designer': 'পূর্ণ এডিটর ও ডিজাইনার',
+  'Your people and CVs are saved in': 'আপনার ব্যক্তি ও CV সংরক্ষিত আছে:',
+  'Choose a folder, see each person’s saved details, or add people under People & data. Download a backup to move everything to another device.':
+    'ফোল্ডার বেছে নিন, প্রত্যেকের সংরক্ষিত তথ্য দেখুন, বা ব্যক্তি ও তথ্য অংশে নতুন ব্যক্তি যোগ করুন। সবকিছু অন্য ডিভাইসে নিতে ব্যাকআপ ডাউনলোড করুন।',
+  'selected.': 'টি বেছে নেওয়া হয়েছে।',
+  'These are suggestions, not claims: your CV should only say what is true.':
+    'এগুলো শুধু পরামর্শ, দাবি নয়: আপনার CV-তে শুধু সত্য কথাই থাকবে।',
+  Save: 'সংরক্ষণ করুন',
   'What should we call you?': 'আপনার নাম কী?',
   'Use the name you want employers to see.': 'নিয়োগকর্তাকে যে নাম দেখাতে চান সেটি লিখুন।',
   'How can employers contact you?': 'নিয়োগকর্তা কীভাবে আপনার সঙ্গে যোগাযোগ করবে?',
@@ -158,7 +146,6 @@ export const BN: Record<string, string> = {
   Bangla: 'বাংলা',
   'Blank canvas': 'নতুন ডিজাইন',
   'Browse designs': 'ডিজাইন দেখুন',
-  'Build CV': 'সিভি তৈরি',
   'Build a purpose-specific CV before applying so your strongest, most relevant information is easy to find.':
     'আবেদনের আগে উদ্দেশ্য অনুযায়ী CV তৈরি করুন, যাতে আপনার সবচেয়ে প্রাসঙ্গিক তথ্য সহজে চোখে পড়ে।',
   'Build it once. Tailor it for every job, scholarship or opportunity.':
@@ -174,12 +161,10 @@ export const BN: Record<string, string> = {
   'CV version name': 'CV সংস্করণের নাম',
   Cancel: 'বাতিল',
   Certifications: 'সনদপত্র',
-  'Change the design': 'ডিজাইন বদলান',
   'Change the look any time.': 'যেকোনো সময় চেহারা বদলান।',
   'Check against a job post': 'চাকরির বিজ্ঞপ্তির সঙ্গে মিলিয়ে দেখুন',
   'Check every deadline on the official page.': 'প্রতিটি শেষ তারিখ অফিসিয়াল পাতায় যাচাই করুন।',
   'Check my CV ->': 'আমার CV যাচাই করুন ->',
-  'Choose how you want to make your CV': 'কিভাবে CV তৈরি করতে চান তা বেছে নিন',
   'Choose one. You can switch modes whenever you want.': 'একটি বেছে নিন। যেকোনো সময় মোড বদলাতে পারবেন।',
   'Choose your purpose': 'উদ্দেশ্য বেছে নিন',
   'Choose “Any purpose” or another group.': '“যেকোনো উদ্দেশ্য” বা অন্য একটি গ্রুপ বেছে নিন।',
@@ -206,7 +191,6 @@ export const BN: Record<string, string> = {
   Continue: 'চালিয়ে যান',
   'Continue editing': 'সম্পাদনা চালিয়ে যান',
   'Create ATS twin': 'ATS উপযোগী কপি তৈরি করুন',
-  'Create a CV in minutes': 'কয়েক মিনিটে CV তৈরি করুন',
   'Create tailored CV version': 'মানানসই CV সংস্করণ তৈরি করুন',
   'DESIGN LIBRARY': 'ডিজাইন লাইব্রেরি',
   Deadline: 'শেষ তারিখ',
@@ -342,7 +326,6 @@ export const BN: Record<string, string> = {
   Open: 'খুলুন',
   'Open CV': 'CV খুলুন',
   'Open Designer': 'ডিজাইনার খুলুন',
-  'Open a saved project': 'সেভ করা প্রজেক্ট খুলুন',
   'Open an existing file': 'আগের ফাইল খুলুন',
   'Open backup / CV file': 'ব্যাকআপ / CV ফাইল খুলুন',
   'Open file': 'ফাইল খুলুন',
@@ -445,7 +428,6 @@ export const BN: Record<string, string> = {
   'Speak instead': 'বলে লিখুন',
   Start: 'শুরু',
   'Start blank': 'খালি দিয়ে শুরু',
-  'Start from a blank page': 'খালি পাতা থেকে শুরু করুন',
   'Start over': 'নতুন করে শুরু',
   'Start with my details': 'আমার তথ্য দিয়ে শুরু করুন',
   Status: 'অবস্থা',
@@ -485,7 +467,6 @@ export const BN: Record<string, string> = {
   'Upload a PDF, Word file, text file, JSON Resume or CV Studio project. The imported fields are a starting point and should be checked.':
     'PDF, Word, টেক্সট, JSON Resume বা CV Studio ফাইল আপলোড করুন। আনা তথ্য শুরু হিসেবে নিন এবং যাচাই করুন।',
   'Upload profile photo': 'প্রোফাইল ছবি আপলোড করুন',
-  'Use a reference CV': 'একটি নমুনা CV ব্যবহার করুন',
   'Use in all CVs': 'সব CV-তে ব্যবহার করুন',
   'Use job examples, then edit them honestly.': 'চাকরির উদাহরণ নিন, তারপর সৎভাবে সম্পাদনা করুন।',
   'Use saved': 'সংরক্ষিতটি নিন',

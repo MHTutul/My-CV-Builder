@@ -1,5 +1,4 @@
 import type {
-  Application,
   AppState,
   CVEntry,
   CVSection,
@@ -1300,8 +1299,4 @@ export function createDocument(name = 'Untitled CV', source?: CvDocument): CvDoc
         designElements: createDesignElements(),
         updatedAt: new Date().toISOString(),
       };
-}
-
-export function createApplication(): Application {
-  return { id: uid(), organization: '', role: '', deadline: '', status: 'planned', notes: '' };
 }

@@ -56,38 +56,6 @@ export async function loadAppState(): Promise<AppState | null> {
   return stored;
 }
 
-/**
- * Synchronous last-chance save used when the page is being closed: an IndexedDB write started
- * then may never finish. Returns false when the browser refused (for example storage is full).
- */
-export function saveAppStateNow(state: AppState): boolean {
-  try {
-    localStorage.setItem(FALLBACK_KEY, JSON.stringify({ ...state, savedAt: new Date().toISOString() }));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function saveAppState(state: AppState): Promise<void> {
-  const record: StoredState = { ...state, savedAt: new Date().toISOString() };
-  try {
-    const db = await openDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).put(record, RECORD_KEY);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error('Save was interrupted'));
-    });
-    db.close();
-    // IndexedDB now holds the newest copy; an older fallback copy must not win on next load.
-    localStorage.removeItem(FALLBACK_KEY);
-  } catch {
-    localStorage.setItem(FALLBACK_KEY, JSON.stringify(record));
-  }
-}
-
 export async function clearAppState(): Promise<void> {
   try {
     const db = await openDatabase();

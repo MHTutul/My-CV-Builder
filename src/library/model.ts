@@ -450,11 +450,6 @@ export function getPerson(state: AppState, personId: string): Person | undefined
   return state.people.find((person) => person.id === personId);
 }
 
-export function getActivePerson(state: AppState): Person {
-  const doc = getActiveDocument(state);
-  return getPerson(state, doc.personId) || state.people[0];
-}
-
 export function personMeta(person: Person): PersonMeta {
   return { id: person.id, name: person.basics.name.trim(), updatedAt: person.updatedAt };
 }

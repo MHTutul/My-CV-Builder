@@ -35,8 +35,8 @@ export function ScopeBar({
     return (
       <div className="scope-bar no-print">
         <span>
-          This is {name}’s only CV, so your changes are saved to their details. When they have more CVs, you
-          can change one CV on its own.
+          {t('This is the only CV of')} {name}.{' '}
+          {t('Changes are saved to their details. With more CVs, you can change one CV on its own.')}
         </span>
       </div>
     );
@@ -56,13 +56,13 @@ export function ScopeBar({
           onClick={() => setScope('shared')}
           aria-pressed={scope === 'shared'}
         >
-          All {cvCount} CVs of {name}
+          {t('All CVs of')} {name} ({cvCount})
         </button>
       </div>
       <small>
         {scope === 'cv'
-          ? 'Edits stay in this CV. Added items appear only here; removed items stay in the other CVs.'
-          : `Edits change ${name}’s saved details, so every CV shows them unless it has its own wording.`}
+          ? t('Edits stay in this CV. Added items appear only here; removed items stay in the other CVs.')
+          : t('Edits change the saved details, so every CV shows them unless it has its own wording.')}
       </small>
     </div>
   );

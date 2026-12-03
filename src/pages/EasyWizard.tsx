@@ -1,6 +1,6 @@
-import { t } from '../i18n';
+import { t, uiLanguage } from '../i18n';
 import { useState } from 'react';
-import { createSection, emptyEntry, JOB_PACKS } from '../data';
+import { createSection, emptyEntry, JOB_PACKS, JOB_PACKS_BN } from '../data';
 import type { Profile } from '../types';
 
 export function EasyWizard({
@@ -55,6 +55,12 @@ export function EasyWizard({
   ];
   const current = steps[Math.min(step, steps.length - 1)];
   const roleGroups = [...new Set(JOB_PACKS.map((pack) => pack.group))];
+  // In Bangla the role names are shown in Bangla, and each suggestion shows its Bangla meaning
+  // under the English text that goes into the CV (the CV's own language is not changed).
+  const bangla = uiLanguage() === 'bn';
+  const bn = (packId: string | undefined) => (bangla && packId ? JOB_PACKS_BN[packId] : undefined);
+  const groupLabel = (group: string) =>
+    bn(JOB_PACKS.find((item) => item.group === group)?.id)?.group ?? group;
   const next = () => {
     if (step === 2 && selectedRole) onAddPack(selectedRole, pickedSkills, pickedDuties);
     if (step === 3 && education.trim())
@@ -177,7 +183,7 @@ export function EasyWizard({
             <div className="role-groups">
               {roleGroups.map((group) => (
                 <div key={group}>
-                  <h3>{group}</h3>
+                  <h3>{groupLabel(group)}</h3>
                   <div className="job-pack-grid">
                     {JOB_PACKS.filter((pack) => pack.group === group).map((pack) => (
                       <button
@@ -191,8 +197,10 @@ export function EasyWizard({
                           setSelectedRole(pack.id);
                         }}
                       >
-                        <span className="job-pack-icon">{pack.title.slice(0, 1)}</span>
-                        <strong>{pack.title}</strong>
+                        <span className="job-pack-icon">
+                          {(bn(pack.id)?.title ?? pack.title).slice(0, 1)}
+                        </span>
+                        <strong>{bn(pack.id)?.title ?? pack.title}</strong>
                         {selectedRole === pack.id && <i>{t('Selected')}</i>}
                       </button>
                     ))}
@@ -211,34 +219,40 @@ export function EasyWizard({
                 <div className="pack-verify-grid">
                   <fieldset>
                     <legend>{t('Skills')}</legend>
-                    {pack.skills.map((skill) => (
+                    {pack.skills.map((skill, index) => (
                       <label key={skill} className="checkbox-row">
                         <input
                           type="checkbox"
                           checked={pickedSkills.includes(skill)}
                           onChange={() => toggle(pickedSkills, setPickedSkills, skill)}
                         />{' '}
-                        {skill}
+                        <span>
+                          {skill}
+                          {bn(pack.id)?.skills[index] && <small>{bn(pack.id)?.skills[index]}</small>}
+                        </span>
                       </label>
                     ))}
                   </fieldset>
                   <fieldset>
                     <legend>{t('Things I have done')}</legend>
-                    {pack.duties.map((duty) => (
+                    {pack.duties.map((duty, index) => (
                       <label key={duty} className="checkbox-row">
                         <input
                           type="checkbox"
                           checked={pickedDuties.includes(duty)}
                           onChange={() => toggle(pickedDuties, setPickedDuties, duty)}
                         />{' '}
-                        {duty}
+                        <span>
+                          {duty}
+                          {bn(pack.id)?.duties[index] && <small>{bn(pack.id)?.duties[index]}</small>}
+                        </span>
                       </label>
                     ))}
                   </fieldset>
                 </div>
                 <p className="easy-caution">
-                  {pickedSkills.length + pickedDuties.length} selected. These are suggestions, not claims:
-                  your CV should only say what is true.
+                  {pickedSkills.length + pickedDuties.length} {t('selected.')}{' '}
+                  {t('These are suggestions, not claims: your CV should only say what is true.')}
                 </p>
               </div>
             )}
@@ -336,7 +350,7 @@ export function EasyWizard({
             {t('Back')}
           </button>
           <button className="button button-primary easy-nav-button" onClick={next}>
-            {step === steps.length - 1 ? 'Get my CV' : 'Continue'} <span>-&gt;</span>
+            {t(step === steps.length - 1 ? 'Get my CV' : 'Continue')} <span>-&gt;</span>
           </button>
           <button className="text-button skip-button" onClick={onFinish}>
             {t('Skip to preview')}

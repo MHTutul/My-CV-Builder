@@ -191,13 +191,22 @@ export function useWorkspace({
   // ---- autosave: only records that changed are written ----
   const { language, level } = savePreferences;
   const pendingSave = useRef<AppState | null>(null);
+  const saveTimer = useRef<number | undefined>(undefined);
+  // True while the whole library is being replaced (restore, clear, move): a save of the old
+  // state then would write it back over the new library.
+  const savesPaused = useRef(false);
+  // What is saved and backed up: the workspace plus the interface preferences.
+  const toSave = useMemo(
+    () => ({ ...state, preferences: { ...state.preferences, language, level } }),
+    [state, language, level],
+  );
   useEffect(() => {
     if (!ready || !repo.current) return;
     setSaveState('saving');
-    const toSave = { ...state, preferences: { ...state.preferences, language, level } };
     pendingSave.current = toSave;
     const target = repo.current;
     const handle = window.setTimeout(() => {
+      if (savesPaused.current || repo.current !== target) return;
       target
         .save(toSave)
         .then(() => {
@@ -216,8 +225,9 @@ export function useWorkspace({
           );
         });
     }, SAVE_DELAY_MS);
+    saveTimer.current = handle;
     return () => window.clearTimeout(handle);
-  }, [state, ready, language, level]);
+  }, [toSave, ready]);
 
   // Closing the tab right after an edit: keep the unsaved part so it is written on next open.
   useEffect(() => {
@@ -236,8 +246,8 @@ export function useWorkspace({
   }, []);
 
   // ---- automatic backups ----
-  const latestState = useRef(state);
-  latestState.current = state;
+  const latestState = useRef(toSave);
+  latestState.current = toSave;
   const lastCloseBackup = useRef(0);
   const backupRunning = useRef(false);
   const backup = useCallback(async (reason: BackupReason) => {
@@ -401,6 +411,26 @@ export function useWorkspace({
     [state, loadPerson],
   );
 
+  /**
+   * Runs work that replaces the library on disk, with autosave paused so an older state cannot
+   * be written back over it, then reopens the library.
+   */
+  const replacing = useCallback(
+    async (work: () => Promise<unknown>) => {
+      savesPaused.current = true;
+      window.clearTimeout(saveTimer.current);
+      try {
+        await work();
+        pendingSave.current = null;
+        clearJournal();
+      } finally {
+        savesPaused.current = false;
+      }
+      await open();
+    },
+    [open],
+  );
+
   // ---- where the library is kept ----
   const storageActions = useMemo(
     () => ({
@@ -417,46 +447,49 @@ export function useWorkspace({
           );
           if (!openExisting) return null;
           await useExistingFolder(folder);
-        } else await moveLibrary(repo.current, state, { kind: 'folder', folder });
-        await open();
+          await open();
+        } else {
+          const from = repo.current;
+          await replacing(() => moveLibrary(from, latestState.current, { kind: 'folder', folder }));
+        }
         return folder.name;
       },
       moveToBrowser: async () => {
-        if (!repo.current) return;
-        await moveLibrary(repo.current, state, { kind: 'browser' });
-        await open();
+        const from = repo.current;
+        if (!from) return;
+        await replacing(() => moveLibrary(from, latestState.current, { kind: 'browser' }));
       },
       removeUnusedImages: async () => (repo.current ? repo.current.removeUnusedImages() : 0),
       /** The whole library with every person loaded (for backups). */
       everything: async () => (repo.current ? repo.current.loadEverything(state) : state),
       /** Replaces the whole library (restoring a backup), after the caller has confirmed. */
       replaceEverything: async (next: AppState) => {
-        if (!repo.current) return;
-        await repo.current.writeEverything(next);
-        await open();
+        const target = repo.current;
+        if (!target) return;
+        await replacing(() => target.writeEverything(next));
       },
       listBackups: async () => (repo.current ? listBackups(repo.current.backend) : []),
       backupNow: () => backup('manual'),
       /** Puts the library back as it was in a backup (after backing up the current state). */
       restoreBackup: async (path: string) => {
-        if (!repo.current) return;
-        await restoreBackup(repo.current, latestState.current, path);
-        await open();
+        const target = repo.current;
+        if (!target) return;
+        await replacing(() => restoreBackup(target, latestState.current, path));
       },
       /** One portable file (images included) of a backup, for keeping somewhere else. */
       backupFile: async (path: string) => (repo.current ? backupAsLibrary(repo.current, path) : null),
       /** Deletes every person, CV and image in the library, then starts blank. */
       clearEverything: async (options: { withBackups?: boolean } = {}) => {
-        if (!repo.current) return;
-        await repo.current.clear(options);
-        await clearAppState();
-        clearJournal();
-        const fresh = createFreshState();
-        await repo.current.writeEverything(fresh);
-        await open();
+        const target = repo.current;
+        if (!target) return;
+        await replacing(async () => {
+          await target.clear(options);
+          await clearAppState();
+          await target.writeEverything(createFreshState());
+        });
       },
     }),
-    [open, state, backup],
+    [open, state, backup, replacing],
   );
 
   return {

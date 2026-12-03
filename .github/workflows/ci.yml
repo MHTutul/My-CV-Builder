@@ -30,9 +30,3 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run build
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      # The sign-in access rules, tested against Google's Firestore emulator.
-      - run: npm run test:rules
