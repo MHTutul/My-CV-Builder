@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { paletteFrom, type Harmony } from '../designs/spec';
 import type { ReactNode } from 'react';
 import { TEXT_ROLES, roleColor } from '../designStyles';
 import type { CVTheme, DesignStyles, LineStyle, ShadowStyle } from '../types';
@@ -109,6 +111,9 @@ export function CvStylePanel({
 
       <section className="dz-group">
         <h3>Colours and font</h3>
+        <HarmonyRow
+          onApply={(colors) => onTheme({ ...theme, primary: colors.primary, accent: colors.accent })}
+        />
         {(
           [
             ['primary', 'Main colour'],
@@ -398,6 +403,40 @@ export function CvStylePanel({
           Make all {customisedCount} customised item{customisedCount === 1 ? '' : 's'} follow the CV style
         </button>
       )}
+    </div>
+  );
+}
+
+/** Main and accent colours that go together, made from one colour the user picks. */
+function HarmonyRow({ onApply }: { onApply: (colors: { primary: string; accent: string }) => void }) {
+  const [base, setBase] = useState('#1f3a68');
+  const [harmony, setHarmony] = useState<Harmony>('analogous');
+  return (
+    <div className="design-harmony">
+      <input
+        type="color"
+        value={base}
+        onChange={(event) => setBase(event.target.value)}
+        aria-label="Starting colour"
+      />
+      <select
+        value={harmony}
+        onChange={(event) => setHarmony(event.target.value as Harmony)}
+        aria-label="Colour harmony"
+      >
+        <option value="analogous">Neighbouring colours</option>
+        <option value="mono">One colour, shades</option>
+        <option value="complement">Opposite accent</option>
+        <option value="triad">Three-way accent</option>
+        <option value="soft">Soft and light</option>
+      </select>
+      <button
+        type="button"
+        className="button button-small button-light"
+        onClick={() => onApply(paletteFrom(base, harmony))}
+      >
+        Make colours
+      </button>
     </div>
   );
 }

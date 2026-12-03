@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { AppState } from '../types';
 import Icon from '../Icon';
 import type { IconName } from '../Icon';
@@ -89,13 +90,13 @@ export function HomePage({
     <div className="workspace-page home-page">
       <section className="welcome-banner">
         <div className="welcome-copy">
-          <div className="eyebrow light-eyebrow">YOUR NEXT CHAPTER STARTS HERE</div>
+          <div className="eyebrow light-eyebrow">{t('YOUR NEXT CHAPTER STARTS HERE')}</div>
           <h1>
-            Make a CV that
+            {t('Make a CV that')}
             <br />
-            <em>opens doors.</em>
+            <em>{t('opens doors.')}</em>
           </h1>
-          <p>Build it once. Tailor it for every job, scholarship or opportunity.</p>
+          <p>{t('Build it once. Tailor it for every job, scholarship or opportunity.')}</p>
           <div className="welcome-actions">
             <button
               className="button button-white"
@@ -105,24 +106,24 @@ export function HomePage({
                 setAndStart('quick');
               }}
             >
-              Create my CV <span>-&gt;</span>
+              {t('Create my CV')} <span>-&gt;</span>
             </button>
             <button className="welcome-link" onClick={onOpen}>
-              Open an existing file
+              {t('Open an existing file')}
             </button>
             <button className="welcome-link" onClick={onShowExample}>
-              See an example CV
+              {t('See an example CV')}
             </button>
           </div>
           <div className="welcome-proof">
             <span>
-              <i /> No account needed
+              <i /> {t('No account needed')}
             </span>
             <span>
-              <i /> Saves on this device
+              <i /> {t('Saves on this device')}
             </span>
             <span>
-              <i /> PDF + Word export
+              <i /> {t('PDF + Word export')}
             </span>
           </div>
         </div>
@@ -138,26 +139,26 @@ export function HomePage({
           <div className="art-sheet sheet-front">
             <div className="art-avatar">CV</div>
             <strong>YOUR NAME</strong>
-            <span>Professional profile</span>
+            <span>{t('Professional profile')}</span>
             <i />
             <i />
             <i />
-            <div className="art-check">OK</div>
+            <div className="art-check">{t('OK')}</div>
           </div>
-          <div className="art-float art-float-top">+ Skills</div>
-          <div className="art-float art-float-bottom">PDF ready</div>
+          <div className="art-float art-float-top">{t('+ Skills')}</div>
+          <div className="art-float art-float-bottom">{t('PDF ready')}</div>
         </div>
       </section>
 
       <section className="start-section">
         <div className="section-heading">
           <div>
-            <div className="eyebrow">CHOOSE YOUR STARTING POINT</div>
-            <h2>How would you like to make your CV?</h2>
-            <p>Choose one. You can switch modes whenever you want.</p>
+            <div className="eyebrow">{t('CHOOSE YOUR STARTING POINT')}</div>
+            <h2>{t('How would you like to make your CV?')}</h2>
+            <p>{t('Choose one. You can switch modes whenever you want.')}</p>
           </div>
           <div className="level-switcher">
-            <span>Mode</span>
+            <span>{t('Mode')}</span>
             {(['easy', 'standard', 'pro'] as Level[]).map((item) => (
               <button key={item} className={level === item ? 'active' : ''} onClick={() => setLevel(item)}>
                 {item === 'easy' ? 'Easy' : item === 'standard' ? 'Standard' : 'Pro'}
@@ -167,20 +168,22 @@ export function HomePage({
         </div>
         {level === 'easy' && (
           <div className="level-explainer">
-            <strong>Make it for me</strong>
-            <span>One question at a time, large controls, read-aloud help and job starter examples.</span>
+            <strong>{t('Make it for me')}</strong>
+            <span>
+              {t('One question at a time, large controls, read-aloud help and job starter examples.')}
+            </span>
           </div>
         )}
         {level === 'standard' && (
           <div className="level-explainer">
-            <strong>Guide me</strong>
-            <span>Friendly forms, examples, a live preview and simple design controls.</span>
+            <strong>{t('Guide me')}</strong>
+            <span>{t('Friendly forms, examples, a live preview and simple design controls.')}</span>
           </div>
         )}
         {level === 'pro' && (
           <div className="level-explainer">
-            <strong>I'll do it myself</strong>
-            <span>Jump straight into the editor, customise layouts and manage multiple versions.</span>
+            <strong>{t("I'll do it myself")}</strong>
+            <span>{t('Jump straight into the editor, customise layouts and manage multiple versions.')}</span>
           </div>
         )}
         <div className="start-grid">
@@ -211,11 +214,11 @@ export function HomePage({
         <div className="panel-card recent-card">
           <div className="panel-title-row">
             <div>
-              <h2>Pick up where you left off</h2>
-              <p>Your CV versions, saved locally.</p>
+              <h2>{t('Pick up where you left off')}</h2>
+              <p>{t('Your CV versions, saved locally.')}</p>
             </div>
             <button className="text-button" onClick={onNew}>
-              + New CV
+              {t('+ New CV')}
             </button>
           </div>
           <div className="recent-list">
@@ -233,7 +236,7 @@ export function HomePage({
                     <strong>{cv.name}</strong>
                     <span>
                       {people.length > 1 ? `${owner} · ` : ''}
-                      {getPurpose(cv.purposeId).label}
+                      {t(getPurpose(cv.purposeId).label)}
                     </span>
                     <small>Edited {cv.updatedAt ? new Date(cv.updatedAt).toLocaleDateString() : '—'}</small>
                   </div>
@@ -241,14 +244,14 @@ export function HomePage({
                 </button>
               );
             })}
-            {recent.length === 0 && <div className="empty-inline">No saved CVs yet.</div>}
+            {recent.length === 0 && <div className="empty-inline">{t('No saved CVs yet.')}</div>}
           </div>
         </div>
         <div className="panel-card progress-card">
           <div className="panel-title-row">
             <div>
-              <h2>Your profile</h2>
-              <p>A few details can make your CV stronger.</p>
+              <h2>{t('Your profile')}</h2>
+              <p>{t('A few details can make your CV stronger.')}</p>
             </div>
             <span className="progress-percent">{completeness.score}%</span>
           </div>
@@ -258,12 +261,14 @@ export function HomePage({
           <div className="progress-caption">
             <strong>
               {completeness.score >= 90
-                ? 'Looking good!'
+                ? t('Looking good!')
                 : completeness.score >= 60
-                  ? 'Good start'
-                  : 'Let us build it up'}
+                  ? t('Good start')
+                  : t('Let us build it up')}
             </strong>
-            <span>{completeness.missing.length} items to review</span>
+            <span>
+              {completeness.missing.length} {t('items to review')}
+            </span>
           </div>
           <div className="checklist-mini">
             {['Full name', 'Valid email address', 'Education', 'Skills'].map((label) => (
@@ -271,15 +276,15 @@ export function HomePage({
                 <span className={completeness.missing.includes(label) ? 'check-empty' : 'check-done'}>
                   {completeness.missing.includes(label) ? '+' : 'v'}
                 </span>
-                {label}
+                {t(label)}
                 <span className="checklist-status">
-                  {completeness.missing.includes(label) ? 'Add' : 'Done'}
+                  {completeness.missing.includes(label) ? t('Add') : t('Done')}
                 </span>
               </div>
             ))}
           </div>
           <button className="button button-primary button-block" onClick={() => onSelectDoc(activeDoc.id)}>
-            Continue editing
+            {t('Continue editing')}
           </button>
         </div>
       </section>
@@ -288,24 +293,24 @@ export function HomePage({
         <button className="callout-card match-callout" onClick={() => onPage('match')}>
           <div className="callout-icon">M</div>
           <div>
-            <strong>Match your CV to a job post</strong>
-            <p>See keyword coverage and find what is missing before you apply.</p>
-            <span>Check my CV -&gt;</span>
+            <strong>{t('Match your CV to a job post')}</strong>
+            <p>{t('See keyword coverage and find what is missing before you apply.')}</p>
+            <span>{t('Check my CV ->')}</span>
           </div>
         </button>
         <button className="callout-card scholarship-callout" onClick={() => onPage('resources')}>
           <div className="callout-icon">S</div>
           <div>
-            <strong>Find your next opportunity</strong>
-            <p>Explore scholarships, study programmes and trusted job directories.</p>
-            <span>Explore resources -&gt;</span>
+            <strong>{t('Find your next opportunity')}</strong>
+            <p>{t('Explore scholarships, study programmes and trusted job directories.')}</p>
+            <span>{t('Explore resources ->')}</span>
           </div>
         </button>
       </section>
       <div className="privacy-inline">
         <span>*</span>
         <div>
-          <strong>Your details stay yours.</strong>
+          <strong>{t('Your details stay yours.')}</strong>
           <p>
             CV Studio keeps your CVs on this computer: in this browser, or in a folder you choose under
             Settings &amp; data. Nothing is uploaded. Save a backup to move them to another device.

@@ -9,6 +9,7 @@ import {
   makeId,
 } from './data';
 import { composeProfile, getActiveDocument, getPerson } from './library/model';
+import { DEFAULT_SPEC, FONTS as DESIGN_FONTS, type DesignSpec, type FontId } from './designs/spec';
 import type {
   AppPreferences,
   AppState,
@@ -19,6 +20,7 @@ import type {
   CvDocument,
   DesignElement,
   DesignTable,
+  ImageFilters,
   Person,
   Profile,
   ProfileBasics,
@@ -69,10 +71,26 @@ const ELEMENT_KINDS = [
   'qr',
   'table',
 ] as const;
-const SHAPES = ['rect', 'rounded', 'circle', 'pill', 'triangle', 'diamond', 'hexagon'] as const;
+const SHAPES = [
+  'rect',
+  'rounded',
+  'circle',
+  'pill',
+  'triangle',
+  'diamond',
+  'hexagon',
+  'star',
+  'pentagon',
+  'octagon',
+  'arrow',
+  'chevron',
+  'parallelogram',
+  'trapezoid',
+  'ribbon',
+] as const;
 const REGIONS = ['BD', 'US', 'UK', 'EU', 'DE', 'JP'] as const;
 const STATUSES = ['planned', 'applied', 'interview', 'offer', 'rejected'] as const;
-const PAGE_SIZES = ['A4', 'Letter'] as const;
+const PAGE_SIZES = ['A4', 'Letter', 'Legal', 'A5'] as const;
 
 function normalizeEntry(raw: Loose): CVEntry {
   return {
@@ -219,8 +237,26 @@ function normalizeElement(raw: Loose): DesignElement {
     highlight: optStr(raw.highlight),
     imageFit: raw.imageFit === 'cover' || raw.imageFit === 'contain' ? raw.imageFit : undefined,
     grayscale: typeof raw.grayscale === 'boolean' ? raw.grayscale : undefined,
+    filters: normalizeFilters(raw.filters),
     table: normalizeTable(raw.table),
   };
+}
+
+/** Picture colour grading within sensible limits (anything else is dropped). */
+export function normalizeFilters(raw: unknown): ImageFilters | undefined {
+  if (!isObject(raw)) return undefined;
+  const pick = (value: unknown, min: number, max: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
+  const filters: ImageFilters = {
+    brightness: pick(raw.brightness, 0.3, 2),
+    contrast: pick(raw.contrast, 0.3, 2),
+    saturate: pick(raw.saturate, 0, 3),
+    hue: pick(raw.hue, -180, 180),
+    sepia: pick(raw.sepia, 0, 1),
+    blur: pick(raw.blur, 0, 8),
+  };
+  const used = Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined));
+  return Object.keys(used).length ? (used as ImageFilters) : undefined;
 }
 
 function normalizeTable(raw: unknown): DesignTable | undefined {
@@ -316,6 +352,81 @@ export function normalizeDocument(raw: unknown): CvDocument | null {
     sectionOverrides,
     excludedSectionIds: idList(raw.excludedSectionIds),
     excludedEntryIds: idList(raw.excludedEntryIds),
+    design: raw.design === undefined ? undefined : normalizeDesignSpec(raw.design),
+    designId: optStr(raw.designId),
+  };
+}
+
+/** A design read from storage or a file: unknown values fall back to the defaults. */
+export function normalizeDesignSpec(raw: unknown): DesignSpec {
+  const spec = isObject(raw) ? raw : {};
+  const colors = isObject(spec.colors) ? spec.colors : {};
+  const fonts = isObject(spec.fonts) ? spec.fonts : {};
+  const sizes = isObject(spec.sizes) ? spec.sizes : {};
+  const hex = (value: unknown, fallback: string) =>
+    typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  const clamp = (value: unknown, min: number, max: number, fallback: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  const font = (value: unknown, fallback: FontId) =>
+    typeof value === 'string' && value in DESIGN_FONTS ? (value as FontId) : fallback;
+  const d = DEFAULT_SPEC;
+  return {
+    layout: oneOf(spec.layout, ['single', 'sidebar-left', 'sidebar-right', 'split'] as const, d.layout),
+    sidebarWidth: clamp(spec.sidebarWidth, 20, 45, d.sidebarWidth),
+    header: oneOf(spec.header, ['left', 'center', 'band', 'split', 'boxed', 'underline'] as const, d.header),
+    heading: oneOf(
+      spec.heading,
+      [
+        'underline',
+        'short-bar',
+        'band',
+        'caps',
+        'side-rule',
+        'pill',
+        'left-bar',
+        'boxed',
+        'dot',
+        'plain',
+      ] as const,
+      d.heading,
+    ),
+    dates: oneOf(spec.dates, ['right', 'below', 'timeline'] as const, d.dates),
+    skills: oneOf(spec.skills, ['list', 'chips'] as const, d.skills),
+    photo: oneOf(spec.photo, ['none', 'circle', 'rounded', 'square'] as const, d.photo),
+    contact: oneOf(spec.contact, ['header', 'sidebar'] as const, d.contact),
+    decoration: oneOf(
+      spec.decoration,
+      [
+        'none',
+        'top-bar',
+        'left-stripe',
+        'corner',
+        'circles',
+        'wave',
+        'diagonal',
+        'bottom-bar',
+        'frame',
+        'dots',
+      ] as const,
+      d.decoration,
+    ),
+    colors: Object.fromEntries(
+      Object.entries(d.colors).map(([key, value]) => [key, hex(colors[key], value)]),
+    ) as DesignSpec['colors'],
+    fonts: { heading: font(fonts.heading, d.fonts.heading), body: font(fonts.body, d.fonts.body) },
+    sizes: {
+      name: clamp(sizes.name, 16, 48, d.sizes.name),
+      heading: clamp(sizes.heading, 9, 20, d.sizes.heading),
+      body: clamp(sizes.body, 8, 14, d.sizes.body),
+    },
+    spacing: oneOf(spec.spacing, SPACING, d.spacing),
+    margin: clamp(spec.margin, 18, 80, d.margin),
+    sidebarSections: Array.isArray(spec.sidebarSections)
+      ? (strList(spec.sidebarSections).filter((type) =>
+          SECTION_TYPES.includes(type as SectionType),
+        ) as SectionType[])
+      : d.sidebarSections,
+    photoFilters: normalizeFilters(spec.photoFilters),
   };
 }
 

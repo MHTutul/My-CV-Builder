@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Level } from '../appTypes';
 
 export function SettingsModal({
@@ -32,15 +33,15 @@ export function SettingsModal({
       <section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div className="modal-head">
           <div>
-            <span className="eyebrow">PREFERENCES</span>
-            <h2 id="settings-title">Settings & data</h2>
+            <span className="eyebrow">{t('PREFERENCES')}</span>
+            <h2 id="settings-title">{t('Settings & data')}</h2>
           </div>
-          <button className="icon-button" onClick={onClose} aria-label="Close settings">
+          <button className="icon-button" onClick={onClose} aria-label={t('Close settings')}>
             x
           </button>
         </div>
         <div className="settings-section">
-          <h3>How do you want to work?</h3>
+          <h3>{t('How do you want to work?')}</h3>
           <div className="settings-levels">
             {(['easy', 'standard', 'pro'] as Level[]).map((item) => (
               <button key={item} className={level === item ? 'selected' : ''} onClick={() => setLevel(item)}>
@@ -57,7 +58,7 @@ export function SettingsModal({
           </div>
         </div>
         <div className="settings-section">
-          <h3>Where your CVs are saved</h3>
+          <h3>{t('Where your CVs are saved')}</h3>
           <p>
             Your people and CVs are saved in {storageLabel} on this computer. Choose a folder, see each
             person’s saved details, or add people under People &amp; data. Download a backup to move
@@ -68,29 +69,29 @@ export function SettingsModal({
               People &amp; data
             </button>
             <button className="button button-light" onClick={onExport}>
-              Download backup
+              {t('Download backup')}
             </button>
             <button className="button button-light" onClick={onOpen}>
-              Open backup / CV file
+              {t('Open backup / CV file')}
             </button>
           </div>
         </div>
         <div className="settings-section">
-          <h3>Start over</h3>
-          <p>Clear the open person’s details, or delete everything in the CV library.</p>
+          <h3>{t('Start over')}</h3>
+          <p>{t('Clear the open person’s details, or delete everything in the CV library.')}</p>
           <div className="settings-actions">
             <button className="button button-light" onClick={onReset}>
-              Clear this person’s details
+              {t('Clear this person’s details')}
             </button>
             <button className="button button-danger" onClick={onClear}>
-              Delete everything
+              {t('Delete everything')}
             </button>
           </div>
         </div>
         <div className="modal-foot">
-          <span>CV Studio does not upload your CV.</span>
+          <span>{t('CV Studio does not upload your CV.')}</span>
           <button className="button button-light" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </section>

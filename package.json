@@ -19,6 +19,7 @@
     "@tesseract.js-data/ben": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "docx": "^9.5.1",
+    "html-to-image": "^1.11.13",
     "jszip": "^3.10.1",
     "mammoth": "^1.10.0",
     "pdfjs-dist": "^6.4.299",

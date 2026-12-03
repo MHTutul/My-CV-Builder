@@ -13,6 +13,14 @@ import {
 } from '../library/model';
 import type { LibraryRepository } from '../library/repository';
 import {
+  backupAsLibrary,
+  createBackup,
+  listBackups,
+  protectStorage,
+  restoreBackup,
+  type BackupReason,
+} from '../library/backups';
+import {
   clearJournal,
   folderHasLibrary,
   moveLibrary,
@@ -37,8 +45,17 @@ export interface StorageInfo {
   /** Problems met while reading (files edited by hand into an invalid state, missing images). */
   problems: string[];
   canUseFolders: boolean;
+  /** The browser promised not to clear this storage when the device runs low on space. */
+  protected?: boolean;
+  /** When the newest automatic backup was written. */
+  lastBackup?: string;
   error?: string;
 }
+
+/** Backups while the app is open; closing or hiding it also triggers one. */
+const BACKUP_EVERY_MS = 30 * 60 * 1000;
+/** Hiding the app often (switching windows) writes at most one backup per this period. */
+const CLOSE_BACKUP_GAP_MS = 5 * 60 * 1000;
 
 /**
  * Owns the workspace: opening the library, autosaving changed records, undo/redo, the editing
@@ -111,6 +128,11 @@ export function useWorkspace({
         });
         onLoadedRef.current?.(result.state, { upgraded: result.upgraded, problems: result.problems });
         setReady(true);
+        void protectStorage().then((granted) =>
+          setStorage((previous) => ({ ...previous, protected: granted })),
+        );
+        // The library as it was at the last close, kept before anything is changed today.
+        window.setTimeout(() => void backupRef.current('open'), 3000);
       } catch (error) {
         setStorage((previous) => ({
           ...previous,
@@ -212,6 +234,48 @@ export function useWorkspace({
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
+
+  // ---- automatic backups ----
+  const latestState = useRef(state);
+  latestState.current = state;
+  const lastCloseBackup = useRef(0);
+  const backupRunning = useRef(false);
+  const backup = useCallback(async (reason: BackupReason) => {
+    const target = repo.current;
+    if (!target || backupRunning.current) return null;
+    backupRunning.current = true;
+    try {
+      const made = await createBackup(target, latestState.current, reason);
+      if (made) setStorage((previous) => ({ ...previous, lastBackup: made.createdAt }));
+      return made;
+    } catch {
+      // A failed backup must never disturb editing; the next one tries again.
+      return null;
+    } finally {
+      backupRunning.current = false;
+    }
+  }, []);
+  const backupRef = useRef(backup);
+  backupRef.current = backup;
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setInterval(() => void backup('timer'), BACKUP_EVERY_MS);
+    const onHide = () => {
+      if (Date.now() - lastCloseBackup.current < CLOSE_BACKUP_GAP_MS) return;
+      lastCloseBackup.current = Date.now();
+      void backup('close');
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') onHide();
+    };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [ready, backup]);
 
   // ---- the open CV, its person and what it shows ----
   const doc = useMemo(() => getActiveDocument(state), [state]);
@@ -371,10 +435,20 @@ export function useWorkspace({
         await repo.current.writeEverything(next);
         await open();
       },
-      /** Deletes every person, CV and image in the library, then starts blank. */
-      clearEverything: async () => {
+      listBackups: async () => (repo.current ? listBackups(repo.current.backend) : []),
+      backupNow: () => backup('manual'),
+      /** Puts the library back as it was in a backup (after backing up the current state). */
+      restoreBackup: async (path: string) => {
         if (!repo.current) return;
-        await repo.current.clear();
+        await restoreBackup(repo.current, latestState.current, path);
+        await open();
+      },
+      /** One portable file (images included) of a backup, for keeping somewhere else. */
+      backupFile: async (path: string) => (repo.current ? backupAsLibrary(repo.current, path) : null),
+      /** Deletes every person, CV and image in the library, then starts blank. */
+      clearEverything: async (options: { withBackups?: boolean } = {}) => {
+        if (!repo.current) return;
+        await repo.current.clear(options);
         await clearAppState();
         clearJournal();
         const fresh = createFreshState();
@@ -382,7 +456,7 @@ export function useWorkspace({
         await open();
       },
     }),
-    [open, state],
+    [open, state, backup],
   );
 
   return {

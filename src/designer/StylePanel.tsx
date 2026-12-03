@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { SECTION_DEFS } from '../data';
-import type { CVTheme, DesignElement, DesignTable, ShapeKind } from '../types';
+import type { CVTheme, DesignElement, DesignTable, ImageFilters, ShapeKind } from '../types';
 import { TEXT_ROLES, hasOwnStyle, roleColor } from '../designStyles';
 import { canHaveBorder, isTextLike, paint } from './ElementView';
 import { tidy } from './geometry';
@@ -45,6 +45,96 @@ const CLEAR_TEXT: Patch = {
   font: undefined,
   highlight: undefined,
 };
+
+/** Ready-made two-colour gradients for shapes. */
+const GRADIENTS: [string, string, string, number][] = [
+  ['Forest', '#134e4a', '#22c55e', 135],
+  ['Royal', '#1e1b4b', '#7c3aed', 135],
+  ['Peach', '#fb923c', '#fde68a', 120],
+  ['Berry', '#9d174d', '#f472b6', 135],
+  ['Steel', '#1f2937', '#94a3b8', 160],
+  ['Mint', '#99f6e4', '#e0f2fe', 120],
+  ['Gold', '#92400e', '#fbbf24', 135],
+  ['Night', '#020617', '#1e3a8a', 180],
+];
+
+/** One-click looks for photos, then fine sliders. Values are CSS filter amounts. */
+const PICTURE_LOOKS: [string, ImageFilters | undefined][] = [
+  ['Natural', undefined],
+  ['Bright', { brightness: 1.12, contrast: 1.05 }],
+  ['Vivid', { contrast: 1.15, saturate: 1.35 }],
+  ['Warm', { sepia: 0.22, saturate: 1.15, hue: -6 }],
+  ['Cool', { hue: 12, saturate: 0.9, brightness: 1.03 }],
+  ['Soft', { contrast: 0.9, brightness: 1.08, saturate: 0.85 }],
+  ['Dramatic', { contrast: 1.35, brightness: 0.95, saturate: 1.1 }],
+  ['Faded', { contrast: 0.85, saturate: 0.7, brightness: 1.1 }],
+  ['Sepia', { sepia: 0.75 }],
+];
+
+function PictureGrading({
+  filters,
+  onChange,
+}: {
+  filters?: ImageFilters;
+  onChange: (filters: ImageFilters | undefined) => void;
+}) {
+  const current = filters ?? {};
+  const slider = (
+    key: keyof ImageFilters,
+    label: string,
+    min: number,
+    max: number,
+    step: number,
+    base: number,
+    unit = '',
+  ) => {
+    const value = current[key] ?? base;
+    return (
+      <label className="dz-field dz-slider" key={key}>
+        <span>
+          {label} <b>{unit === '%' ? `${Math.round(value * 100)}%` : `${value}${unit}`}</b>
+        </span>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(event) => {
+            const next = { ...current, [key]: Number(event.target.value) };
+            if (next[key] === base) delete next[key];
+            onChange(Object.keys(next).length ? next : undefined);
+          }}
+        />
+      </label>
+    );
+  };
+  return (
+    <div className="dz-grading">
+      <span className="dz-grading-title">Colour grading</span>
+      <div className="dz-grading-looks">
+        {PICTURE_LOOKS.map(([name, look]) => (
+          <button
+            key={name}
+            type="button"
+            className={`chip-button ${JSON.stringify(look ?? {}) === JSON.stringify(current) ? 'selected' : ''}`}
+            onClick={() => onChange(look && { ...look })}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {slider('brightness', 'Brightness', 0.5, 1.5, 0.01, 1, '%')}
+      {slider('contrast', 'Contrast', 0.5, 1.5, 0.01, 1, '%')}
+      {slider('saturate', 'Saturation', 0, 2, 0.01, 1, '%')}
+      {slider('sepia', 'Warmth', 0, 1, 0.01, 0, '%')}
+      {slider('hue', 'Colour shift', -90, 90, 1, 0, '°')}
+      {slider('blur', 'Blur', 0, 6, 0.5, 0, 'px')}
+    </div>
+  );
+}
+
+export { PICTURE_LOOKS };
 
 function presetsFor(element: DesignElement, own: DesignElement, theme: CVTheme, pageRatio: number): Preset[] {
   // Percent height that makes a box square for its current width.
@@ -93,6 +183,11 @@ function presetsFor(element: DesignElement, own: DesignElement, theme: CVTheme, 
         patch: { ...clearFill, fill: '#0ea5e9', fill2: '#6366f1', gradientAngle: 135 },
         preview: { background: paint('#0ea5e9', '#6366f1') },
       },
+      ...GRADIENTS.map(([name, from, to, angle]) => ({
+        name,
+        patch: { ...clearFill, fill: from, fill2: to, gradientAngle: angle },
+        preview: { background: paint(from, to, angle) },
+      })),
       {
         name: 'Card',
         patch: {
@@ -110,7 +205,13 @@ function presetsFor(element: DesignElement, own: DesignElement, theme: CVTheme, 
     return [
       {
         name: 'Plain',
-        patch: { shape: 'rect', stroke: undefined, shadow: undefined, grayscale: undefined },
+        patch: {
+          shape: 'rect',
+          stroke: undefined,
+          shadow: undefined,
+          grayscale: undefined,
+          filters: undefined,
+        },
         preview: { background: muted },
       },
       { name: 'Rounded', patch: { shape: 'rounded' }, preview: { background: muted } },
@@ -536,6 +637,7 @@ export function ElementProperties({
             />
             Black and white
           </label>
+          <PictureGrading filters={element.filters} onChange={(filters) => onChange({ filters })} />
         </Group>
       )}
 

@@ -276,10 +276,17 @@ export class LibraryRepository {
     await this.save({ ...state, documents, catalog: { people: [], cvs: [] } });
   }
 
-  /** Removes the library's files (and only those) from this backend. */
-  async clear(): Promise<void> {
+  /**
+   * Removes the library's files (and only those) from this backend. Automatic backups and the
+   * images they use are kept unless `withBackups` is set, so restoring or moving the library
+   * never deletes the backups that protect it.
+   */
+  async clear(options: { withBackups?: boolean } = {}): Promise<void> {
     await this.queue;
-    for (const directory of ['people', 'cvs', 'versions', 'assets'])
+    const directories = options.withBackups
+      ? ['people', 'cvs', 'versions', 'assets', 'backups']
+      : ['people', 'cvs', 'versions'];
+    for (const directory of directories)
       for (const path of await this.backend.list(directory)) await this.backend.remove(path);
     await this.backend.remove(INDEX);
     this.saved = { people: new Map(), cvs: new Map(), versions: new Map(), index: '' };
@@ -292,7 +299,8 @@ export class LibraryRepository {
     await this.queue;
     const used = new Set<string>();
     const files = [INDEX];
-    for (const directory of ['people', 'cvs', 'versions'])
+    // Backups count as users of an image, so cleaning up never breaks a backup.
+    for (const directory of ['people', 'cvs', 'versions', 'backups'])
       files.push(...(await this.backend.list(directory)));
     for (const path of files) assetRefs(await this.read(path), used);
     let removed = 0;

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import type { CVEntry } from '../types';
 import { Field } from './Field';
@@ -26,7 +27,7 @@ export function EntryEditor({
           <span className="entry-head-meta">{entry.org}</span>
           <span className={`chevron ${expanded ? 'up' : ''}`}>v</span>
         </button>
-        <button className="remove-entry" onClick={onRemove} title="Remove entry">
+        <button className="remove-entry" onClick={onRemove} title={t('Remove entry')}>
           x
         </button>
       </div>
@@ -34,50 +35,50 @@ export function EntryEditor({
         <div className="entry-fields">
           <div className="field-grid">
             <Field
-              label="Title / role"
+              label={t('Title / role')}
               value={entry.title}
               onChange={(value) => onChange({ title: value })}
-              placeholder="e.g. Research assistant"
+              placeholder={t('e.g. Research assistant')}
             />
             <Field
-              label="Organisation"
+              label={t('Organisation')}
               value={entry.org}
               onChange={(value) => onChange({ org: value })}
-              placeholder="Company or institution"
+              placeholder={t('Company or institution')}
             />
             <Field
-              label="Location"
+              label={t('Location')}
               value={entry.location}
               onChange={(value) => onChange({ location: value })}
-              placeholder="City, country"
+              placeholder={t('City, country')}
             />
             <div className="date-pair">
               <Field
-                label="Start"
+                label={t('Start')}
                 value={entry.start}
                 onChange={(value) => onChange({ start: value })}
                 placeholder="2024"
               />
               <Field
-                label="End"
+                label={t('End')}
                 value={entry.end}
                 onChange={(value) => onChange({ end: value })}
-                placeholder="Present"
+                placeholder={t('Present')}
               />
             </div>
           </div>
           <label className="form-field">
-            <span>Description / result</span>
+            <span>{t('Description / result')}</span>
             <textarea
               className="text-area"
               rows={2}
               value={entry.description}
               onChange={(event) => onChange({ description: event.target.value })}
-              placeholder="What was the work, project or qualification about?"
+              placeholder={t('What was the work, project or qualification about?')}
             />
           </label>
           <label className="form-field">
-            <span>Bullets (one achievement per line)</span>
+            <span>{t('Bullets (one achievement per line)')}</span>
             <textarea
               className="text-area"
               rows={3}
@@ -96,20 +97,20 @@ export function EntryEditor({
           />
           <div className="entry-bottom-row">
             <label className="select-field compact-select">
-              <span>Show this entry for</span>
+              <span>{t('Show this entry for')}</span>
               <select
                 value={entry.relevance}
                 onChange={(event) => onChange({ relevance: event.target.value as CVEntry['relevance'] })}
               >
-                <option value="always">Every purpose</option>
-                <option value="job">Jobs</option>
-                <option value="scholarship">Scholarships / academic</option>
-                <option value="internship">Internships / admission</option>
-                <option value="hide">Hide from CVs</option>
+                <option value="always">{t('Every purpose')}</option>
+                <option value="job">{t('Jobs')}</option>
+                <option value="scholarship">{t('Scholarships / academic')}</option>
+                <option value="internship">{t('Internships / admission')}</option>
+                <option value="hide">{t('Hide from CVs')}</option>
               </select>
             </label>
             <label className="form-field tags-field">
-              <span>Tags (comma separated)</span>
+              <span>{t('Tags (comma separated)')}</span>
               <input
                 className="text-input"
                 value={entry.tags.join(', ')}

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { QrCodeBlock } from '../components/QrCodeBlock';
 import { defaultDesignStyles, roleColor } from '../designStyles';
 import { banglaFontFor } from '../fonts';
-import type { CVTheme, DesignElement, DesignStyles, Profile, ShapeKind } from '../types';
+import type { CVTheme, DesignElement, DesignStyles, ImageFilters, Profile, ShapeKind } from '../types';
 
 // Shared by the designer canvas and the printed custom CV so both always look the same.
 // Elements passed in here are already resolved against the CV style (see designStyles.ts).
@@ -13,6 +13,14 @@ const POLYGONS: Partial<Record<ShapeKind, string>> = {
   triangle: '50,0 100,100 0,100',
   diamond: '50,0 100,50 50,100 0,50',
   hexagon: '25,0 75,0 100,50 75,100 25,100 0,50',
+  star: '50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35',
+  pentagon: '50,0 100,38 81,100 19,100 0,38',
+  octagon: '30,0 70,0 100,30 100,70 70,100 30,100 0,70 0,30',
+  arrow: '0,30 60,30 60,0 100,50 60,100 60,70 0,70',
+  chevron: '0,0 70,0 100,50 70,100 0,100 30,50',
+  parallelogram: '25,0 100,0 75,100 0,100',
+  trapezoid: '20,0 80,0 100,100 0,100',
+  ribbon: '0,0 100,0 85,50 100,100 0,100 15,50',
 };
 export const isPolygon = (element: DesignElement) =>
   element.kind === 'shape' && Boolean(element.shape && POLYGONS[element.shape]);
@@ -53,6 +61,21 @@ function fontFamily(font: CVTheme['font']): string {
   return `"${font}", ${banglaFontFor(font)}, Arial, sans-serif`;
 }
 
+/** CSS filter text for picture colour grading. */
+export function filterCss(filters?: ImageFilters): string {
+  if (!filters) return '';
+  return [
+    filters.brightness !== undefined ? `brightness(${filters.brightness})` : '',
+    filters.contrast !== undefined ? `contrast(${filters.contrast})` : '',
+    filters.saturate !== undefined ? `saturate(${filters.saturate})` : '',
+    filters.sepia ? `sepia(${filters.sepia})` : '',
+    filters.hue ? `hue-rotate(${filters.hue}deg)` : '',
+    filters.blur ? `blur(${filters.blur}px)` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function elementStyle(
   element: DesignElement,
   theme: CVTheme,
@@ -72,6 +95,7 @@ export function elementStyle(
     // Polygons are drawn in SVG, so their shadow follows the outline rather than the box.
     polygon && shadow ? DROP_SHADOWS[shadow] : '',
     element.grayscale ? 'grayscale(1)' : '',
+    filterCss(element.filters),
   ]
     .filter(Boolean)
     .join(' ');

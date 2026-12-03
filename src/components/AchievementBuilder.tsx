@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { ACTION_WORDS, achievementBullet, actionTip } from '../lib/achievement';
 
@@ -20,21 +21,21 @@ export function AchievementBuilder({ onAdd }: { onAdd: (bullet: string) => void 
   if (!open)
     return (
       <button className="text-button" type="button" onClick={() => setOpen(true)}>
-        + Help me write a bullet
+        {t('+ Help me write a bullet')}
       </button>
     );
   return (
     <div className="achievement-builder">
       <label className="form-field">
-        <span>What did you do?</span>
+        <span>{t('What did you do?')}</span>
         <input
           className="text-input"
           value={action}
           onChange={(event) => setAction(event.target.value)}
-          placeholder="Organised a career workshop"
+          placeholder={t('Organised a career workshop')}
         />
       </label>
-      <div className="action-words" aria-label="Action words">
+      <div className="action-words" aria-label={t('Action words')}>
         {ACTION_WORDS.map((word) => (
           <button
             key={word}
@@ -48,7 +49,7 @@ export function AchievementBuilder({ onAdd }: { onAdd: (bullet: string) => void 
       </div>
       {tip && <small className="mini-help">{tip}</small>}
       <label className="form-field">
-        <span>For whom, where or with what? (optional)</span>
+        <span>{t('For whom, where or with what? (optional)')}</span>
         <input
           className="text-input"
           value={context}
@@ -57,7 +58,7 @@ export function AchievementBuilder({ onAdd }: { onAdd: (bullet: string) => void 
         />
       </label>
       <label className="form-field">
-        <span>What was the result? Only what you know is true (optional)</span>
+        <span>{t('What was the result? Only what you know is true (optional)')}</span>
         <input
           className="text-input"
           value={result}
@@ -67,7 +68,7 @@ export function AchievementBuilder({ onAdd }: { onAdd: (bullet: string) => void 
       </label>
       {bullet && (
         <p className="achievement-preview">
-          <strong>Your bullet:</strong> {bullet}
+          <strong>{t('Your bullet:')}</strong> {bullet}
         </p>
       )}
       <div className="tool-button-row">
@@ -82,10 +83,10 @@ export function AchievementBuilder({ onAdd }: { onAdd: (bullet: string) => void 
             setResult('');
           }}
         >
-          Add to bullets
+          {t('Add to bullets')}
         </button>
         <button type="button" className="button button-small button-light" onClick={() => setOpen(false)}>
-          Close
+          {t('Close')}
         </button>
       </div>
     </div>

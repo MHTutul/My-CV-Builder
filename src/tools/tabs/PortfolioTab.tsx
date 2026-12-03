@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import {
   downloadJSON,
-  exportCVPng,
   exportMarkdownCV,
   exportStandalonePortfolio,
   slugify,
   toJSONResume,
 } from '../../utils';
 import type { ToolTabProps } from '../toolTypes';
+import { exportCvImages } from '../../lib/imageExport';
 
 export function PortfolioTab({ profile, doc, onNotice }: ToolTabProps) {
   const [portfolioTitle, setPortfolioTitle] = useState(`${profile.basics.name || 'My'} portfolio`);
@@ -53,13 +53,15 @@ export function PortfolioTab({ profile, doc, onNotice }: ToolTabProps) {
           <button
             className="button button-light"
             onClick={() =>
-              exportCVPng(
-                profile,
-                doc.purposeId,
-                doc.theme,
-                `${slugify(profile.basics.name || doc.name)}-cv.png`,
-                doc,
-              ).catch((error) => onNotice(error instanceof Error ? error.message : 'PNG export failed.'))
+              exportCvImages(profile, doc, `${profile.basics.name || doc.name}-cv`)
+                .then((pages) =>
+                  onNotice(
+                    pages > 1
+                      ? `Saved ${pages} page images in one ZIP file. For applications, send the PDF: images cannot be read by hiring software.`
+                      : 'CV image saved. For applications, send the PDF: images cannot be read by hiring software.',
+                  ),
+                )
+                .catch((error) => onNotice(error instanceof Error ? error.message : 'PNG export failed.'))
             }
           >
             Download CV as PNG

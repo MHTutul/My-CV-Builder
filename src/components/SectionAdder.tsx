@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { CONTENT_SECTION_TYPES, SECTION_DEFS } from '../data';
 import type { SectionType } from '../types';
@@ -24,19 +25,19 @@ export function SectionAdder({
   return (
     <div className="section-adder">
       <button className="button button-primary" onClick={() => setOpen(!open)}>
-        + Add section
+        {t('+ Add section')}
       </button>
       {open && (
         <div className="section-picker">
           <div className="picker-heading">
-            <strong>Add a section</strong>
-            <button onClick={() => setOpen(false)} aria-label="Close">
+            <strong>{t('Add a section')}</strong>
+            <button onClick={() => setOpen(false)} aria-label={t('Close')}>
               x
             </button>
           </div>
           <input
             className="text-input"
-            placeholder="Find a section..."
+            placeholder={t('Find a section...')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             autoFocus

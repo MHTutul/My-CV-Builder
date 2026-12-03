@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { makeId } from '../data';
 import type { AppState, Application } from '../types';
@@ -69,29 +70,29 @@ export function ApplicationsPage({
     <div className="workspace-page applications-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">KEEP YOUR SEARCH ORGANISED</div>
-          <h1>Application tracker</h1>
-          <p>Keep roles, deadlines and the CV version you sent in one place.</p>
+          <div className="eyebrow">{t('KEEP YOUR SEARCH ORGANISED')}</div>
+          <h1>{t('Application tracker')}</h1>
+          <p>{t('Keep roles, deadlines and the CV version you sent in one place.')}</p>
         </div>
         <button className="button button-primary" onClick={() => setShowForm(!showForm)}>
-          + Add application
+          {t('+ Add application')}
         </button>
       </div>
       <div className="application-stats">
         <div className="stat-card">
-          <span>Planned</span>
+          <span>{t('Planned')}</span>
           <strong>{state.applications.filter((item) => item.status === 'planned').length}</strong>
         </div>
         <div className="stat-card">
-          <span>Applied</span>
+          <span>{t('Applied')}</span>
           <strong>{state.applications.filter((item) => item.status === 'applied').length}</strong>
         </div>
         <div className="stat-card">
-          <span>Interviews</span>
+          <span>{t('Interviews')}</span>
           <strong>{state.applications.filter((item) => item.status === 'interview').length}</strong>
         </div>
         <div className="stat-card">
-          <span>Offers</span>
+          <span>{t('Offers')}</span>
           <strong>{state.applications.filter((item) => item.status === 'offer').length}</strong>
         </div>
       </div>
@@ -99,8 +100,8 @@ export function ApplicationsPage({
         <div className="panel-card application-form">
           <div className="panel-title-row">
             <div>
-              <h2>New application</h2>
-              <p>Track one job, internship or scholarship.</p>
+              <h2>{t('New application')}</h2>
+              <p>{t('Track one job, internship or scholarship.')}</p>
             </div>
             <button className="icon-button" onClick={() => setShowForm(false)}>
               x
@@ -108,27 +109,27 @@ export function ApplicationsPage({
           </div>
           <div className="field-grid">
             <Field
-              label="Organisation"
+              label={t('Organisation')}
               value={draft.organization}
               onChange={(value) => setDraft({ ...draft, organization: value })}
-              placeholder="Company / university"
+              placeholder={t('Company / university')}
               required
             />
             <Field
-              label="Role / programme"
+              label={t('Role / programme')}
               value={draft.role}
               onChange={(value) => setDraft({ ...draft, role: value })}
-              placeholder="Software intern / scholarship"
+              placeholder={t('Software intern / scholarship')}
               required
             />
             <Field
-              label="Deadline"
+              label={t('Deadline')}
               value={draft.deadline}
               onChange={(value) => setDraft({ ...draft, deadline: value })}
               type="date"
             />
             <label className="select-field">
-              <span>Status</span>
+              <span>{t('Status')}</span>
               <select
                 value={draft.status}
                 onChange={(event) =>
@@ -143,7 +144,7 @@ export function ApplicationsPage({
               </select>
             </label>
             <label className="select-field">
-              <span>CV version</span>
+              <span>{t('CV version')}</span>
               <select
                 value={draft.cvId}
                 onChange={(event) => setDraft({ ...draft, cvId: event.target.value })}
@@ -156,21 +157,21 @@ export function ApplicationsPage({
               </select>
             </label>
             <label className="form-field">
-              <span>Notes</span>
+              <span>{t('Notes')}</span>
               <input
                 className="text-input"
                 value={draft.notes}
                 onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
-                placeholder="Contact, follow-up, requirements"
+                placeholder={t('Contact, follow-up, requirements')}
               />
             </label>
           </div>
           <div className="form-actions">
             <button className="button button-light" onClick={() => setShowForm(false)}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button className="button button-primary" onClick={addApplication}>
-              Save application
+              {t('Save application')}
             </button>
           </div>
         </div>
@@ -178,7 +179,7 @@ export function ApplicationsPage({
       <div className="panel-card application-list-card">
         <div className="panel-title-row">
           <div>
-            <h2>Your applications</h2>
+            <h2>{t('Your applications')}</h2>
             <p>{state.applications.length} tracked opportunities</p>
           </div>
         </div>
@@ -201,7 +202,7 @@ export function ApplicationsPage({
                       Sent version saved{' '}
                       {item.submittedAt ? new Date(item.submittedAt).toLocaleDateString() : ''} ·{' '}
                       <button className="text-button" onClick={() => onOpenSnapshot(item)}>
-                        Open what was sent
+                        {t('Open what was sent')}
                       </button>
                     </small>
                   ) : item.cvId && cvLabel(item.cvId) ? (
@@ -210,9 +211,9 @@ export function ApplicationsPage({
                       <button
                         className="text-button"
                         onClick={() => void freezeSent(item.id, item.cvId)}
-                        title="Keep an unchangeable copy of this CV exactly as it is now"
+                        title={t('Keep an unchangeable copy of this CV exactly as it is now')}
                       >
-                        Save the version I sent
+                        {t('Save the version I sent')}
                       </button>
                     </small>
                   ) : null}
@@ -241,7 +242,7 @@ export function ApplicationsPage({
                   ))}
                 </select>
                 <button className="text-button" onClick={() => item.cvId && onSelectDoc(item.cvId)}>
-                  Open CV
+                  {t('Open CV')}
                 </button>
                 <button
                   className="remove-entry"
@@ -257,7 +258,7 @@ export function ApplicationsPage({
                       ),
                     }))
                   }
-                  title="Remove application"
+                  title={t('Remove application')}
                 >
                   x
                 </button>
@@ -267,17 +268,18 @@ export function ApplicationsPage({
         ) : (
           <div className="empty-state">
             <div className="empty-state-icon">A</div>
-            <h3>Your next opportunity starts here</h3>
-            <p>Track deadlines, application status and the CV version you used.</p>
+            <h3>{t('Your next opportunity starts here')}</h3>
+            <p>{t('Track deadlines, application status and the CV version you used.')}</p>
             <button className="button button-primary" onClick={() => setShowForm(true)}>
-              Add your first application
+              {t('Add your first application')}
             </button>
           </div>
         )}
       </div>
       <div className="application-privacy">
-        Applications are saved on this computer with your CVs. When you mark an application as applied, the CV
-        you sent is kept exactly as it was, even if you edit the CV later.
+        {t(
+          'Applications are saved on this computer with your CVs. When you mark an application as applied, the CV you sent is kept exactly as it was, even if you edit the CV later.',
+        )}
       </div>
     </div>
   );

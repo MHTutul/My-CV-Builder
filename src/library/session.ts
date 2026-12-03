@@ -12,6 +12,7 @@ import {
 } from './backends';
 import { createCv, createPerson, getActiveDocument } from './model';
 import { LibraryRepository } from './repository';
+import { copyBackups } from './backups';
 
 export type OpenResult =
   | { status: 'ready'; repo: LibraryRepository; state: AppState; problems: string[]; upgraded: boolean }
@@ -77,6 +78,8 @@ export async function moveLibrary(
   const backend = target.kind === 'folder' ? new FolderBackend(target.folder) : new BrowserBackend();
   const repo = new LibraryRepository(backend);
   await repo.writeEverything(everything);
+  // The automatic backups move too, so the history is not left behind.
+  await copyBackups(from, repo);
   const settings = await readStorageSettings();
   await writeStorageSettings(
     target.kind === 'folder'

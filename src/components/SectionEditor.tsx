@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { CVEntry, CVSection } from '../types';
 import { EntryEditor } from './EntryEditor';
 import { PictureListEditor } from './PictureListEditor';
@@ -50,16 +51,16 @@ export function SectionEditor({
           <span className={`chevron ${expanded ? 'up' : ''}`}>v</span>
         </button>
         <div className="section-mini-actions">
-          <button title="Move up" onClick={() => onMove(-1)}>
+          <button title={t('Move up')} onClick={() => onMove(-1)}>
             ^
           </button>
-          <button title="Move down" onClick={() => onMove(1)}>
+          <button title={t('Move down')} onClick={() => onMove(1)}>
             v
           </button>
-          <button title="Hide section" onClick={() => onUpdate({ hidden: !section.hidden })}>
+          <button title={t('Hide section')} onClick={() => onUpdate({ hidden: !section.hidden })}>
             {section.hidden ? 'Show' : 'Hide'}
           </button>
-          <button title="Delete section" onClick={onDelete}>
+          <button title={t('Delete section')} onClick={onDelete}>
             x
           </button>
         </div>
@@ -67,7 +68,7 @@ export function SectionEditor({
       {expanded && (
         <div className="section-editor-body">
           <div className="section-name-field">
-            <label>Heading on your CV</label>
+            <label>{t('Heading on your CV')}</label>
             <input
               className="text-input"
               value={section.title}
@@ -97,7 +98,7 @@ export function SectionEditor({
               ))}
               {section.entries.length === 0 && (
                 <div className="empty-inline compact-empty">
-                  This section is empty. Add an entry when you have something relevant to include.
+                  {t('This section is empty. Add an entry when you have something relevant to include.')}
                 </div>
               )}
               <button className="add-entry-button" onClick={onAdd}>

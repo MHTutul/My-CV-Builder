@@ -16,12 +16,9 @@ export function CustomCVPreview({
   const styles = doc.designStyles ?? defaultDesignStyles();
   // What this CV shows: hidden entries and a turned-off photo must not appear in the design.
   const shown = resolveProfileForCv(profile, doc);
-  const pageWidth = doc.pageSize === 'Letter' ? 816 : 794;
+  const pageWidth = { A4: 794, Letter: 816, Legal: 816, A5: 559 }[doc.pageSize];
   return (
-    <div
-      className={`cv-paper custom-paper ${doc.pageSize === 'Letter' ? 'paper-letter' : 'paper-a4'}`}
-      style={style}
-    >
+    <div className={`cv-paper custom-paper paper-${doc.pageSize.toLowerCase()}`} style={style}>
       {doc.institutionBranding?.name && (
         <div className="cv-institution-brand">
           {doc.institutionBranding.logoDataUrl && <img src={doc.institutionBranding.logoDataUrl} alt="" />}

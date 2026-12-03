@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PageSize } from './types';
 import type { CSSProperties, ChangeEvent } from 'react';
 import {
   createBlankProfile,
@@ -27,6 +28,8 @@ import {
 import { ChoiceDialog, type Choice, type ChoiceRequest } from './modals/ChoiceDialog';
 import { PeoplePage } from './pages/PeoplePage';
 import { CvChangesCard, ScopeBar } from './components/ScopeBar';
+import { PageBreaks } from './components/PageBreaks';
+import { exportDocx } from './lib/wordExport';
 import { promoteBasicsToShared, resetBasicsOverride } from './library/model';
 import type { ToolTab } from './tools/toolTypes';
 import { useWorkspace } from './hooks/useWorkspace';
@@ -41,7 +44,6 @@ import {
   detectImageStyle,
   downloadJSON,
   estimateCVPages,
-  exportDocx,
   getOrderedSections,
   getPurpose,
   matchJobPost,
@@ -52,13 +54,17 @@ import {
 } from './utils';
 import './styles.css';
 import type { Page, BuilderView, Mode, Level } from './appTypes';
-import { BN } from './i18n';
+import { BN, setUiLanguage, t } from './i18n';
 import { Field } from './components/Field';
 import { SectionAdder } from './components/SectionAdder';
 import { SectionEditor } from './components/SectionEditor';
 import { CompletenessCard } from './components/CompletenessCard';
 import { checkCv, type CvIssue } from './lib/cvCheck';
 import { applyUpdate, installApp, usePwa } from './pwa';
+import { DesignGallery } from './designs/DesignGallery';
+import { DesignPanel } from './designs/DesignPanel';
+import { DESIGNS, type DesignPreset } from './designs/catalog';
+import { themeFromSpec } from './designs/spec';
 import { TemplateMiniPicker } from './components/TemplateMiniPicker';
 import { CVPreview } from './components/CVPreview';
 import { HomePage } from './pages/HomePage';
@@ -102,7 +108,11 @@ function App() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [toolsTab, setToolsTab] = useState<ToolTab>('letters');
   const pwa = usePwa();
+  const [showGallery, setShowGallery] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  // Pages counted from the rendered CV (null until the preview has been measured).
+  const [measuredPages, setMeasuredPages] = useState<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -238,6 +248,19 @@ function App() {
     setNoticeAction({ notice: message, label: 'Update now', run: applyUpdate });
   }, [pwa.updateReady]);
 
+  /** Gives the open CV a library design; only the look changes, never the content. */
+  const applyDesign = useCallback(
+    (preset: DesignPreset) => {
+      const design = structuredClone(preset.spec);
+      updateDoc({ templateId: 'design', design, designId: preset.id, theme: themeFromSpec(design) });
+      setShowGallery(false);
+      setPage('builder');
+      setBuilderView('page');
+      setNotice(`“${preset.name}” applied. Change colours, fonts, sizes and shapes on the right.`);
+    },
+    [updateDoc],
+  );
+
   const undo = useCallback(() => {
     if (undoWorkspace()) setNotice('Undid the last workspace change.');
   }, [undoWorkspace]);
@@ -366,6 +389,10 @@ function App() {
     () => estimateCVPages(profile, doc.purposeId, doc.theme.spacing, doc),
     [profile, doc],
   );
+  // Measured from the rendered CV when the preview is shown; estimated otherwise.
+  const pages = measuredPages ?? estimatedPages;
+  // Every t() call below reads the current language, so it is set before anything renders.
+  setUiLanguage(language);
   const translated = useCallback(
     (label: string) => (language === 'bn' ? BN[label] || label : label),
     [language],
@@ -889,8 +916,12 @@ function App() {
       )
     )
       return;
+    // Backups are what protect against mistakes, so deleting them is a separate choice.
+    const withBackups = window.confirm(
+      'Also delete the automatic backups? Choose OK on a shared computer so nothing is left behind. Choose Cancel to keep them, so everything can still be restored later.',
+    );
     try {
-      await storageActions.clearEverything();
+      await storageActions.clearEverything({ withBackups });
       // Otherwise Undo would bring the cleared CVs back, which matters on shared computers.
       clearHistory();
       setNotice('Your CV library was cleared. A blank workspace is ready.');
@@ -918,7 +949,7 @@ function App() {
     return (
       <div className="startup-screen">
         <div className="panel-card">
-          <h1>Open your CV library</h1>
+          <h1>{t('Open your CV library')}</h1>
           <p>
             Your CVs are saved in the folder <strong>{storage.label}</strong> on this computer. For your
             privacy the browser asks again before CV Studio may use it.
@@ -928,7 +959,7 @@ function App() {
               Allow access to “{storage.label}”
             </button>
             <button className="button button-light" onClick={() => void storageActions.useBrowserInstead()}>
-              Use the copy in this browser
+              {t('Use the copy in this browser')}
             </button>
           </div>
           <p className="mini-help">
@@ -942,21 +973,21 @@ function App() {
     return (
       <div className="startup-screen">
         <div className="panel-card">
-          <h1>Your CV library could not be opened</h1>
+          <h1>{t('Your CV library could not be opened')}</h1>
           <p>{storage.error}</p>
           <div className="tool-button-row">
             <button className="button button-primary" onClick={() => void storageActions.reload()}>
-              Try again
+              {t('Try again')}
             </button>
             <button className="button button-light" onClick={() => void storageActions.useBrowserInstead()}>
-              Open the copy in this browser
+              {t('Open the copy in this browser')}
             </button>
           </div>
         </div>
       </div>
     );
   // Editing before the library has loaded would be overwritten by the load.
-  if (!ready) return <div className="lazy-loading">Opening your CVs…</div>;
+  if (!ready) return <div className="lazy-loading">{t('Opening your CVs…')}</div>;
 
   return (
     <div
@@ -978,15 +1009,15 @@ function App() {
         onChange={handlePhoto}
       />
       <aside className="sidebar no-print">
-        <button className="brand" onClick={() => setPage('home')} aria-label="CV Studio home">
+        <button className="brand" onClick={() => setPage('home')} aria-label={t('CV Studio home')}>
           <span className="brand-mark">CV</span>
           <span>
             <strong>cv studio</strong>
-            <small>Make your next move</small>
+            <small>{t('Make your next move')}</small>
           </span>
         </button>
-        <div className="side-label">WORKSPACE</div>
-        <nav className="main-nav" aria-label="Main navigation">
+        <div className="side-label">{t('WORKSPACE')}</div>
+        <nav className="main-nav" aria-label={t('Main navigation')}>
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -1007,10 +1038,10 @@ function App() {
         <div className="sidebar-spacer" />
         {!pwa.installed && (pwa.canInstall || pwa.iosHint) && (
           <div className="install-card">
-            <strong>Install CV Studio</strong>
+            <strong>{t('Install CV Studio')}</strong>
             {pwa.canInstall ? (
               <>
-                <p>Opens like an app and works without internet. Nothing else to install.</p>
+                <p>{t('Opens like an app and works without internet. Nothing else to install.')}</p>
                 <button
                   className="button button-primary button-block"
                   onClick={() =>
@@ -1022,23 +1053,23 @@ function App() {
                     })
                   }
                 >
-                  Install app
+                  {t('Install app')}
                 </button>
               </>
             ) : (
               <p>
-                On iPhone or iPad: tap the Share button in Safari, then <b>Add to Home Screen</b>. It then
-                works without internet.
+                On iPhone or iPad: tap the Share button in Safari, then <b>{t('Add to Home Screen')}</b>. It
+                then works without internet.
               </p>
             )}
           </div>
         )}
         <div className="privacy-card">
           <div className="privacy-icon">*</div>
-          <strong>Private by design</strong>
+          <strong>{t('Private by design')}</strong>
           <p>{translated('Your CV stays on your device.')}</p>
           <span className="privacy-status">
-            <i /> {pwa.offlineReady ? 'Works offline' : 'Local saving is on'}
+            <i /> {pwa.offlineReady ? t('Works offline') : t('Local saving is on')}
           </span>
         </div>
         <button className="nav-item muted-nav" onClick={() => setShowSettings(true)}>
@@ -1050,10 +1081,10 @@ function App() {
         <div className="sidebar-footer">
           <span className="status-dot" />{' '}
           {saveState === 'saving'
-            ? 'Saving changes...'
+            ? t('Saving changes...')
             : saveState === 'error'
-              ? 'Local save issue'
-              : 'All changes saved'}
+              ? t('Local save issue')
+              : t('All changes saved')}
         </div>
       </aside>
 
@@ -1082,7 +1113,7 @@ function App() {
             <button
               className="button button-small button-light command-trigger"
               onClick={() => setShowCommand(true)}
-              title="Command search (Ctrl+K)"
+              title={t('Command search (Ctrl+K)')}
             >
               ⌘ K
             </button>
@@ -1090,7 +1121,7 @@ function App() {
               className="button button-small button-light"
               onClick={undo}
               disabled={!historySize.undo}
-              title="Undo (Ctrl+Z)"
+              title={t('Undo (Ctrl+Z)')}
             >
               ↶
             </button>
@@ -1098,26 +1129,34 @@ function App() {
               className="button button-small button-light"
               onClick={redo}
               disabled={!historySize.redo}
-              title="Redo (Ctrl+Y)"
+              title={t('Redo (Ctrl+Y)')}
             >
               ↷
             </button>
             <div className="save-indicator">
               <span className={saveState === 'error' ? 'save-dot error' : 'save-dot'} />
-              {saveState === 'saving' ? 'Saving' : saveState === 'error' ? 'Save issue' : 'Saved locally'}
+              {saveState === 'saving'
+                ? t('Saving')
+                : saveState === 'error'
+                  ? t('Save issue')
+                  : t('Saved locally')}
             </div>
             <label className="language-select">
               <span className="language-globe">A</span>
               <select
-                aria-label="Interface language"
+                aria-label={t('Interface language')}
                 value={language}
                 onChange={(event) => setLanguage(event.target.value as 'en' | 'bn')}
               >
-                <option value="en">English</option>
-                <option value="bn">Bangla</option>
+                <option value="en">{t('English')}</option>
+                <option value="bn">{t('Bangla')}</option>
               </select>
             </label>
-            <button className="avatar-button" onClick={() => setShowSettings(true)} aria-label="Settings">
+            <button
+              className="avatar-button"
+              onClick={() => setShowSettings(true)}
+              aria-label={t('Settings')}
+            >
               {profile.basics.name.trim().slice(0, 1).toUpperCase() || 'U'}
             </button>
           </div>
@@ -1131,7 +1170,7 @@ function App() {
                 {noticeAction.label}
               </button>
             )}
-            <button onClick={() => setNotice('')} aria-label="Dismiss notification">
+            <button onClick={() => setNotice('')} aria-label={t('Dismiss notification')}>
               x
             </button>
           </div>
@@ -1157,37 +1196,37 @@ function App() {
           <div className="workspace-page builder-page">
             <div className="page-heading no-print">
               <div>
-                <div className="eyebrow">YOUR WORKSPACE / CV EDITOR</div>
+                <div className="eyebrow">{t('YOUR WORKSPACE / CV EDITOR')}</div>
                 <h1>{doc.name}</h1>
                 {listPeople(state).length > 1 && (
                   <button className="person-chip" onClick={() => setPage('people')}>
                     For {personLabel({ name: person.basics.name })}
                   </button>
                 )}
-                <p>One profile. Every application. Make it yours.</p>
+                <p>{t('One profile. Every application. Make it yours.')}</p>
               </div>
               <div className="heading-actions">
                 <button className="button button-light" onClick={duplicateDocument}>
-                  Duplicate version
+                  {t('Duplicate version')}
                 </button>
                 <button className="button button-primary" onClick={exportPDF}>
-                  Download PDF
+                  {t('Download PDF')}
                 </button>
               </div>
             </div>
             <div className="editor-toolbar no-print">
-              <div className="view-toggle" role="tablist" aria-label="Editor view">
+              <div className="view-toggle" role="tablist" aria-label={t('Editor view')}>
                 <button
                   className={builderView === 'form' ? 'selected' : ''}
                   onClick={() => setBuilderView('form')}
                 >
-                  Form
+                  {t('Form')}
                 </button>
                 <button
                   className={builderView === 'page' ? 'selected' : ''}
                   onClick={() => setBuilderView('page')}
                 >
-                  Page
+                  {t('Page')}
                 </button>
                 <button
                   className={builderView === 'designer' ? 'selected' : ''}
@@ -1196,20 +1235,20 @@ function App() {
                     setPage('builder');
                   }}
                 >
-                  Designer
+                  {t('Designer')}
                 </button>
               </div>
               <div className="toolbar-right">
                 <span className="tiny-lock">*</span>
-                <span>Private on this device</span>
+                <span>{t('Private on this device')}</span>
                 <button className="button button-small button-light" onClick={exportProject}>
-                  Save project
+                  {t('Save project')}
                 </button>
                 <button
                   className="button button-small button-light"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  Open file
+                  {t('Open file')}
                 </button>
               </div>
             </div>
@@ -1249,12 +1288,12 @@ function App() {
                       <div>
                         <span className="step-chip">01</span>
                         <div>
-                          <h2>Personal details</h2>
-                          <p>The basics employers need to reach you.</p>
+                          <h2>{t('Personal details')}</h2>
+                          <p>{t('The basics employers need to reach you.')}</p>
                         </div>
                       </div>
                       <button className="text-button" onClick={() => photoInputRef.current?.click()}>
-                        + Add photo
+                        {t('+ Add photo')}
                       </button>
                     </div>
                     <div className="profile-form-grid">
@@ -1262,7 +1301,7 @@ function App() {
                         <button
                           className={`photo-upload ${profile.basics.photoDataUrl ? 'has-photo' : ''}`}
                           onClick={() => photoInputRef.current?.click()}
-                          aria-label="Upload profile photo"
+                          aria-label={t('Upload profile photo')}
                         >
                           {profile.basics.photoDataUrl ? (
                             <img src={profile.basics.photoDataUrl} alt="Profile" />
@@ -1270,11 +1309,11 @@ function App() {
                             <span>+</span>
                           )}
                         </button>
-                        <small>Optional photo</small>
+                        <small>{t('Optional photo')}</small>
                       </div>
                       <div className="field-grid">
                         <Field
-                          label="Full name"
+                          label={t('Full name')}
                           value={profile.basics.name}
                           onChange={(value) => updateBasics('name', value)}
                           id="field-name"
@@ -1282,14 +1321,14 @@ function App() {
                           required
                         />
                         <Field
-                          label="Professional headline"
+                          label={t('Professional headline')}
                           value={profile.basics.headline}
                           onChange={(value) => updateBasics('headline', value)}
                           id="field-headline"
-                          placeholder="e.g. Marketing graduate"
+                          placeholder={t('e.g. Marketing graduate')}
                         />
                         <Field
-                          label="Email address"
+                          label={t('Email address')}
                           value={profile.basics.email}
                           onChange={(value) => updateBasics('email', value)}
                           id="field-email"
@@ -1298,14 +1337,14 @@ function App() {
                           required
                         />
                         <Field
-                          label="Phone number"
+                          label={t('Phone number')}
                           value={profile.basics.phone}
                           onChange={(value) => updateBasics('phone', value)}
                           id="field-phone"
                           placeholder="+880 1XXX-XXXXXX"
                         />
                         <Field
-                          label="City / location"
+                          label={t('City / location')}
                           value={profile.basics.location}
                           onChange={(value) => updateBasics('location', value)}
                           id="field-location"
@@ -1319,7 +1358,7 @@ function App() {
                           placeholder="linkedin.com/in/you"
                         />
                         <Field
-                          label="Portfolio / website"
+                          label={t('Portfolio / website')}
                           value={profile.basics.website}
                           onChange={(value) => updateBasics('website', value)}
                           id="field-website"
@@ -1334,8 +1373,8 @@ function App() {
                       <div>
                         <span className="step-chip">02</span>
                         <div>
-                          <h2>Professional summary</h2>
-                          <p>A short introduction that fits the opportunity.</p>
+                          <h2>{t('Professional summary')}</h2>
+                          <p>{t('A short introduction that fits the opportunity.')}</p>
                         </div>
                       </div>
                       <button
@@ -1345,9 +1384,9 @@ function App() {
                             profile.summary || 'Write two or three sentences about your strengths and goals.',
                           )
                         }
-                        title="Read aloud"
+                        title={t('Read aloud')}
                       >
-                        Listen
+                        {t('Listen')}
                       </button>
                     </div>
                     <textarea
@@ -1355,12 +1394,14 @@ function App() {
                       className="text-area summary-area"
                       value={profile.summary}
                       onChange={(event) => updateSummary(event.target.value)}
-                      placeholder="Write 2-4 lines about your strengths, experience and the value you bring."
+                      placeholder={t(
+                        'Write 2-4 lines about your strengths, experience and the value you bring.',
+                      )}
                       rows={4}
                     />
                     <div className="field-footnote">
                       <span>{profile.summary.trim().split(/\s+/).filter(Boolean).length} words</span>
-                      <span>Tip: keep it specific and easy to scan.</span>
+                      <span>{t('Tip: keep it specific and easy to scan.')}</span>
                     </div>
                   </div>
 
@@ -1369,20 +1410,20 @@ function App() {
                       <div>
                         <span className="step-chip">03</span>
                         <div>
-                          <h2>Choose your purpose</h2>
-                          <p>Your CV sections are reordered to fit your goal.</p>
+                          <h2>{t('Choose your purpose')}</h2>
+                          <p>{t('Your CV sections are reordered to fit your goal.')}</p>
                         </div>
                       </div>
                     </div>
                     <label className="select-field">
-                      <span>I'm applying for</span>
+                      <span>{t("I'm applying for")}</span>
                       <select
                         value={doc.purposeId}
                         onChange={(event) => updateDoc({ purposeId: event.target.value as PurposeId })}
                       >
                         {PURPOSES.map((item) => (
                           <option key={item.id} value={item.id}>
-                            {item.label}
+                            {t(item.label)}
                           </option>
                         ))}
                       </select>
@@ -1408,8 +1449,8 @@ function App() {
                       <div>
                         <span className="step-chip">04</span>
                         <div>
-                          <h2>Your sections</h2>
-                          <p>Add the experience and achievements that tell your story.</p>
+                          <h2>{t('Your sections')}</h2>
+                          <p>{t('Add the experience and achievements that tell your story.')}</p>
                         </div>
                       </div>
                       <span className="section-count">
@@ -1443,8 +1484,10 @@ function App() {
                       {!showAllSections &&
                         profile.sections.every((section) => section.entries.length === 0) && (
                           <div className="empty-inline">
-                            <strong>No sections yet</strong>
-                            <span>Add education, work, skills or a project to start filling your CV.</span>
+                            <strong>{t('No sections yet')}</strong>
+                            <span>
+                              {t('Add education, work, skills or a project to start filling your CV.')}
+                            </span>
                           </div>
                         )}
                     </div>
@@ -1466,13 +1509,15 @@ function App() {
                     <div className="demo-note">
                       <span>i</span>
                       <div>
-                        <strong>This is example content</strong>
+                        <strong>{t('This is example content')}</strong>
                         <p>
-                          Replace the sample details and remove any example claims that do not describe you.
+                          {t(
+                            'Replace the sample details and remove any example claims that do not describe you.',
+                          )}
                         </p>
                       </div>
                       <button className="text-button" onClick={resetToBlank}>
-                        Start blank
+                        {t('Start blank')}
                       </button>
                     </div>
                   )}
@@ -1526,8 +1571,8 @@ function App() {
                     <div className="side-card-heading">
                       <span className="small-icon">T</span>
                       <div>
-                        <h3>Quick design</h3>
-                        <p>Change the look any time.</p>
+                        <h3>{t('Quick design')}</h3>
+                        <p>{t('Change the look any time.')}</p>
                       </div>
                     </div>
                     <TemplateMiniPicker
@@ -1538,15 +1583,15 @@ function App() {
                       className="button button-light button-block"
                       onClick={() => setBuilderView('page')}
                     >
-                      Preview full CV
+                      {t('Preview full CV')}
                     </button>
                   </div>
                   <div className="panel-card side-card">
                     <div className="side-card-heading">
                       <span className="small-icon">+</span>
                       <div>
-                        <h3>Need a starting point?</h3>
-                        <p>Use job examples, then edit them honestly.</p>
+                        <h3>{t('Need a starting point?')}</h3>
+                        <p>{t('Use job examples, then edit them honestly.')}</p>
                       </div>
                     </div>
                     <button
@@ -1557,26 +1602,28 @@ function App() {
                         setEasyStep(2);
                       }}
                     >
-                      Open guided builder
+                      {t('Open guided builder')}
                     </button>
                     <button
                       className="button button-quiet button-block"
                       onClick={() => setShowImportHelp(!showImportHelp)}
                     >
-                      Import an old CV
+                      {t('Import an old CV')}
                     </button>
                     {showImportHelp && (
                       <p className="mini-help">
-                        Upload a PDF, Word file, text file, JSON Resume or CV Studio project. The imported
-                        fields are a starting point and should be checked.
+                        {t(
+                          'Upload a PDF, Word file, text file, JSON Resume or CV Studio project. The imported fields are a starting point and should be checked.',
+                        )}
                       </p>
                     )}
                   </div>
                   <div className="scam-note">
-                    <strong>Stay safe while applying</strong>
+                    <strong>{t('Stay safe while applying')}</strong>
                     <p>
-                      Never pay an agent to get a job. Keep your NID and passport numbers private unless an
-                      official process truly requires them.
+                      {t(
+                        'Never pay an agent to get a job. Keep your NID and passport numbers private unless an official process truly requires them.',
+                      )}
                     </p>
                   </div>
                 </aside>
@@ -1586,36 +1633,47 @@ function App() {
                 <div className="preview-stage">
                   <div className="preview-stage-top no-print">
                     <div>
-                      <strong>Live preview</strong>
-                      <span>Click a name or section heading to edit it.</span>
+                      <strong>{t('Live preview')}</strong>
+                      <span>{t('Click a name or section heading to edit it.')}</span>
                     </div>
                     <div className="preview-page-control">
                       <select
-                        aria-label="Page size"
+                        aria-label={t('Page size')}
                         value={doc.pageSize}
-                        onChange={(event) => updateDoc({ pageSize: event.target.value as 'A4' | 'Letter' })}
+                        onChange={(event) => updateDoc({ pageSize: event.target.value as PageSize })}
                       >
-                        <option value="A4">A4 paper</option>
-                        <option value="Letter">US Letter</option>
+                        <option value="A4">{t('A4 paper')}</option>
+                        <option value="Letter">{t('US Letter')}</option>
+                        <option value="Legal">{t('US Legal')}</option>
+                        <option value="A5">{t('A5 (small)')}</option>
                       </select>
                       <button
                         className="button button-small button-light"
                         onClick={() => {
-                          const nextSpacing = estimatedPages > 1 ? 'compact' : 'normal';
-                          updateDoc({ theme: { ...doc.theme, spacing: nextSpacing } });
+                          const nextSpacing = pages > 1 ? 'compact' : 'normal';
+                          updateDoc({
+                            theme: { ...doc.theme, spacing: nextSpacing },
+                            ...(doc.design ? { design: { ...doc.design, spacing: nextSpacing } } : {}),
+                          });
                           setNotice(
-                            `Auto-fit set ${nextSpacing} spacing. Estimated length: ${estimateCVPages(profile, doc.purposeId, nextSpacing, doc)} page(s); all content is retained. Check the print preview before submitting.`,
+                            `Auto-fit set ${nextSpacing} spacing. The page count below is measured from the CV itself; nothing was removed.`,
                           );
                         }}
                       >
-                        Auto-fit · ~{estimatedPages}p
+                        Auto-fit · {pages} page{pages === 1 ? '' : 's'}
                       </button>
                       <button className="button button-small button-light" onClick={exportWord}>
-                        Download Word
+                        {t('Download Word')}
                       </button>
                     </div>
                   </div>
-                  <div className="printable-area">
+                  <div className="printable-area" ref={previewRef} style={{ position: 'relative' }}>
+                    <PageBreaks
+                      container={previewRef}
+                      pageSize={doc.pageSize}
+                      watch={`${doc.updatedAt}|${profile.basics.name}|${doc.templateId}`}
+                      onPages={setMeasuredPages}
+                    />
                     <CVPreview
                       profile={profile}
                       doc={doc}
@@ -1633,80 +1691,106 @@ function App() {
                       <span className="status-dot" /> Live preview updates as you type
                     </span>
                     <span>
-                      {purpose.pages} target / {doc.pageSize} · estimated {estimatedPages} page
-                      {estimatedPages === 1 ? '' : 's'}
+                      {purpose.pages} target / {doc.pageSize} · {pages} page{pages === 1 ? '' : 's'}
+                      {measuredPages === null ? ' (estimated)' : ''}
                     </span>
                   </div>
                 </div>
                 <aside className="design-controls no-print">
                   <div className="controls-heading">
                     <div>
-                      <span className="eyebrow">PERSONALISE</span>
-                      <h2>Make it yours</h2>
+                      <span className="eyebrow">{t('PERSONALISE')}</span>
+                      <h2>{t('Make it yours')}</h2>
                     </div>
                     <button
                       className="icon-button"
                       onClick={() => updateDoc({ theme: { ...DEFAULT_THEME } })}
                     >
-                      Reset
+                      {t('Reset')}
                     </button>
                   </div>
+                  <div className="control-section design-library-cta">
+                    <h3>{t('Design library')}</h3>
+                    <p className="mini-help">
+                      {DESIGNS.length} designs for jobs, internships, scholarships, research and more. Your
+                      details stay the same; only the look changes.
+                    </p>
+                    <button
+                      className="button button-primary button-block"
+                      onClick={() => setShowGallery(true)}
+                    >
+                      {t('Browse designs')}
+                    </button>
+                  </div>
+                  {doc.templateId === 'design' && doc.design && (
+                    <DesignPanel doc={doc} updateDoc={updateDoc} />
+                  )}
                   <div className="control-section">
-                    <h3>Templates</h3>
+                    <h3>{doc.templateId === 'design' ? 'Or a classic template' : 'Classic templates'}</h3>
                     <TemplateMiniPicker
                       current={doc.templateId}
                       onChoose={(templateId) => updateDoc({ templateId })}
                       large
                     />
                   </div>
-                  <div className="control-section">
-                    <div className="control-heading-row">
-                      <h3>Colour palette</h3>
-                      <button
-                        className="text-button"
-                        onClick={() => {
-                          const palettes = [
-                            ['#283c70', '#4f78e8'],
-                            ['#145b55', '#2aa889'],
-                            ['#5e3b7a', '#b38ad7'],
-                            ['#9a4c25', '#e5a15d'],
-                            ['#263238', '#82959c'],
-                          ];
-                          const index = Math.floor(Math.random() * palettes.length);
-                          updateDoc({
-                            theme: { ...doc.theme, primary: palettes[index][0], accent: palettes[index][1] },
-                          });
-                        }}
-                      >
-                        Shuffle
-                      </button>
-                    </div>
-                    <div className="palette-row">
-                      {[
-                        ['#283c70', '#4f78e8'],
-                        ['#145b55', '#2aa889'],
-                        ['#5e3b7a', '#b38ad7'],
-                        ['#9a4c25', '#e5a15d'],
-                        ['#263238', '#82959c'],
-                        ['#20283b', '#d39b38'],
-                      ].map(([primary, accent]) => (
+                  {doc.templateId !== 'design' && (
+                    <div className="control-section">
+                      <div className="control-heading-row">
+                        <h3>{t('Colour palette')}</h3>
                         <button
-                          key={primary}
-                          className={`palette-swatch ${doc.theme.primary === primary ? 'active' : ''}`}
-                          style={{ '--swatch-primary': primary, '--swatch-accent': accent } as CSSProperties}
-                          onClick={() => updateDoc({ theme: { ...doc.theme, primary, accent } })}
-                          aria-label={`Use ${primary} palette`}
+                          className="text-button"
+                          onClick={() => {
+                            const palettes = [
+                              ['#283c70', '#4f78e8'],
+                              ['#145b55', '#2aa889'],
+                              ['#5e3b7a', '#b38ad7'],
+                              ['#9a4c25', '#e5a15d'],
+                              ['#263238', '#82959c'],
+                            ];
+                            const index = Math.floor(Math.random() * palettes.length);
+                            updateDoc({
+                              theme: {
+                                ...doc.theme,
+                                primary: palettes[index][0],
+                                accent: palettes[index][1],
+                              },
+                            });
+                          }}
                         >
-                          <span />
-                          <i />
+                          {t('Shuffle')}
                         </button>
-                      ))}
+                      </div>
+                      <div className="palette-row">
+                        {[
+                          ['#283c70', '#4f78e8'],
+                          ['#145b55', '#2aa889'],
+                          ['#5e3b7a', '#b38ad7'],
+                          ['#9a4c25', '#e5a15d'],
+                          ['#263238', '#82959c'],
+                          ['#20283b', '#d39b38'],
+                        ].map(([primary, accent]) => (
+                          <button
+                            key={primary}
+                            className={`palette-swatch ${doc.theme.primary === primary ? 'active' : ''}`}
+                            style={
+                              { '--swatch-primary': primary, '--swatch-accent': accent } as CSSProperties
+                            }
+                            onClick={() => updateDoc({ theme: { ...doc.theme, primary, accent } })}
+                            aria-label={`Use ${primary} palette`}
+                          >
+                            <span />
+                            <i />
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div className="control-section">
-                    <h3>ATS safety</h3>
+                    <h3>{t('ATS safety')}</h3>
                     <p className="mini-help">
-                      A single-column, plain layout is the safest default for most applicant tracking systems.
+                      {t(
+                        'A single-column, plain layout is the safest default for most applicant tracking systems.',
+                      )}
                     </p>
                     <button
                       className="button button-light button-block top-gap"
@@ -1728,52 +1812,56 @@ function App() {
                         );
                       }}
                     >
-                      Create ATS twin
+                      {t('Create ATS twin')}
                     </button>
                   </div>
-                  <div className="control-section">
-                    <h3>Font pair</h3>
-                    <div className="font-options">
-                      {(['Inter', 'Arial', 'Georgia', 'Trebuchet MS'] as CVTheme['font'][]).map((font) => (
-                        <button
-                          key={font}
-                          className={doc.theme.font === font ? 'font-option selected' : 'font-option'}
-                          onClick={() => updateDoc({ theme: { ...doc.theme, font } })}
-                        >
-                          <span style={{ fontFamily: font }}>Aa</span>
-                          <small>{font}</small>
-                        </button>
-                      ))}
+                  {doc.templateId !== 'design' && (
+                    <div className="control-section">
+                      <h3>{t('Font pair')}</h3>
+                      <div className="font-options">
+                        {(['Inter', 'Arial', 'Georgia', 'Trebuchet MS'] as CVTheme['font'][]).map((font) => (
+                          <button
+                            key={font}
+                            className={doc.theme.font === font ? 'font-option selected' : 'font-option'}
+                            onClick={() => updateDoc({ theme: { ...doc.theme, font } })}
+                          >
+                            <span style={{ fontFamily: font }}>Aa</span>
+                            <small>{font}</small>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  <div className="control-section">
-                    <h3>Spacing</h3>
-                    <div className="spacing-options">
-                      {(['compact', 'normal', 'airy'] as CVTheme['spacing'][]).map((spacing) => (
-                        <button
-                          key={spacing}
-                          className={doc.theme.spacing === spacing ? 'selected' : ''}
-                          onClick={() => updateDoc({ theme: { ...doc.theme, spacing } })}
-                        >
-                          {spacing === 'compact' ? 'Compact' : spacing === 'normal' ? 'Normal' : 'Airy'}
-                        </button>
-                      ))}
+                  )}
+                  {doc.templateId !== 'design' && (
+                    <div className="control-section">
+                      <h3>{t('Spacing')}</h3>
+                      <div className="spacing-options">
+                        {(['compact', 'normal', 'airy'] as CVTheme['spacing'][]).map((spacing) => (
+                          <button
+                            key={spacing}
+                            className={doc.theme.spacing === spacing ? 'selected' : ''}
+                            onClick={() => updateDoc({ theme: { ...doc.theme, spacing } })}
+                          >
+                            {spacing === 'compact' ? 'Compact' : spacing === 'normal' ? 'Normal' : 'Airy'}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div className="control-section">
-                    <h3>CV version</h3>
+                    <h3>{t('CV version')}</h3>
                     <input
                       className="text-input"
                       value={doc.name}
                       onChange={(event) => updateDoc({ name: event.target.value })}
-                      aria-label="CV version name"
+                      aria-label={t('CV version name')}
                     />
                     <button className="button button-light button-block top-gap" onClick={duplicateDocument}>
-                      Duplicate for another application
+                      {t('Duplicate for another application')}
                     </button>
                   </div>
                   <div className="control-section">
-                    <h3>Content tools</h3>
+                    <h3>{t('Content tools')}</h3>
                     <button
                       className="button button-light button-block"
                       onClick={() => {
@@ -1781,7 +1869,7 @@ function App() {
                         setNotice('Paste a job post to see keyword coverage and gaps.');
                       }}
                     >
-                      Check against a job post
+                      {t('Check against a job post')}
                     </button>
                     <button
                       className="button button-light button-block top-gap"
@@ -1792,13 +1880,13 @@ function App() {
                         )
                       }
                     >
-                      Export JSON Resume
+                      {t('Export JSON Resume')}
                     </button>
                   </div>
                 </aside>
               </div>
             ) : (
-              <Suspense fallback={<div className="lazy-loading">Opening the designer…</div>}>
+              <Suspense fallback={<div className="lazy-loading">{t('Opening the designer…')}</div>}>
                 <DesignerWorkspace
                   profile={profile}
                   doc={doc}
@@ -1905,7 +1993,7 @@ function App() {
           />
         )}
         {page === 'tools' && (
-          <Suspense fallback={<div className="lazy-loading">Loading tools…</div>}>
+          <Suspense fallback={<div className="lazy-loading">{t('Loading tools…')}</div>}>
             <AdvancedTools
               key={toolsTab}
               initialTab={toolsTab}
@@ -1934,7 +2022,7 @@ function App() {
           <span>
             CV Studio <span className="footer-dot">/</span> local-first CV builder
           </span>
-          <span>Built for real people, from first CV to next opportunity.</span>
+          <span>{t('Built for real people, from first CV to next opportunity.')}</span>
         </footer>
       </main>
 
@@ -1987,6 +2075,14 @@ function App() {
         />
       )}
       {showShortcuts && <ShortcutsModal onClose={() => setShowShortcuts(false)} />}
+      {showGallery && (
+        <DesignGallery
+          profile={profile}
+          doc={doc}
+          onChoose={applyDesign}
+          onClose={() => setShowGallery(false)}
+        />
+      )}
       {choiceRequest && <ChoiceDialog request={choiceRequest} onDone={() => setChoiceRequest(null)} />}
       {showSettings && (
         <SettingsModal

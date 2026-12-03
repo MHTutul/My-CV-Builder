@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { CvDocument, Profile } from '../types';
@@ -25,45 +26,45 @@ export function JobMatchPage({
     <div className="workspace-page match-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">SMART ASSISTANCE / OFFLINE CHECK</div>
-          <h1>Match your CV to a job</h1>
-          <p>Paste a job post to find the skills and phrases your CV already covers.</p>
+          <div className="eyebrow">{t('SMART ASSISTANCE / OFFLINE CHECK')}</div>
+          <h1>{t('Match your CV to a job')}</h1>
+          <p>{t('Paste a job post to find the skills and phrases your CV already covers.')}</p>
         </div>
         <button className="button button-light" onClick={onBack}>
-          Back to CV
+          {t('Back to CV')}
         </button>
       </div>
       <div className="match-layout">
         <div className="panel-card match-input-card">
           <div className="panel-title-row">
             <div>
-              <h2>Job or scholarship description</h2>
-              <p>Paste the requirements or responsibilities from the official post.</p>
+              <h2>{t('Job or scholarship description')}</h2>
+              <p>{t('Paste the requirements or responsibilities from the official post.')}</p>
             </div>
-            <span className="offline-badge">Works offline</span>
+            <span className="offline-badge">{t('Works offline')}</span>
           </div>
           <textarea
             className="text-area job-post-area"
             value={doc.targetPost}
             onChange={(event) => updateDoc({ targetPost: event.target.value })}
-            placeholder="Paste the job description here..."
+            placeholder={t('Paste the job description here...')}
           />
           <div className="match-input-footer">
             <span>{doc.targetPost.trim().split(/\s+/).filter(Boolean).length} words</span>
             <button className="text-button" onClick={() => updateDoc({ targetPost: '' })}>
-              Clear text
+              {t('Clear text')}
             </button>
           </div>
           <div className="match-tip">
-            <strong>Privacy note</strong>
-            <p>This keyword check runs in your browser. No CV or job post is sent to a server.</p>
+            <strong>{t('Privacy note')}</strong>
+            <p>{t('This keyword check runs in your browser. No CV or job post is sent to a server.')}</p>
           </div>
         </div>
         <div className="match-results-column">
           <div className="panel-card match-score-card">
             <div className="match-score-top">
               <div>
-                <span className="eyebrow">KEYWORD COVERAGE</span>
+                <span className="eyebrow">{t('KEYWORD COVERAGE')}</span>
                 <h2>{ready ? 'Your match score' : 'Ready when you are'}</h2>
                 <p>
                   {ready
@@ -85,7 +86,7 @@ export function JobMatchPage({
                   <span style={{ width: `${score}%` }} />
                 </div>
                 <div className="match-score-labels">
-                  <span>Keyword coverage (not a hiring score)</span>
+                  <span>{t('Keyword coverage (not a hiring score)')}</span>
                   <strong>
                     {score < 35 ? 'Needs tailoring' : score < 65 ? 'Room to improve' : 'Good coverage'}
                   </strong>
@@ -97,7 +98,7 @@ export function JobMatchPage({
             <>
               <div className="panel-card keyword-card">
                 <div className="keyword-card-head">
-                  <h3>Keywords found</h3>
+                  <h3>{t('Keywords found')}</h3>
                   <span className="keyword-count found-count">{result.found.length}</span>
                 </div>
                 <div className="keyword-pills">
@@ -108,19 +109,20 @@ export function JobMatchPage({
                   ))}
                   {!result.found.length && (
                     <p className="muted-copy">
-                      No clear overlap found yet. Add relevant details only if they are true for you.
+                      {t('No clear overlap found yet. Add relevant details only if they are true for you.')}
                     </p>
                   )}
                 </div>
               </div>
               <div className="panel-card keyword-card">
                 <div className="keyword-card-head">
-                  <h3>Terms to review</h3>
+                  <h3>{t('Terms to review')}</h3>
                   <span className="keyword-count missing-count">{result.missing.length}</span>
                 </div>
                 <p className="muted-copy">
-                  These terms appear in the post but not in your CV text. Add them only when they honestly
-                  describe your skills or experience.
+                  {t(
+                    'These terms appear in the post but not in your CV text. Add them only when they honestly describe your skills or experience.',
+                  )}
                 </p>
                 <div className="keyword-pills">
                   {(showAll ? result.missing : result.missing.slice(0, 12)).map((word) => (
@@ -136,14 +138,16 @@ export function JobMatchPage({
                 )}
               </div>
               <div className="panel-card advice-card">
-                <h3>Next best steps</h3>
+                <h3>{t('Next best steps')}</h3>
                 <ul>
-                  <li>Move the most relevant experience and projects higher on the page.</li>
-                  <li>Use the employer's terminology where it accurately describes your work.</li>
-                  <li>Keep measurable outcomes and concrete examples; do not add skills you do not have.</li>
+                  <li>{t('Move the most relevant experience and projects higher on the page.')}</li>
+                  <li>{t("Use the employer's terminology where it accurately describes your work.")}</li>
+                  <li>
+                    {t('Keep measurable outcomes and concrete examples; do not add skills you do not have.')}
+                  </li>
                 </ul>
                 <button className="button button-primary button-block" onClick={onTailor}>
-                  Create tailored CV version
+                  {t('Create tailored CV version')}
                 </button>
               </div>
             </>
@@ -151,8 +155,9 @@ export function JobMatchPage({
         </div>
       </div>
       <div className="match-disclaimer">
-        This is a simple offline keyword comparison, not an ATS simulation or a guarantee of selection. Review
-        the official requirements yourself.
+        {t(
+          'This is a simple offline keyword comparison, not an ATS simulation or a guarantee of selection. Review the official requirements yourself.',
+        )}
       </div>
     </div>
   );

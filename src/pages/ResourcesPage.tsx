@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { JOB_SITES, SCHOLARSHIPS } from '../data';
 import type { Profile } from '../types';
@@ -94,12 +95,12 @@ export function ResourcesPage({
     <div className="workspace-page resources-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">YOUR NEXT OPPORTUNITY</div>
-          <h1>Explore opportunities</h1>
+          <div className="eyebrow">{t('YOUR NEXT OPPORTUNITY')}</div>
+          <h1>{t('Explore opportunities')}</h1>
           <p>Start with official scholarship pages and job directories. Always verify the latest details.</p>
         </div>
         <button className="button button-primary" onClick={onStart}>
-          Prepare my CV
+          {t('Prepare my CV')}
         </button>
       </div>
       <div className="resource-tabs">
@@ -114,7 +115,7 @@ export function ResourcesPage({
         <>
           <div className="resource-intro">
             <div>
-              <h2>Scholarship directory</h2>
+              <h2>{t('Scholarship directory')}</h2>
               <p>Well-known programmes for graduate study and international applicants.</p>
               <button className="text-button" onClick={() => setSortByFit(!sortByFit)}>
                 {sortByFit ? 'Sort alphabetically' : 'Find scholarships that may fit my profile'}
@@ -124,7 +125,7 @@ export function ResourcesPage({
               className="text-input resource-search"
               value={scholarshipFilter}
               onChange={(event) => setScholarshipFilter(event.target.value)}
-              placeholder="Search name, country or level"
+              placeholder={t('Search name, country or level')}
             />
           </div>
           {sortByFit && (
@@ -147,12 +148,12 @@ export function ResourcesPage({
                 </div>
                 {sortByFit && (
                   <div className="profile-fit-score">
-                    <span>Profile fit (rough)</span>
+                    <span>{t('Profile fit (rough)')}</span>
                     <strong>{scholarshipProfileFit(item, profile)}%</strong>
                   </div>
                 )}
                 <p className="resource-timing">
-                  <strong>Timing:</strong> {item.timing}
+                  <strong>{t('Timing:')}</strong> {item.timing}
                 </p>
                 <a href={item.url} target="_blank" rel="noreferrer" className="resource-link">
                   Official website <span>-&gt;</span>
@@ -163,7 +164,7 @@ export function ResourcesPage({
           <div className="resource-safety">
             <span>!</span>
             <div>
-              <strong>Check every deadline on the official page.</strong>
+              <strong>{t('Check every deadline on the official page.')}</strong>
               <p>
                 Scholarship dates and eligibility change. Never pay an agent to submit an application or
                 guarantee an award.
@@ -175,14 +176,14 @@ export function ResourcesPage({
         <>
           <div className="resource-intro">
             <div>
-              <h2>Job and study directories</h2>
+              <h2>{t('Job and study directories')}</h2>
               <p>Start with trusted search portals, official organisations and programme catalogues.</p>
             </div>
             <input
               className="text-input resource-search"
               value={jobFilter}
               onChange={(event) => setJobFilter(event.target.value)}
-              placeholder="Search region or category"
+              placeholder={t('Search region or category')}
             />
           </div>
           <div className="job-directory-grid">
@@ -205,7 +206,7 @@ export function ResourcesPage({
           <div className="resource-safety">
             <span>!</span>
             <div>
-              <strong>Watch for job scams.</strong>
+              <strong>{t('Watch for job scams.')}</strong>
               <p>
                 Verify the employer's official domain. Do not pay for a job offer, interview or visa
                 guarantee.
@@ -222,12 +223,13 @@ export function ResourcesPage({
               : 'A good first step is to add your education.'}
           </strong>
           <p>
-            Build a purpose-specific CV before applying so your strongest, most relevant information is easy
-            to find.
+            {t(
+              'Build a purpose-specific CV before applying so your strongest, most relevant information is easy to find.',
+            )}
           </p>
         </div>
         <button className="button button-light" onClick={onStart}>
-          Work on my CV
+          {t('Work on my CV')}
         </button>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { TableView } from '../designer/ElementView';
 import type { CVSection, CvDocument, Profile } from '../types';
 import { getOrderedSections } from '../utils';
 import { CustomCVPreview } from './CustomCVPreview';
+import { DesignedCv } from '../designs/DesignedCv';
 
 export function CVPreview({
   profile,
@@ -39,6 +40,17 @@ export function CVPreview({
     '--cv-space': doc.theme.spacing === 'compact' ? '0.65' : doc.theme.spacing === 'airy' ? '1.35' : '1',
   } as CSSProperties;
   if (doc.templateId === 'custom') return <CustomCVPreview profile={profile} doc={doc} style={style} />;
+  if (doc.templateId === 'design' && doc.design)
+    return (
+      <DesignedCv
+        profile={profile}
+        doc={doc}
+        spec={doc.design}
+        onSelectSection={onSelectSection}
+        onUpdateBasics={onUpdateBasics}
+        onUpdateSummary={onUpdateSummary}
+      />
+    );
   // Taken from the filtered sections so hidden entries and this CV's overrides apply here too.
   const skills = sections.find((section) => section.type === 'skills');
   const isSidebar = doc.templateId === 'sidebar-dark';
@@ -176,7 +188,7 @@ export function CVPreview({
     ) : null;
   return (
     <div
-      className={`cv-paper template-${doc.templateId} spacing-${doc.theme.spacing} ${doc.pageSize === 'Letter' ? 'paper-letter' : 'paper-a4'}`}
+      className={`cv-paper template-${doc.templateId} spacing-${doc.theme.spacing} paper-${doc.pageSize.toLowerCase()}`}
       style={style}
     >
       {doc.institutionBranding?.name && (

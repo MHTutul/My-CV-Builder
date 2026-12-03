@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useState } from 'react';
 import type { AdvancedToolsProps, AiTask, SharedToolState, ToolTab } from './tools/toolTypes';
 import { LettersTab } from './tools/tabs/LettersTab';
@@ -82,25 +83,25 @@ export default function AdvancedTools({
     <div className="workspace-page advanced-tools-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">POWER TOOLS / LOCAL-FIRST</div>
-          <h1>More tools</h1>
-          <p>Writing, tailoring, portability, templates and optional integrations.</p>
+          <div className="eyebrow">{t('POWER TOOLS / LOCAL-FIRST')}</div>
+          <h1>{t('More tools')}</h1>
+          <p>{t('Writing, tailoring, portability, templates and optional integrations.')}</p>
         </div>
         <button className="button button-light" onClick={onStartDesigner}>
-          Open Designer
+          {t('Open Designer')}
         </button>
       </div>
       <div className="tool-privacy-banner">
         <span>🔒</span>
         <div>
-          <strong>Your CV stays on this device by default.</strong>
+          <strong>{t('Your CV stays on this device by default.')}</strong>
           <p>
             Only OCR code/language data, explicit AI requests, public template imports, or encrypted GitHub
             sync contact external services. Each network feature is opt-in.
           </p>
         </div>
       </div>
-      <div className="tool-tabs" role="tablist" aria-label="More tools">
+      <div className="tool-tabs" role="tablist" aria-label={t('More tools')}>
         {tabs.map((item) => (
           <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
             <span>{item.symbol}</span>

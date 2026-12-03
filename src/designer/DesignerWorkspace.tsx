@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { banglaFontFor } from '../fonts';
+import type { PageSize } from '../types';
 import type {
   CSSProperties,
   DragEvent as ReactDragEvent,
@@ -45,7 +46,12 @@ import {
 } from '../designStyles';
 import './designer.css';
 
-const PAGE_PX = { A4: { w: 794, h: 1123 }, Letter: { w: 816, h: 1056 } } as const;
+const PAGE_PX = {
+  A4: { w: 794, h: 1123 },
+  Letter: { w: 816, h: 1056 },
+  Legal: { w: 816, h: 1344 },
+  A5: { w: 559, h: 794 },
+} as const;
 const SNAP_PX = 6;
 const ELEMENT_MIME = 'application/x-cv-element';
 const COLOR_MIME = 'application/x-cv-color';
@@ -138,6 +144,14 @@ function createElement(
     'shape:triangle': [14, 10],
     'shape:diamond': [14, 10],
     'shape:hexagon': [14, 10],
+    'shape:star': [14, 10],
+    'shape:pentagon': [14, 10],
+    'shape:octagon': [14, 10],
+    'shape:arrow': [18, 6],
+    'shape:chevron': [16, 6],
+    'shape:parallelogram': [20, 6],
+    'shape:trapezoid': [18, 8],
+    'shape:ribbon': [30, 5],
     divider: [70, 0.4],
     'image:photo': [18, 13],
     image: [25, 15],
@@ -274,6 +288,14 @@ const TRAY: { title: string; items: [string, ElementSpec][] }[] = [
       ['Triangle', { kind: 'shape', shape: 'triangle' }],
       ['Diamond', { kind: 'shape', shape: 'diamond' }],
       ['Hexagon', { kind: 'shape', shape: 'hexagon' }],
+      ['Star', { kind: 'shape', shape: 'star' }],
+      ['Pentagon', { kind: 'shape', shape: 'pentagon' }],
+      ['Octagon', { kind: 'shape', shape: 'octagon' }],
+      ['Arrow', { kind: 'shape', shape: 'arrow' }],
+      ['Chevron', { kind: 'shape', shape: 'chevron' }],
+      ['Slanted', { kind: 'shape', shape: 'parallelogram' }],
+      ['Trapezoid', { kind: 'shape', shape: 'trapezoid' }],
+      ['Ribbon', { kind: 'shape', shape: 'ribbon' }],
       ['Line', { kind: 'divider' }],
     ],
   },
@@ -1067,10 +1089,12 @@ export default function DesignerWorkspace({
           <select
             aria-label="Paper size"
             value={doc.pageSize}
-            onChange={(event) => updateDoc({ pageSize: event.target.value as 'A4' | 'Letter' })}
+            onChange={(event) => updateDoc({ pageSize: event.target.value as PageSize })}
           >
             <option value="A4">A4</option>
             <option value="Letter">US Letter</option>
+            <option value="Legal">US Legal</option>
+            <option value="A5">A5 (small)</option>
           </select>
           <span className="dz-topbar-spacer" />
           <button
@@ -1101,7 +1125,7 @@ export default function DesignerWorkspace({
           <div className="dz-page-frame" style={{ width: page.w * scale, height: page.h * scale }}>
             <div
               ref={pageRef}
-              className={`cv-paper custom-paper dz-page ${doc.pageSize === 'Letter' ? 'paper-letter' : 'paper-a4'}`}
+              className={`cv-paper custom-paper dz-page paper-${doc.pageSize.toLowerCase()}`}
               style={
                 {
                   width: page.w,

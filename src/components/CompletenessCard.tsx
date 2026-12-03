@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { CvIssue } from '../lib/cvCheck';
 
 const LABEL: Record<CvIssue['severity'], string> = { error: 'Fix', warning: 'Check', tip: 'Tip' };
@@ -11,7 +12,7 @@ export function CompletenessCard({ issues, onFix }: { issues: CvIssue[]; onFix: 
     <div className="panel-card completeness-card">
       <div className="completeness-head">
         <div>
-          <span className="eyebrow">CV CHECK</span>
+          <span className="eyebrow">{t('CV CHECK')}</span>
           <h3>
             {errors
               ? `${errors} thing${errors === 1 ? '' : 's'} to fix`
@@ -33,7 +34,7 @@ export function CompletenessCard({ issues, onFix }: { issues: CvIssue[]; onFix: 
             <span className="issue-text">{issue.message}</span>
             {issue.fix && (
               <button className="text-button" onClick={() => onFix(issue)}>
-                Go
+                {t('Go')}
               </button>
             )}
           </div>

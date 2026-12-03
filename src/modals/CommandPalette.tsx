@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 
 export type CommandAction = { label: string; hint: string; run: () => void };
@@ -23,14 +24,14 @@ export function CommandPalette({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section className="command-palette" role="dialog" aria-modal="true" aria-label="Command search">
+      <section className="command-palette" role="dialog" aria-modal="true" aria-label={t('Command search')}>
         <div className="command-search-box">
           <span>⌘</span>
           <input
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search tools and actions…"
+            placeholder={t('Search tools and actions…')}
             onKeyDown={(event) => {
               if (event.key === 'Escape') onClose();
               if (event.key === 'Enter' && filtered[0]) onAction(filtered[0].run);
@@ -51,13 +52,13 @@ export function CommandPalette({
           ))}
           {!filtered.length && (
             <div className="empty-inline">
-              <strong>No matching action</strong>
+              <strong>{t('No matching action')}</strong>
               <span>Try “designer”, “export” or “applications”.</span>
             </div>
           )}
         </div>
         <div className="command-foot">
-          <span>Navigate with search · Enter to run · Esc to close</span>
+          <span>{t('Navigate with search · Enter to run · Esc to close')}</span>
           <span>CV Studio</span>
         </div>
       </section>

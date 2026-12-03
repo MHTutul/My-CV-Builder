@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState } from 'react';
 import { createSection, emptyEntry, JOB_PACKS } from '../data';
 import type { Profile } from '../types';
@@ -110,7 +111,7 @@ export function EasyWizard({
     <div className="easy-wizard no-print">
       <div className="easy-progress">
         <div>
-          <span>YOUR CV, STEP BY STEP</span>
+          <span>{t('YOUR CV, STEP BY STEP')}</span>
           <strong>
             {step + 1} of {steps.length}
           </strong>
@@ -122,36 +123,36 @@ export function EasyWizard({
       <div className="easy-question-card">
         <div className="easy-question-icon">{String(step + 1).padStart(2, '0')}</div>
         <div className="easy-question-head">
-          <h2>{current.title}</h2>
-          <p>{current.desc}</p>
-          <button className="text-button" onClick={() => listen(`${current.title}. ${current.desc}`)}>
-            Listen to question
+          <h2>{t(current.title)}</h2>
+          <p>{t(current.desc)}</p>
+          <button className="text-button" onClick={() => listen(`${t(current.title)}. ${t(current.desc)}`)}>
+            {t('Listen to question')}
           </button>
         </div>
         {step === 0 && (
           <div className="easy-answer">
             <label className="form-field">
-              <span>Your full name</span>
+              <span>{t('Your full name')}</span>
               <input
                 className="text-input easy-input"
                 autoFocus
                 value={profile.basics.name}
                 onChange={(event) => updateBasics('name', event.target.value)}
-                placeholder="Type your name"
+                placeholder={t('Type your name')}
               />
             </label>
             <button
               className="voice-button"
               onClick={() => startVoice((value) => updateBasics('name', value))}
             >
-              Speak instead
+              {t('Speak instead')}
             </button>
           </div>
         )}
         {step === 1 && (
           <div className="easy-answer">
             <label className="form-field">
-              <span>Email address</span>
+              <span>{t('Email address')}</span>
               <input
                 className="text-input easy-input"
                 type="email"
@@ -161,7 +162,7 @@ export function EasyWizard({
               />
             </label>
             <label className="form-field">
-              <span>Phone (optional)</span>
+              <span>{t('Phone (optional)')}</span>
               <input
                 className="text-input easy-input"
                 value={profile.basics.phone}
@@ -192,7 +193,7 @@ export function EasyWizard({
                       >
                         <span className="job-pack-icon">{pack.title.slice(0, 1)}</span>
                         <strong>{pack.title}</strong>
-                        {selectedRole === pack.id && <i>Selected</i>}
+                        {selectedRole === pack.id && <i>{t('Selected')}</i>}
                       </button>
                     ))}
                   </div>
@@ -201,11 +202,15 @@ export function EasyWizard({
             </div>
             {pack && (
               <div className="pack-verify">
-                <h3>Which of these are true for you?</h3>
-                <p>Tick only what you can honestly talk about in an interview. Nothing unticked is added.</p>
+                <h3>{t('Which of these are true for you?')}</h3>
+                <p>
+                  {t(
+                    'Tick only what you can honestly talk about in an interview. Nothing unticked is added.',
+                  )}
+                </p>
                 <div className="pack-verify-grid">
                   <fieldset>
-                    <legend>Skills</legend>
+                    <legend>{t('Skills')}</legend>
                     {pack.skills.map((skill) => (
                       <label key={skill} className="checkbox-row">
                         <input
@@ -218,7 +223,7 @@ export function EasyWizard({
                     ))}
                   </fieldset>
                   <fieldset>
-                    <legend>Things I have done</legend>
+                    <legend>{t('Things I have done')}</legend>
                     {pack.duties.map((duty) => (
                       <label key={duty} className="checkbox-row">
                         <input
@@ -242,22 +247,22 @@ export function EasyWizard({
         {step === 3 && (
           <div className="easy-answer">
             <label className="form-field">
-              <span>School, college, degree or training</span>
+              <span>{t('School, college, degree or training')}</span>
               <input
                 className="text-input easy-input"
                 value={education}
                 onChange={(event) => setEducation(event.target.value)}
-                placeholder="e.g. HSC, Dhaka College"
+                placeholder={t('e.g. HSC, Dhaka College')}
               />
             </label>
             <label className="form-field">
-              <span>Anything else you want us to know?</span>
+              <span>{t('Anything else you want us to know?')}</span>
               <textarea
                 className="text-area"
                 rows={3}
                 value={profile.summary}
                 onChange={(event) => updateSummary(event.target.value)}
-                placeholder="Optional: subjects, skills or goals"
+                placeholder={t('Optional: subjects, skills or goals')}
               />
             </label>
           </div>
@@ -269,20 +274,20 @@ export function EasyWizard({
                 className={hasInformalExperience === true ? 'yes-no-card selected' : 'yes-no-card'}
                 onClick={() => setHasInformalExperience(true)}
               >
-                <span>Yes</span>
-                <strong>I have helped, taught, cared for someone or joined an activity.</strong>
+                <span>{t('Yes')}</span>
+                <strong>{t('I have helped, taught, cared for someone or joined an activity.')}</strong>
               </button>
               <button
                 className={hasInformalExperience === false ? 'yes-no-card selected' : 'yes-no-card'}
                 onClick={() => setHasInformalExperience(false)}
               >
-                <span>Not yet</span>
-                <strong>Let's focus on my education, skills and training.</strong>
+                <span>{t('Not yet')}</span>
+                <strong>{t("Let's focus on my education, skills and training.")}</strong>
               </button>
             </div>
             {hasInformalExperience && (
               <label className="form-field top-gap">
-                <span>What did you do? Write it in your own words.</span>
+                <span>{t('What did you do? Write it in your own words.')}</span>
                 <textarea
                   className="text-area"
                   rows={3}
@@ -297,13 +302,13 @@ export function EasyWizard({
         {step === 5 && (
           <div className="easy-answer">
             <label className="form-field">
-              <span>Tell us about yourself</span>
+              <span>{t('Tell us about yourself')}</span>
               <textarea
                 className="text-area easy-summary"
                 rows={5}
                 value={profile.summary}
                 onChange={(event) => updateSummary(event.target.value)}
-                placeholder="I am reliable, enjoy learning and want to work in..."
+                placeholder={t('I am reliable, enjoy learning and want to work in...')}
               />
             </label>
             <button
@@ -314,11 +319,11 @@ export function EasyWizard({
                 )
               }
             >
-              Speak instead
+              {t('Speak instead')}
             </button>
             <div className="easy-finish-note">
-              <strong>Almost there.</strong>
-              <span>Next, review your CV and correct anything that is not accurate.</span>
+              <strong>{t('Almost there.')}</strong>
+              <span>{t('Next, review your CV and correct anything that is not accurate.')}</span>
             </div>
           </div>
         )}
@@ -328,13 +333,13 @@ export function EasyWizard({
             disabled={step === 0}
             onClick={() => setStep(step - 1)}
           >
-            Back
+            {t('Back')}
           </button>
           <button className="button button-primary easy-nav-button" onClick={next}>
             {step === steps.length - 1 ? 'Get my CV' : 'Continue'} <span>-&gt;</span>
           </button>
           <button className="text-button skip-button" onClick={onFinish}>
-            Skip to preview
+            {t('Skip to preview')}
           </button>
         </div>
       </div>

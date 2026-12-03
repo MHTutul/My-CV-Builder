@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { createSection, emptyEntry } from '../data';
 import { getPurpose } from '../utils';
@@ -17,13 +18,27 @@ import {
   shareWithAllCvs,
 } from '../library/model';
 import type { AppState, CVEntry, CVSection, Person, SectionType } from '../types';
+import type { BackupInfo } from '../library/backups';
+import { createProjectSnapshot, downloadJSON } from '../utils';
 
 interface StorageActions {
   chooseFolder: () => Promise<string | null>;
   moveToBrowser: () => Promise<void>;
   reload: () => Promise<void>;
   removeUnusedImages: () => Promise<number>;
+  listBackups: () => Promise<BackupInfo[]>;
+  backupNow: () => Promise<BackupInfo | null>;
+  restoreBackup: (path: string) => Promise<void>;
+  backupFile: (path: string) => Promise<AppState | null>;
 }
+
+const REASONS: Record<BackupInfo['reason'], string> = {
+  open: 'when the app opened',
+  close: 'when the app was closed',
+  timer: 'while working',
+  manual: 'by you',
+  'before-restore': 'before a restore',
+};
 
 /**
  * The library: every person, their shared details (stored once, used by all their CVs), their
@@ -52,6 +67,13 @@ export function PeoplePage({
   const [selectedId, setSelectedId] = useState(activePersonId);
   const [expanded, setExpanded] = useState('');
   const [busy, setBusy] = useState('');
+  const [backups, setBackups] = useState<BackupInfo[] | null>(null);
+  const [showBackups, setShowBackups] = useState(false);
+  const refreshBackups = () => void storageActions.listBackups().then(setBackups);
+  useEffect(() => {
+    if (showBackups) refreshBackups();
+    // Refresh when the list is opened or a new backup was written.
+  }, [showBackups, storage.lastBackup]);
   const selected = getPerson(state, selectedId);
   const cvs = listCvs(state, selectedId);
 
@@ -188,22 +210,22 @@ export function PeoplePage({
     <div className="workspace-page people-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">YOUR CV LIBRARY</div>
-          <h1>People &amp; data</h1>
+          <div className="eyebrow">{t('YOUR CV LIBRARY')}</div>
+          <h1>{t('People & data')}</h1>
           <p>
             Each person’s details are saved once and shared by all of their CVs. Edit them here; to change one
             CV only, use the CV editor.
           </p>
         </div>
         <button className="button button-primary" onClick={addPerson}>
-          + Add person
+          {t('+ Add person')}
         </button>
       </div>
 
       <div className="panel-card storage-card">
         <div className="panel-title-row">
           <div>
-            <h2>Where your data is saved</h2>
+            <h2>{t('Where your data is saved')}</h2>
             <p>
               {storage.kind === 'folder' ? (
                 <>
@@ -253,7 +275,7 @@ export function PeoplePage({
                   })
                 }
               >
-                Reload from folder
+                {t('Reload from folder')}
               </button>
               <button
                 className="button button-light"
@@ -271,7 +293,7 @@ export function PeoplePage({
                   })
                 }
               >
-                Keep in this browser instead
+                {t('Keep in this browser instead')}
               </button>
             </>
           )}
@@ -287,8 +309,96 @@ export function PeoplePage({
               })
             }
           >
-            Remove unused images
+            {t('Remove unused images')}
           </button>
+        </div>
+        <div className="backup-panel">
+          <div className="backup-summary">
+            <strong>{t('Automatic backups')}</strong>
+            <span>
+              {storage.lastBackup
+                ? `Last backup ${new Date(storage.lastBackup).toLocaleString()}.`
+                : 'A backup is made each time the app opens and closes, and every half hour while you work.'}{' '}
+              Old backups are thinned out (recent ones, then one a day, a week, a month) so they never fill
+              the disk.
+              {storage.kind === 'browser' &&
+                (storage.protected
+                  ? ' This browser has agreed not to clear your data when space runs low.'
+                  : ' Tip: install the app or save in a folder so your data cannot be cleared with the browser’s data.')}
+            </span>
+          </div>
+          <div className="tool-button-row">
+            <button
+              className="button button-small button-light"
+              disabled={Boolean(busy)}
+              onClick={() =>
+                void storageAction('backup', async () => {
+                  await storageActions.backupNow();
+                  refreshBackups();
+                  return 'Backup saved.';
+                })
+              }
+            >
+              {busy === 'backup' ? 'Backing up…' : 'Back up now'}
+            </button>
+            <button className="button button-small button-light" onClick={() => setShowBackups(!showBackups)}>
+              {showBackups ? 'Hide backups' : 'See backups'}
+            </button>
+          </div>
+          {showBackups && (
+            <div className="saved-template-list">
+              {backups === null && <p className="mini-help">{t('Reading backups…')}</p>}
+              {backups?.length === 0 && (
+                <p className="mini-help">{t('No backups yet; the first one is made shortly.')}</p>
+              )}
+              {backups?.map((item) => (
+                <div className="saved-template-row" key={item.path}>
+                  <div>
+                    <strong>{new Date(item.createdAt).toLocaleString()}</strong>
+                    <small>
+                      Made {REASONS[item.reason]} · {item.people} {item.people === 1 ? 'person' : 'people'},{' '}
+                      {item.cvs} CV
+                      {item.cvs === 1 ? '' : 's'}
+                    </small>
+                  </div>
+                  <button
+                    className="button button-small button-light"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void storageAction('restore', async () => {
+                        if (
+                          !window.confirm(
+                            `Put everything back as it was on ${new Date(item.createdAt).toLocaleString()}? Your current library is backed up first, so you can return to it.`,
+                          )
+                        )
+                          return;
+                        await storageActions.restoreBackup(item.path);
+                        return 'Restored. Your library before the restore is kept as a backup.';
+                      })
+                    }
+                  >
+                    {t('Restore')}
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() =>
+                      void storageAction('download', async () => {
+                        const library = await storageActions.backupFile(item.path);
+                        if (!library) return;
+                        downloadJSON(
+                          createProjectSnapshot(library),
+                          `cv-studio-backup-${item.createdAt.slice(0, 10)}.cvstudio.json`,
+                        );
+                        return 'Backup file downloaded. Keep it on a USB drive or cloud storage for extra safety.';
+                      })
+                    }
+                  >
+                    {t('Download')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         {storage.problems.length > 0 && (
           <div className="tool-warning">
@@ -300,7 +410,7 @@ export function PeoplePage({
       </div>
 
       <div className="people-layout">
-        <aside className="panel-card people-list" aria-label="People">
+        <aside className="panel-card people-list" aria-label={t('People')}>
           {people.map((meta) => {
             const count = listCvs(state, meta.id).length;
             return (
@@ -324,7 +434,7 @@ export function PeoplePage({
 
         {!selected ? (
           <div className="panel-card">
-            <p>Opening this person’s files…</p>
+            <p>{t('Opening this person’s files…')}</p>
           </div>
         ) : (
           <div className="person-detail">
@@ -332,18 +442,18 @@ export function PeoplePage({
               <div className="panel-title-row">
                 <div>
                   <h2>{personLabel({ name: selected.basics.name })}’s CVs</h2>
-                  <p>Each CV starts from the details below and keeps its own changes.</p>
+                  <p>{t('Each CV starts from the details below and keeps its own changes.')}</p>
                 </div>
                 <div className="tool-button-row">
                   <button className="button button-primary" onClick={newCv}>
-                    + New CV
+                    {t('+ New CV')}
                   </button>
                   <button
                     className="button button-danger"
                     onClick={deletePerson}
                     disabled={people.length <= 1}
                   >
-                    Delete person
+                    {t('Delete person')}
                   </button>
                 </div>
               </div>
@@ -359,14 +469,14 @@ export function PeoplePage({
                       </small>
                     </div>
                     <button className="button button-small button-light" onClick={() => onOpenCv(cv.id)}>
-                      Open
+                      {t('Open')}
                     </button>
                     <button
                       className="text-button"
                       onClick={() => deleteCv(cv.id)}
                       disabled={cvs.length <= 1 && people.length <= 1}
                     >
-                      Delete
+                      {t('Delete')}
                     </button>
                   </div>
                 ))}
@@ -374,8 +484,10 @@ export function PeoplePage({
             </div>
 
             <div className="panel-card">
-              <h2>Shared details</h2>
-              <p className="mini-help">Used by every CV of this person, unless a CV has its own wording.</p>
+              <h2>{t('Shared details')}</h2>
+              <p className="mini-help">
+                {t('Used by every CV of this person, unless a CV has its own wording.')}
+              </p>
               <div className="field-grid">
                 {(
                   [
@@ -400,7 +512,7 @@ export function PeoplePage({
                 ))}
               </div>
               <label className="form-field top-gap">
-                <span>Professional summary</span>
+                <span>{t('Professional summary')}</span>
                 <textarea
                   className="text-area"
                   rows={3}
@@ -411,7 +523,7 @@ export function PeoplePage({
             </div>
 
             <div className="panel-card sections-card">
-              <h2>Education, experience and other sections</h2>
+              <h2>{t('Education, experience and other sections')}</h2>
               <div className="section-list">
                 {selected.sections
                   .filter(
@@ -495,9 +607,9 @@ export function PeoplePage({
                 (section) => section.entries.length || section.table || section.pictures?.length,
               ) && (
                 <div className="empty-inline">
-                  <strong>Nothing added yet</strong>
+                  <strong>{t('Nothing added yet')}</strong>
                   <span>
-                    Add education, experience, skills and more. Every CV of this person can use them.
+                    {t('Add education, experience, skills and more. Every CV of this person can use them.')}
                   </span>
                 </div>
               )}
@@ -540,7 +652,7 @@ function UsageNotes({
           <strong>{item.label}</strong>: {item.note}
           {item.onlyIn?.length ? (
             <button className="text-button" onClick={() => onShare(item.id)}>
-              Use in all CVs
+              {t('Use in all CVs')}
             </button>
           ) : null}
         </li>

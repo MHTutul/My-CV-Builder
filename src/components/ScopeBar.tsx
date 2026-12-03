@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { EditScope } from '../library/model';
 import type { CvDocument, Person, ProfileBasics } from '../types';
 
@@ -40,15 +41,15 @@ export function ScopeBar({
       </div>
     );
   return (
-    <div className="scope-bar no-print" role="group" aria-label="Where changes are saved">
-      <span className="scope-label">Save changes to:</span>
+    <div className="scope-bar no-print" role="group" aria-label={t('Where changes are saved')}>
+      <span className="scope-label">{t('Save changes to:')}</span>
       <div className="view-toggle">
         <button
           className={scope === 'cv' ? 'selected' : ''}
           onClick={() => setScope('cv')}
           aria-pressed={scope === 'cv'}
         >
-          This CV only
+          {t('This CV only')}
         </button>
         <button
           className={scope === 'shared' ? 'selected' : ''}
@@ -101,18 +102,26 @@ export function CvChangesCard({
       <div className="side-card-heading">
         <span className="small-icon">≠</span>
         <div>
-          <h3>Only in this CV</h3>
+          <h3>{t('Only in this CV')}</h3>
           <p>Differences from {person.basics.name.trim() || 'the person'}’s saved details.</p>
         </div>
       </div>
       {own.map((key) => (
         <div className="cv-change-row" key={key}>
           <span>{key === 'summary' ? 'Summary' : BASICS_LABELS[key]}</span>
-          <button className="text-button" onClick={() => onReset(key)} title="Show the saved value again">
-            Use saved
+          <button
+            className="text-button"
+            onClick={() => onReset(key)}
+            title={t('Show the saved value again')}
+          >
+            {t('Use saved')}
           </button>
-          <button className="text-button" onClick={() => onShare(key)} title="Save this value for all CVs">
-            Use in all CVs
+          <button
+            className="text-button"
+            onClick={() => onShare(key)}
+            title={t('Save this value for all CVs')}
+          >
+            {t('Use in all CVs')}
           </button>
         </div>
       ))}
@@ -127,7 +136,7 @@ export function CvChangesCard({
             .join(' · ')}
           .{' '}
           <button className="text-button" onClick={onOpenWording}>
-            Review
+            {t('Review')}
           </button>
         </p>
       )}

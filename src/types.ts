@@ -188,7 +188,32 @@ export interface DesignStyles {
     Pick<DesignTable, 'borderColor' | 'headerFill' | 'headerColor' | 'stripeFill'>;
 }
 
-export type ShapeKind = 'rect' | 'rounded' | 'circle' | 'pill' | 'triangle' | 'diamond' | 'hexagon';
+export type ShapeKind =
+  | 'rect'
+  | 'rounded'
+  | 'circle'
+  | 'pill'
+  | 'triangle'
+  | 'diamond'
+  | 'hexagon'
+  | 'star'
+  | 'pentagon'
+  | 'octagon'
+  | 'arrow'
+  | 'chevron'
+  | 'parallelogram'
+  | 'trapezoid'
+  | 'ribbon';
+
+/** Photo colour grading, as CSS filter amounts (1 = unchanged, 0 for hue, sepia and blur). */
+export interface ImageFilters {
+  brightness?: number;
+  contrast?: number;
+  saturate?: number;
+  hue?: number;
+  sepia?: number;
+  blur?: number;
+}
 
 export interface DesignElement {
   id: string;
@@ -233,6 +258,8 @@ export interface DesignElement {
   highlight?: string;
   imageFit?: 'cover' | 'contain';
   grayscale?: boolean;
+  /** Colour grading for pictures. */
+  filters?: ImageFilters;
   table?: DesignTable;
 }
 
@@ -248,6 +275,9 @@ export interface DesignTable {
   stripeFill?: string;
 }
 
+/** Paper sizes: A4 (most of the world), US Letter, US Legal and the smaller A5. */
+export type PageSize = 'A4' | 'Letter' | 'Legal' | 'A5';
+
 export type RegionPreset = 'BD' | 'US' | 'UK' | 'EU' | 'DE' | 'JP';
 
 export interface InstitutionBranding {
@@ -262,7 +292,7 @@ export interface CvDocument {
   name: string;
   purposeId: PurposeId;
   templateId: string;
-  pageSize: 'A4' | 'Letter';
+  pageSize: PageSize;
   theme: CVTheme;
   targetPost: string;
   designElements: DesignElement[];
@@ -281,6 +311,10 @@ export interface CvDocument {
   /** This CV's own wording for entries of the shared data (only the fields that differ). */
   entryOverrides?: Record<string, Partial<CVEntry>>;
   designStyles?: DesignStyles;
+  /** The look of a CV made from the design library (templateId 'design'); see designs/spec.ts. */
+  design?: import('./designs/spec').DesignSpec;
+  /** Which library design the CV started from, to offer "reset to original". */
+  designId?: string;
   /** This CV's own values for personal details and the summary (only those that differ). */
   basicsOverrides?: Partial<ProfileBasics>;
   summaryOverride?: string;

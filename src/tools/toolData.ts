@@ -1,9 +1,10 @@
+import type { PageSize } from '../types';
 import type { RegionPreset } from '../types';
 
 export const REGION_PRESETS: {
   id: RegionPreset;
   name: string;
-  paper: 'A4' | 'Letter';
+  paper: PageSize;
   photo: boolean;
   description: string;
   note: string;

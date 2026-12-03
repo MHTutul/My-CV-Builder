@@ -83,12 +83,20 @@ People, CVs, versions, templates and application notes stay on the user's comput
 
 Deployment is automatic: merging into `main` of `MHTutul/My-CV-Builder` publishes the app to https://mhtutul.github.io/My-CV-Builder/ (GitHub Pages, source: GitHub Actions). The relative base path in `vite.config.ts` lets the same build run from any folder.
 
+## Designs
+
+- **Design library:** 54 original designs grouped by purpose (simple/ATS, corporate and banking, tech, students and first job, academic, scholarship and admission, creative, executive, healthcare and teaching, trade and overseas). A design is only a look; the content always comes from the person's saved details, so switching designs never changes the details. Previews in the library use the person's own details.
+- **Design panel:** layout (one column, sidebar left or right, two columns, sidebar width and which sections go there), colours (ready palettes, or a full readable palette made from one colour, with a readability warning), fonts and sizes, margins and spacing, header and heading styles, decorative shapes, photo shape and photo colour grading, date and skills styles.
+- **Free-form designer (Pro):** move, resize and rotate elements with snapping, layers, alignment, 15 shapes (including star, arrow, ribbon), gradients and gradient presets, colour harmony, picture colour grading (brightness, contrast, saturation, warmth, colour shift, blur and one-click looks), tables, icons and QR codes. Paper: A4, US Letter, US Legal and A5.
+- **Pages and exports:** the preview measures the real layout and marks where each printed page starts. PDF is made with the browser's print dialog; Word follows the design (colours, fonts, headings, header band, photo, sidebar as an editable table); PNG captures the rendered CV, one image per page.
+
+## Backups
+
+A backup of the whole library is made when the app opens, when it is closed or hidden, and every half hour while working. A backup identical to the previous one is not written, and images are shared, not copied, so each backup is a small text file. Old backups are thinned out (the newest five, then one per day for two weeks, one per week for two months and one per month for a year) within a size budget. Restore or download any backup under **People & data → Automatic backups**; a restore first backs up the current state. The app also asks the browser not to clear its storage when space runs low. For the strongest protection (it survives uninstalling the app or clearing the browser), keep the library in a folder.
+
 ## Remaining production work
 
-The most useful next steps before a public launch are:
-
-1. Finish translating every interface string and all generated section headings into Bangla; validate Bangla font rendering and selectable text in real PDF exports.
-2. Replace heuristic page estimation with measurement from the rendered print layout, then add reviewed content-priority controls for optional trimming. Auto-fit currently compresses spacing and estimates page count; it never silently deletes content.
-3. Improve imported-template reconstruction. Image analysis estimates dominant colours and broad layout; AI vision can suggest a palette and layout category. Neither promises pixel-perfect reconstruction. PDF/DOCX import extracts content and uses only approximate layout inference.
-4. For public AI use, add a secure server-side proxy with rate limits and a documented retention policy instead of exposing API keys in the browser.
-5. Restrict sign-in to `@just.edu.bd` email addresses with at most two devices per account. This cannot be enforced by a static GitHub Pages site (anything checked only in the browser can be bypassed); it needs a hosted auth service such as Firebase Authentication or Supabase with a small server-side device registry.
+1. **`@just.edu.bd` sign-in with at most two devices.** This cannot be enforced by a static site (anything checked only in the browser can be bypassed). It needs a small hosted service (for example Firebase Authentication with email-link sign-in limited to the domain, plus a server-side list of each account's two registered devices). It needs a Firebase or Supabase project created by the owner.
+2. **AI writing for everyone without their own key** needs a server-side proxy with rate limits.
+3. **Bangla:** the main screens, the guided builder, People & data, the design tools and messages that appear often are translated; some advanced tools still show English.
+4. **Import reconstruction** from PDF/Word/images is approximate: text is imported, and layout is only guessed.

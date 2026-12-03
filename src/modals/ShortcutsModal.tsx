@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 export function ShortcutsModal({ onClose }: { onClose: () => void }) {
   const shortcuts = [
     ['Ctrl / ⌘ + K', 'Open command search'],
@@ -23,10 +24,10 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">KEYBOARD GUIDE</span>
-            <h2 id="shortcuts-title">Shortcuts</h2>
+            <span className="eyebrow">{t('KEYBOARD GUIDE')}</span>
+            <h2 id="shortcuts-title">{t('Shortcuts')}</h2>
           </div>
-          <button className="icon-button" onClick={onClose} aria-label="Close shortcuts">
+          <button className="icon-button" onClick={onClose} aria-label={t('Close shortcuts')}>
             x
           </button>
         </div>
@@ -43,9 +44,9 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
           checkpoint for a durable restore point.
         </p>
         <div className="modal-foot">
-          <span>Tip: open command search to find tools quickly.</span>
+          <span>{t('Tip: open command search to find tools quickly.')}</span>
           <button className="button button-light" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </section>

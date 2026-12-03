@@ -4,13 +4,11 @@ import type {
   CVEntry,
   CVSection,
   CvDocument,
-  DesignTable,
+  PageSize,
   Profile,
   PurposeId,
   SectionType,
 } from './types';
-import type { IParagraphOptions } from 'docx';
-import { banglaFontFor, hasBangla } from './fonts';
 import { withoutEmptyRows } from './designStyles';
 import { bijoyToUnicode, isBijoyFont, looksLikeBijoy, unconvertedNote } from './lib/bijoy';
 import { readDocxText } from './lib/docxText';
@@ -416,170 +414,6 @@ export function toJSONResume(
   };
 }
 
-/** Image data and display size (in points, at most maxWidth wide) for a docx ImageRun. */
-async function docxImage(dataUrl: string, maxWidth: number) {
-  const match = /^data:image\/(png|jpe?g|gif);base64,(.+)$/i.exec(dataUrl);
-  if (!match) return null;
-  const data = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
-  const bitmap = await createImageBitmap(new Blob([data]));
-  const scale = Math.min(1, maxWidth / bitmap.width);
-  const size = { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) };
-  bitmap.close();
-  const type = match[1].toLowerCase() === 'png' ? 'png' : match[1].toLowerCase() === 'gif' ? 'gif' : 'jpg';
-  return { type, data, transformation: size } as const;
-}
-
-export async function exportDocx(
-  profile: Profile,
-  purposeId: PurposeId,
-  pageSize: 'A4' | 'Letter',
-  filename: string,
-  document?: CvDocument,
-) {
-  const {
-    BorderStyle,
-    Document,
-    HeadingLevel,
-    ImageRun,
-    Packer,
-    Paragraph,
-    Table,
-    TableCell,
-    TableRow,
-    TextRun,
-    WidthType,
-  } = await import('docx');
-  const docxTable = (table: DesignTable) => {
-    const line = { style: BorderStyle.SINGLE, size: 4, color: 'C9CFDB' };
-    return new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      borders: {
-        top: line,
-        bottom: line,
-        left: line,
-        right: line,
-        insideHorizontal: line,
-        insideVertical: line,
-      },
-      rows: table.rows.map(
-        (row, rowIndex) =>
-          new TableRow({
-            tableHeader: table.header !== false && rowIndex === 0,
-            children: row.map(
-              (cell) =>
-                new TableCell({
-                  children: [
-                    new Paragraph({
-                      children: [
-                        new TextRun({ text: cell || ' ', bold: table.header !== false && rowIndex === 0 }),
-                      ],
-                    }),
-                  ],
-                }),
-            ),
-          }),
-      ),
-    });
-  };
-  const paragraph = (text: string, options: Omit<IParagraphOptions, 'children'> = {}) =>
-    new Paragraph({ children: [new TextRun({ text: text || ' ' })], ...options });
-  const children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[] = [];
-  if (profile.basics.name.trim())
-    children.push(
-      new Paragraph({
-        children: [new TextRun({ text: profile.basics.name, bold: true, size: 34, color: '283C70' })],
-        spacing: { after: 80 },
-      }),
-    );
-  if (profile.basics.headline)
-    children.push(
-      new Paragraph({
-        children: [new TextRun({ text: profile.basics.headline, color: '68738A', size: 22 })],
-        spacing: { after: 100 },
-      }),
-    );
-  const contact = [
-    profile.basics.email,
-    profile.basics.phone,
-    profile.basics.location,
-    profile.basics.linkedin,
-    profile.basics.website,
-  ]
-    .filter(Boolean)
-    .join(' | ');
-  if (contact) children.push(paragraph(contact, { spacing: { after: 180 } }));
-  if (profile.summary) {
-    children.push(
-      new Paragraph({
-        text: 'Professional Summary',
-        heading: HeadingLevel.HEADING_1,
-        spacing: { before: 100, after: 60 },
-      }),
-    );
-    children.push(paragraph(profile.summary, { spacing: { after: 120 } }));
-  }
-  for (const section of getOrderedSections(profile, purposeId, document)) {
-    children.push(
-      new Paragraph({
-        text: section.title,
-        heading: HeadingLevel.HEADING_1,
-        spacing: { before: 160, after: 70 },
-      }),
-    );
-    if (section.table) children.push(docxTable(withoutEmptyRows(section.table)));
-    for (const picture of section.pictures ?? []) {
-      const image = await docxImage(picture.dataUrl, 180);
-      if (image)
-        children.push(new Paragraph({ children: [new ImageRun(image)], spacing: { before: 60, after: 20 } }));
-      if (picture.caption) children.push(paragraph(picture.caption, { spacing: { after: 80 } }));
-    }
-    section.entries.forEach((entry) => {
-      const heading = [entry.title, entry.org].filter(Boolean).join(' | ');
-      if (heading)
-        children.push(
-          new Paragraph({
-            children: [new TextRun({ text: heading, bold: true })],
-            spacing: { before: 50, after: 30 },
-          }),
-        );
-      const meta = [entry.location, [entry.start, entry.end].filter(Boolean).join(' - ')]
-        .filter(Boolean)
-        .join(' | ');
-      if (meta)
-        children.push(
-          new Paragraph({
-            children: [new TextRun({ text: meta, italics: true, color: '68738A' })],
-            spacing: { after: 30 },
-          }),
-        );
-      if (entry.description) children.push(paragraph(entry.description, { spacing: { after: 30 } }));
-      entry.bullets
-        .filter(Boolean)
-        .forEach((bullet) =>
-          children.push(new Paragraph({ text: bullet, bullet: { level: 0 }, spacing: { after: 30 } })),
-        );
-    });
-  }
-  const size = pageSize === 'A4' ? { width: 11906, height: 16838 } : { width: 12240, height: 15840 };
-  const documentFile = new Document({
-    // Bangla is a "complex script" in Word, which uses the cs font for it. Without one set,
-    // Word picks its own fallback and Bangla can show as boxes or a poor font.
-    styles: {
-      default: {
-        document: {
-          run: { font: { ascii: 'Calibri', hAnsi: 'Calibri', eastAsia: 'Calibri', cs: 'Nirmala UI' } },
-        },
-      },
-    },
-    sections: [
-      { properties: { page: { size, margin: { top: 720, right: 760, bottom: 720, left: 760 } } }, children },
-    ],
-  });
-  const blob = await Packer.toBlob(documentFile);
-  downloadBlob(blob, filename);
-}
-
-/** First phone-like number in the text. Year ranges such as "2018 - 2022" are not phone numbers. */
 export function findPhoneNumber(text: string): string {
   for (const match of text.matchAll(/\+?\d[\d ()-]{7,}\d/g)) {
     const value = match[0].trim();
@@ -709,7 +543,7 @@ export function parseTextToProfile(text: string): Profile {
   return profile;
 }
 
-type ImportedLayout = { templateId: string; pageSize: 'A4' | 'Letter'; confidence: number };
+type ImportedLayout = { templateId: string; pageSize: PageSize; confidence: number };
 
 function parseCSVRows(text: string): Record<string, string>[] {
   const rows: string[][] = [];
@@ -1012,7 +846,7 @@ function parseEuropassXml(text: string): Profile {
 
 export async function detectImageStyle(
   file: File,
-): Promise<{ templateId: string; primary: string; accent: string; pageSize: 'A4' | 'Letter' }> {
+): Promise<{ templateId: string; primary: string; accent: string; pageSize: PageSize }> {
   const source = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
@@ -1550,162 +1384,4 @@ export function exportApplicationsCalendar(
     'END:VCALENDAR',
   ].join('\r\n');
   downloadBlob(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), filename);
-}
-
-async function fileToBase64(url: string): Promise<string> {
-  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-  let binary = '';
-  for (let index = 0; index < bytes.length; index += 0x8000)
-    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-  return btoa(binary);
-}
-
-/** @font-face rules with the bundled Bangla font inlined, for SVGs rendered to images. */
-async function banglaFontFaceCss(font: CvDocument['theme']['font']): Promise<string> {
-  const serif = font === 'Georgia';
-  const urls = serif
-    ? await Promise.all([
-        import('@fontsource/noto-serif-bengali/files/noto-serif-bengali-bengali-400-normal.woff2?url'),
-        import('@fontsource/noto-serif-bengali/files/noto-serif-bengali-bengali-700-normal.woff2?url'),
-      ])
-    : await Promise.all([
-        import('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff2?url'),
-        import('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-700-normal.woff2?url'),
-      ]);
-  const [regular, bold] = await Promise.all(urls.map((module) => fileToBase64(module.default)));
-  const family = banglaFontFor(font);
-  return `<style>@font-face{font-family:${family};font-weight:400;src:url(data:font/woff2;base64,${regular}) format('woff2')}@font-face{font-family:${family};font-weight:700;src:url(data:font/woff2;base64,${bold}) format('woff2')}</style>`;
-}
-
-export async function exportCVPng(
-  profile: Profile,
-  purposeId: PurposeId,
-  theme: CvDocument['theme'],
-  filename: string,
-  cvDocument?: CvDocument,
-): Promise<void> {
-  const width = 794;
-  const margin = 56;
-  const lines: { text: string; size: number; weight?: number; color?: string; gapBefore?: number }[] = [];
-  const wrap = (value: string, maxChars: number) => {
-    const words = value.split(/\s+/).filter(Boolean);
-    const result: string[] = [];
-    let current = '';
-    words.forEach((word) => {
-      if ((current + ' ' + word).trim().length > maxChars && current) {
-        result.push(current);
-        current = word;
-      } else current = (current ? `${current} ` : '') + word;
-    });
-    if (current) result.push(current);
-    return result;
-  };
-  const add = (
-    value: string,
-    size: number,
-    options: { weight?: number; color?: string; gapBefore?: number; maxChars?: number } = {},
-  ) => {
-    wrap(value, options.maxChars || Math.max(28, Math.floor((width - margin * 2) / (size * 0.56)))).forEach(
-      (text, index) =>
-        lines.push({
-          text,
-          size,
-          weight: options.weight,
-          color: options.color,
-          gapBefore: index === 0 ? options.gapBefore : 0,
-        }),
-    );
-  };
-  if (profile.basics.name.trim())
-    add(profile.basics.name, 29, { weight: 700, color: theme.primary, maxChars: 35 });
-  if (profile.basics.headline) add(profile.basics.headline, 13, { color: theme.muted, maxChars: 75 });
-  const contact = [
-    profile.basics.email,
-    profile.basics.phone,
-    profile.basics.location,
-    profile.basics.linkedin,
-    profile.basics.website,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  if (contact) add(contact, 9, { color: theme.muted, gapBefore: 6, maxChars: 100 });
-  if (profile.summary.trim()) {
-    add('PROFILE', 12, { weight: 700, color: theme.primary, gapBefore: 24 });
-    add(profile.summary, 10, { color: theme.text, gapBefore: 5, maxChars: 112 });
-  }
-  getOrderedSections(profile, purposeId, cvDocument).forEach((section) => {
-    add(section.title.toUpperCase(), 12, { weight: 700, color: theme.primary, gapBefore: 22, maxChars: 70 });
-    (section.table ? withoutEmptyRows(section.table).rows : []).forEach((row, index) =>
-      add(row.join('  |  '), 9, {
-        weight: index === 0 && section.table?.header !== false ? 700 : 400,
-        color: theme.text,
-        gapBefore: 3,
-        maxChars: 110,
-      }),
-    );
-    section.pictures?.forEach((picture) =>
-      add(`[Picture${picture.caption ? `: ${picture.caption}` : ''}]`, 9, {
-        color: theme.muted,
-        gapBefore: 3,
-      }),
-    );
-    section.entries.forEach((entry) => {
-      add([entry.title, entry.org].filter(Boolean).join(' — '), 10, {
-        weight: 700,
-        color: theme.text,
-        gapBefore: 7,
-        maxChars: 105,
-      });
-      const meta = [entry.location, [entry.start, entry.end].filter(Boolean).join(' – ')]
-        .filter(Boolean)
-        .join(' · ');
-      if (meta) add(meta, 8, { color: theme.muted, gapBefore: 2, maxChars: 110 });
-      if (entry.description) add(entry.description, 9, { color: theme.text, gapBefore: 3, maxChars: 115 });
-      entry.bullets
-        .filter(Boolean)
-        .forEach((bullet) => add(`• ${bullet}`, 9, { color: theme.text, gapBefore: 2, maxChars: 112 }));
-    });
-  });
-  const height = Math.max(
-    1123,
-    70 + lines.reduce((total, line) => total + line.size * 1.45 + (line.gapBefore || 0), 0) + 40,
-  );
-  // An SVG drawn as an image cannot use the page's web fonts, so Bangla needs its font embedded.
-  const needsBangla = lines.some((line) => hasBangla(line.text));
-  const fontStyle = needsBangla ? await banglaFontFaceCss(theme.font) : '';
-  const fontFamily = `${theme.font}, ${needsBangla ? `${banglaFontFor(theme.font)}, ` : ''}Arial, sans-serif`;
-  let y = 54;
-  const textNodes = lines
-    .map((line) => {
-      y += line.gapBefore || 0;
-      y += line.size * 1.25;
-      const node = `<text x="${margin}" y="${y}" font-family="${xmlEscape(fontFamily)}" font-size="${line.size}" font-weight="${line.weight || 400}" fill="${line.color || theme.text}">${xmlEscape(line.text)}</text>`;
-      y += line.size * 0.2;
-      return node;
-    })
-    .join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${fontStyle}<rect width="100%" height="100%" fill="${theme.background}"/><rect width="${width}" height="10" fill="${theme.primary}"/><rect x="${margin}" y="36" width="80" height="3" rx="1.5" fill="${theme.accent}"/>${textNodes}</svg>`;
-  const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const objectUrl = URL.createObjectURL(svgBlob);
-  try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('Could not render the CV image.'));
-      image.src = objectUrl;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = width * 2;
-    canvas.height = height * 2;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('PNG rendering is not supported in this browser.');
-    context.scale(2, 2);
-    context.drawImage(image, 0, 0, width, height);
-    const png = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG export failed.'))), 'image/png'),
-    );
-    downloadBlob(png, filename);
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
 }
