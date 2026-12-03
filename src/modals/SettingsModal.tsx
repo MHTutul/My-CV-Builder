@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import type { Level } from '../appTypes';
+import { AccountPanel } from '../auth/AccessGate';
 
 export function SettingsModal({
   storageLabel,
@@ -40,6 +41,7 @@ export function SettingsModal({
             x
           </button>
         </div>
+        <AccountPanel />
         <div className="settings-section">
           <h3>{t('How do you want to work?')}</h3>
           <div className="settings-levels">

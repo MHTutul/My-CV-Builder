@@ -54,7 +54,7 @@ import {
 } from './utils';
 import './styles.css';
 import type { Page, BuilderView, Mode, Level } from './appTypes';
-import { BN, setUiLanguage, t } from './i18n';
+import { BN, setUiLanguage, t, uiLanguage } from './i18n';
 import { Field } from './components/Field';
 import { SectionAdder } from './components/SectionAdder';
 import { SectionEditor } from './components/SectionEditor';
@@ -88,7 +88,7 @@ function App() {
   const [builderView, setBuilderView] = useState<BuilderView>('form');
   const [mode, setMode] = useState<Mode>('quick');
   const [level, setLevel] = useState<Level>('standard');
-  const [language, setLanguage] = useState<'en' | 'bn'>('en');
+  const [language, setLanguage] = useState<'en' | 'bn'>(uiLanguage);
   const [notice, setNotice] = useState('');
   // An optional button shown with one specific notice (it disappears when the notice changes).
   const [noticeAction, setNoticeAction] = useState<{ notice: string; label: string; run: () => void } | null>(

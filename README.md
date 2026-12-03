@@ -90,13 +90,17 @@ Deployment is automatic: merging into `main` of `MHTutul/My-CV-Builder` publishe
 - **Free-form designer (Pro):** move, resize and rotate elements with snapping, layers, alignment, 15 shapes (including star, arrow, ribbon), gradients and gradient presets, colour harmony, picture colour grading (brightness, contrast, saturation, warmth, colour shift, blur and one-click looks), tables, icons and QR codes. Paper: A4, US Letter, US Legal and A5.
 - **Pages and exports:** the preview measures the real layout and marks where each printed page starts. PDF is made with the browser's print dialog; Word follows the design (colours, fonts, headings, header band, photo, sidebar as an editable table); PNG captures the rendered CV, one image per page.
 
+## University sign-in (optional)
+
+When configured, CV Studio asks for a verified `@just.edu.bd` email (an emailed sign-in link, no password) and allows each account on two devices; a device can be swapped out once every 7 days. Google's servers enforce these rules ([`firestore.rules`](firestore.rules)); only the email and the device list are stored online, never CVs. The app keeps working offline for 30 days between checks. Setup: [docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md).
+
 ## Backups
 
 A backup of the whole library is made when the app opens, when it is closed or hidden, and every half hour while working. A backup identical to the previous one is not written, and images are shared, not copied, so each backup is a small text file. Old backups are thinned out (the newest five, then one per day for two weeks, one per week for two months and one per month for a year) within a size budget. Restore or download any backup under **People & data → Automatic backups**; a restore first backs up the current state. The app also asks the browser not to clear its storage when space runs low. For the strongest protection (it survives uninstalling the app or clearing the browser), keep the library in a folder.
 
 ## Remaining production work
 
-1. **`@just.edu.bd` sign-in with at most two devices.** This cannot be enforced by a static site (anything checked only in the browser can be bypassed). It needs a small hosted service (for example Firebase Authentication with email-link sign-in limited to the domain, plus a server-side list of each account's two registered devices). It needs a Firebase or Supabase project created by the owner.
+1. **`@just.edu.bd` sign-in with at most two devices** is built and tested, and switched on by adding four Firebase settings as GitHub repository variables; follow [docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md). Until then the app works without accounts.
 2. **AI writing for everyone without their own key** needs a server-side proxy with rate limits.
 3. **Bangla:** the main screens, the guided builder, People & data, the design tools and messages that appear often are translated; some advanced tools still show English.
 4. **Import reconstruction** from PDF/Word/images is approximate: text is imported, and layout is only guessed.

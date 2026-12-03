@@ -4,6 +4,60 @@
  * The CV itself is never translated: its language is the user's own content.
  */
 export const BN: Record<string, string> = {
+  Added: 'যোগ করা হয়েছে',
+  'A device can be removed only once every 7 days. Next possible on':
+    'প্রতি ৭ দিনে একবারই একটি ডিভাইস সরানো যায়। পরের সুযোগ',
+  'Already used on': 'ইতিমধ্যে ব্যবহার হচ্ছে',
+  'Ask for a new link': 'নতুন লিংক চান',
+  'CV Studio is for students and staff of the university. We email you a sign-in link; there is no password to remember.':
+    'CV Studio বিশ্ববিদ্যালয়ের শিক্ষার্থী ও কর্মীদের জন্য। আমরা আপনার ইমেইলে একটি সাইন-ইন লিংক পাঠাই; কোনো পাসওয়ার্ড মনে রাখতে হয় না।',
+  'Check your email': 'আপনার ইমেইল দেখুন',
+  'Checking your account…': 'আপনার অ্যাকাউন্ট যাচাই হচ্ছে…',
+  'Confirm your email': 'আপনার ইমেইল নিশ্চিত করুন',
+  'Connect to the internet once': 'একবার ইন্টারনেটে যুক্ত হোন',
+  'CV Studio works offline, but every 30 days it needs the internet once to confirm your account. It continues by itself when you are back online.':
+    'CV Studio ইন্টারনেট ছাড়াই চলে, তবে প্রতি ৩০ দিনে একবার অ্যাকাউন্ট নিশ্চিত করতে ইন্টারনেট লাগে। আবার অনলাইনে এলে নিজে থেকেই চালু হবে।',
+  'Each account can be used on': 'প্রতিটি অ্যাকাউন্ট ব্যবহার করা যায়',
+  'devices. Your CVs stay on your own computer; only your email and your device list are stored online.':
+    'টি ডিভাইসে। আপনার CV আপনার নিজের কম্পিউটারেই থাকে; অনলাইনে শুধু আপনার ইমেইল ও ডিভাইসের তালিকা রাখা হয়।',
+  'Email me a sign-in link': 'আমাকে সাইন-ইন লিংক ইমেইল করুন',
+  'For your security, type the email address the link was sent to.':
+    'নিরাপত্তার জন্য, যে ইমেইলে লিংক পাঠানো হয়েছিল সেটি লিখুন।',
+  'Last used': 'শেষ ব্যবহার',
+  'Not used yet': 'এখনো ব্যবহার হয়নি',
+  'Only verified university email addresses ending in': 'শুধু যাচাই করা বিশ্ববিদ্যালয় ইমেইল, যার শেষে আছে',
+  'Open it on this device. It can take a minute; check the spam folder too.':
+    'এই ডিভাইসে লিংকটি খুলুন। এক মিনিট লাগতে পারে; স্প্যাম ফোল্ডারও দেখুন।',
+  'Opened the email somewhere else? Paste the link here:':
+    'অন্য কোথাও ইমেইল খুলেছেন? লিংকটি এখানে পেস্ট করুন:',
+  Remove: 'সরান',
+  'Remove this device? It will need to sign in again, and another device can be removed only after 7 days.':
+    'এই ডিভাইসটি সরাবেন? এটিতে আবার সাইন ইন করতে হবে, এবং ৭ দিনের আগে আর কোনো ডিভাইস সরানো যাবে না।',
+  'Sending…': 'পাঠানো হচ্ছে…',
+  'Sign in': 'সাইন ইন',
+  'Sign in with another email': 'অন্য ইমেইল দিয়ে সাইন ইন',
+  'Sign in with this link': 'এই লিংক দিয়ে সাইন ইন',
+  'Sign in with your university email': 'বিশ্ববিদ্যালয়ের ইমেইল দিয়ে সাইন ইন করুন',
+  'Sign out': 'সাইন আউট',
+  'Signed in as': 'সাইন ইন করা আছে',
+  'The device could not be removed. Try again.': 'ডিভাইসটি সরানো যায়নি। আবার চেষ্টা করুন।',
+  'The email could not be sent. Check your internet connection and try again.':
+    'ইমেইল পাঠানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+  'This account cannot use CV Studio': 'এই অ্যাকাউন্ট দিয়ে CV Studio ব্যবহার করা যাবে না',
+  'This link did not work. It may have expired or been used already; ask for a new one.':
+    'লিংকটি কাজ করেনি। মেয়াদ শেষ হয়েছে বা আগেই ব্যবহার হয়েছে; নতুন লিংক চান।',
+  'University email': 'বিশ্ববিদ্যালয়ের ইমেইল',
+  'Use another email': 'অন্য ইমেইল ব্যবহার করুন',
+  'Use your university email address ending in': 'আপনার বিশ্ববিদ্যালয়ের ইমেইল ব্যবহার করুন, যার শেষে আছে',
+  'We sent a sign-in link to': 'সাইন-ইন লিংক পাঠানো হয়েছে',
+  'Working offline; your account is checked again when you are online.':
+    'ইন্টারনেট ছাড়া চলছে; অনলাইনে এলে অ্যাকাউন্ট আবার যাচাই হবে।',
+  'Your account': 'আপনার অ্যাকাউন্ট',
+  'can sign in.': 'শুধু তারাই সাইন ইন করতে পারবেন।',
+  devices: 'টি ডিভাইসে',
+  'is registered on these devices. To use CV Studio here, remove one you no longer use. A device can be removed once every 7 days.':
+    'এই ডিভাইসগুলোতে নিবন্ধিত। এখানে CV Studio ব্যবহার করতে, যেটি আর ব্যবহার করেন না সেটি সরান। প্রতি ৭ দিনে একবার একটি ডিভাইস সরানো যায়।',
+  'this device': 'এই ডিভাইস',
   'What should we call you?': 'আপনার নাম কী?',
   'Use the name you want employers to see.': 'নিয়োগকর্তাকে যে নাম দেখাতে চান সেটি লিখুন।',
   'How can employers contact you?': 'নিয়োগকর্তা কীভাবে আপনার সঙ্গে যোগাযোগ করবে?',
@@ -483,12 +537,30 @@ export const BN: Record<string, string> = {
   'opens doors.': 'সুযোগের দরজা খুলে দেয়।',
 };
 
-let language: 'en' | 'bn' = 'en';
+const LANGUAGE_KEY = 'cv-studio-ui-language';
+// Remembered here too, so screens shown before the library opens (sign-in) use it.
+let language: 'en' | 'bn' = (() => {
+  try {
+    return localStorage.getItem(LANGUAGE_KEY) === 'bn' ? 'bn' : 'en';
+  } catch {
+    return 'en';
+  }
+})();
+
+export function uiLanguage(): 'en' | 'bn' {
+  return language;
+}
 
 /** Set by the app whenever the interface language changes. */
 export function setUiLanguage(next: 'en' | 'bn') {
+  if (next === language && document.documentElement.lang === next) return;
   language = next;
   document.documentElement.lang = next;
+  try {
+    localStorage.setItem(LANGUAGE_KEY, next);
+  } catch {
+    // Not remembered: the next start shows English until the library opens.
+  }
 }
 
 /** The interface text in the chosen language. */

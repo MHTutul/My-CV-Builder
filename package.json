@@ -10,7 +10,8 @@
     "typecheck": "tsc -b --pretty",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rules": "npx --yes firebase-tools@15 emulators:exec --only firestore --project cv-studio-rules-test \"vitest run src/auth/rules.test.ts\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -19,6 +20,7 @@
     "@tesseract.js-data/ben": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "docx": "^9.5.1",
+    "firebase": "^13.4.0",
     "html-to-image": "^1.11.13",
     "jszip": "^3.10.1",
     "mammoth": "^1.10.0",
@@ -29,6 +31,7 @@
     "tesseract.js": "^6.0.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.1.12",
     "@types/react-dom": "^19.1.9",

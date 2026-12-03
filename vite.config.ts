@@ -55,7 +55,12 @@ function offlineApp(): Plugin {
       const files = filesIn(outDir)
         .map((path) => relative(outDir, path).split(sep).join('/'))
         .filter((path) => path !== 'sw.js' && !path.endsWith('.map'));
-      const app = files.filter((path) => !path.startsWith('ocr/'));
+      // Sign-in code is loaded only when university sign-in is configured; otherwise it is never
+      // requested, so devices need not store it.
+      const signInOff = !process.env.VITE_FIREBASE_API_KEY;
+      const isFirebase = (path: string) =>
+        path.endsWith('.js') && /@firebase\//.test(readFileSync(join(outDir, path), 'utf8'));
+      const app = files.filter((path) => !path.startsWith('ocr/') && !(signInOff && isFirebase(path)));
       const ocr = files.filter((path) => path.startsWith('ocr/'));
       // The version changes whenever any shipped file changes, so devices pick up updates.
       const hash = createHash('sha256');

@@ -6389,3 +6389,20 @@ a {
   font-size: 11px;
   font-weight: 700;
 }
+.access-screen .panel-card {
+  width: min(100%, 480px);
+}
+.access-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.access-brand .text-button {
+  margin-left: auto;
+}
+.access-form {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+}
