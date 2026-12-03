@@ -54,11 +54,12 @@ export function CVPreview({
           suppressContentEditableWarning
           onBlur={saveEdited('name', 'Your Name')}
           title="Click to edit name"
+          className={profile.basics.name ? undefined : 'cv-placeholder'}
         >
           {profile.basics.name || 'Your Name'}
         </h1>
         <div
-          className="cv-headline"
+          className={`cv-headline ${profile.basics.headline ? '' : 'cv-placeholder'}`}
           contentEditable
           suppressContentEditableWarning
           onBlur={saveEdited('headline', 'Professional headline')}
@@ -142,7 +143,7 @@ export function CVPreview({
       {section.entries.map((entry) => (
         <div className="cv-entry" key={entry.id}>
           <div className="cv-entry-top">
-            <strong>{entry.title || 'Untitled entry'}</strong>
+            <strong>{entry.title}</strong>
             <span>{[entry.start, entry.end].filter(Boolean).join(' - ')}</span>
           </div>
           {(entry.org || entry.location) && (
@@ -190,11 +191,16 @@ export function CVPreview({
             {profile.basics.photoDataUrl && doc.showPhoto !== false && (
               <img className="cv-photo sidebar-photo" src={profile.basics.photoDataUrl} alt="Profile" />
             )}
-            <h1 contentEditable suppressContentEditableWarning onBlur={saveEdited('name', 'Your Name')}>
+            <h1
+              contentEditable
+              suppressContentEditableWarning
+              onBlur={saveEdited('name', 'Your Name')}
+              className={profile.basics.name ? undefined : 'cv-placeholder'}
+            >
               {profile.basics.name || 'Your Name'}
             </h1>
             <p
-              className="sidebar-headline"
+              className={`sidebar-headline ${profile.basics.headline ? '' : 'cv-placeholder'}`}
               contentEditable
               suppressContentEditableWarning
               onBlur={saveEdited('headline', 'Professional headline')}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createFreshState, normalizeState } from '../state';
-import { loadAppState, saveAppState } from '../storage';
+import { loadAppState, saveAppState, saveAppStateNow } from '../storage';
 import type { AppPreferences, AppState, CVEntry, CVSection, CvDocument, Profile } from '../types';
 
 const HISTORY_LIMIT = 50;
@@ -103,16 +103,40 @@ export function useWorkspace({
   const redo = useCallback(() => stepHistory(redoStack.current, undoStack.current), [stepHistory]);
 
   const { language, level } = savePreferences;
+  // The newest state that has not been written yet, so it can be saved if the page closes.
+  const pendingSave = useRef<AppState | null>(null);
   useEffect(() => {
     if (!ready) return;
     setSaveState('saving');
+    const toSave = { ...state, preferences: { ...state.preferences, language, level } };
+    pendingSave.current = toSave;
     const handle = window.setTimeout(() => {
-      saveAppState({ ...state, preferences: { ...state.preferences, language, level } })
-        .then(() => setSaveState('saved'))
+      saveAppState(toSave)
+        .then(() => {
+          if (pendingSave.current === toSave) pendingSave.current = null;
+          setSaveState('saved');
+        })
         .catch(() => setSaveState('error'));
     }, SAVE_DELAY_MS);
     return () => window.clearTimeout(handle);
   }, [state, ready, language, level]);
+
+  // Closing or hiding the tab right after an edit used to lose that edit (the delayed save
+  // never ran). Write it synchronously instead.
+  useEffect(() => {
+    const flush = () => {
+      if (pendingSave.current && saveAppStateNow(pendingSave.current)) pendingSave.current = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const updateProfile = useCallback((updater: (profile: Profile) => Profile) => {
     setState((previous) => ({ ...previous, profile: updater(previous.profile) }));

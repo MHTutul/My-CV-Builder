@@ -74,7 +74,7 @@ export function PortfolioTab({ state, doc, onNotice }: ToolTabProps) {
             className="button button-light"
             onClick={() =>
               downloadJSON(
-                toJSONResume(state.profile),
+                toJSONResume(state.profile, doc.purposeId, doc),
                 `${slugify(state.profile.basics.name || 'resume')}-json-resume.json`,
               )
             }

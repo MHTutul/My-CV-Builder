@@ -2924,6 +2924,33 @@ a {
   font-style: normal;
   color: #5149df;
 }
+.pack-verify {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line, #dfe3ec);
+  border-radius: 12px;
+  background: #fff;
+}
+.pack-verify h3 {
+  margin: 0 0 4px;
+}
+.pack-verify-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.pack-verify fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.pack-verify legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
 .easy-caution {
   color: #a17c42;
   font-size: 9px;
@@ -4303,6 +4330,12 @@ a {
   .printable-area * {
     visibility: visible !important;
   }
+  /* "Your Name", "Photo" and similar hints are for the screen only, never the printed CV. */
+  .printable-area .cv-placeholder,
+  .printable-area .cv-placeholder *,
+  .printable-area .custom-placeholder {
+    visibility: hidden !important;
+  }
   .printable-area {
     position: absolute !important;
     top: 0 !important;
@@ -4366,6 +4399,9 @@ a {
   .custom-paper {
     padding: 0 !important;
     min-height: 297mm !important;
+  }
+  .custom-paper.paper-letter {
+    min-height: 11in !important;
   }
   /*
    * Sections may split across pages (a long Experience section otherwise jumps whole

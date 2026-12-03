@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { defaultDesignStyles, resolveElement } from '../designStyles';
 import { ElementContent, elementStyle } from '../designer/ElementView';
 import type { CvDocument, Profile } from '../types';
+import { resolveProfileForCv } from '../utils';
 
 export function CustomCVPreview({
   profile,
@@ -13,6 +14,8 @@ export function CustomCVPreview({
   style: CSSProperties;
 }) {
   const styles = doc.designStyles ?? defaultDesignStyles();
+  // What this CV shows: hidden entries and a turned-off photo must not appear in the design.
+  const shown = resolveProfileForCv(profile, doc);
   const pageWidth = doc.pageSize === 'Letter' ? 816 : 794;
   return (
     <div
@@ -33,7 +36,7 @@ export function CustomCVPreview({
             className={`custom-element custom-${element.kind}`}
             style={elementStyle(element, doc.theme, index + 1, styles)}
           >
-            <ElementContent element={element} profile={profile} theme={doc.theme} pageWidth={pageWidth} />
+            <ElementContent element={element} profile={shown} theme={doc.theme} pageWidth={pageWidth} />
           </div>
         );
       })}

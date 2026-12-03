@@ -215,6 +215,28 @@ export function TableView({
   );
 }
 
+/** True when a data-bound field has no value yet, so its text is only a screen hint. */
+export function fieldIsEmpty(profile: Profile, binding?: string): boolean {
+  switch (binding) {
+    case 'name':
+    case 'headline':
+    case 'email':
+    case 'phone':
+    case 'location':
+    case 'linkedin':
+    case 'website':
+      return !profile.basics[binding].trim();
+    case 'contact':
+      return ![profile.basics.email, profile.basics.phone, profile.basics.location].some((value) =>
+        value.trim(),
+      );
+    case 'summary':
+      return !profile.summary.trim();
+    default:
+      return false;
+  }
+}
+
 /** Text shown for a data-bound field such as the name or contact line. */
 export function fieldText(profile: Profile, binding?: string): string {
   switch (binding) {
@@ -247,7 +269,11 @@ function SectionContent({ profile, binding }: { profile: Profile; binding?: stri
     return (
       <>
         <strong>Profile</strong>
-        <p>{profile.summary || 'Your summary will appear here.'}</p>
+        {profile.summary ? (
+          <p>{profile.summary}</p>
+        ) : (
+          <p className="custom-placeholder">Your summary will appear here.</p>
+        )}
       </>
     );
   const section = profile.sections.find(
@@ -260,7 +286,7 @@ function SectionContent({ profile, binding }: { profile: Profile; binding?: stri
         section.entries.map((entry) => (
           <div className="custom-entry" key={entry.id}>
             <div className="custom-entry-top">
-              <b>{entry.title || entry.org || 'Untitled'}</b>
+              <b>{entry.title || entry.org}</b>
               <span>{[entry.start, entry.end].filter(Boolean).join(' - ')}</span>
             </div>
             {entry.org && entry.title && <em>{entry.org}</em>}
@@ -432,9 +458,15 @@ export function ElementContent({
       return element.binding === 'photo' ? (
         <ImageContent element={element} profile={profile} />
       ) : (
-        <TextContent element={element} theme={theme} pageWidth={pageWidth}>
-          {fieldText(profile, element.binding)}
-        </TextContent>
+        // An empty field shows a hint on screen that is never printed.
+        <span
+          className={fieldIsEmpty(profile, element.binding) ? 'cv-placeholder' : undefined}
+          style={{ display: 'contents' }}
+        >
+          <TextContent element={element} theme={theme} pageWidth={pageWidth}>
+            {fieldText(profile, element.binding)}
+          </TextContent>
+        </span>
       );
     case 'section':
       return <SectionContent profile={profile} binding={element.binding} />;
@@ -449,23 +481,20 @@ export function ElementContent({
           {skills.length ? (
             skills.map((entry) => <span key={entry.id}>{entry.title || entry.org}</span>)
           ) : (
-            <span>Skills</span>
+            <span className="custom-placeholder">Skills</span>
           )}
         </div>
       );
     }
-    case 'qr':
-      return (
-        <QrCodeBlock
-          value={
-            element.text ||
-            profile.basics.website ||
-            profile.basics.linkedin ||
-            profile.basics.email ||
-            'https://example.com'
-          }
-        />
+    case 'qr': {
+      const value = element.text || profile.basics.website || profile.basics.linkedin || profile.basics.email;
+      // Never encode a made-up address: a QR code that opens someone else's site looks like a mistake.
+      return value ? (
+        <QrCodeBlock value={value} />
+      ) : (
+        <span className="custom-placeholder">QR code: add a website, LinkedIn or email</span>
       );
+    }
     default:
       return null;
   }

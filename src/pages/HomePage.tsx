@@ -14,6 +14,7 @@ export function HomePage({
   onNew,
   onOpen,
   onPage,
+  onShowExample,
   translated,
 }: {
   state: AppState;
@@ -25,6 +26,7 @@ export function HomePage({
   onNew: () => void;
   onOpen: () => void;
   onPage: (page: Page) => void;
+  onShowExample: () => void;
   translated: (label: string) => string;
 }) {
   const activeDoc = getActiveDocument(state);
@@ -95,7 +97,8 @@ export function HomePage({
             <button
               className="button button-white"
               onClick={() => {
-                setLevel('standard');
+                // First-time users get the guided, step-by-step builder.
+                setLevel('easy');
                 setAndStart('quick');
               }}
             >
@@ -103,6 +106,9 @@ export function HomePage({
             </button>
             <button className="welcome-link" onClick={onOpen}>
               Open an existing file
+            </button>
+            <button className="welcome-link" onClick={onShowExample}>
+              See an example CV
             </button>
           </div>
           <div className="welcome-proof">

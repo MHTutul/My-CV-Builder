@@ -38,6 +38,15 @@ function entryAllowed(entry: CVEntry, purposeId: PurposeId): boolean {
   return true;
 }
 
+/** True when an entry has nothing filled in (for example one just added in the form). */
+export function isEmptyEntry(entry: CVEntry): boolean {
+  return (
+    ![entry.title, entry.org, entry.location, entry.start, entry.end, entry.description].some((value) =>
+      value?.trim(),
+    ) && !entry.bullets.some((bullet) => bullet.trim())
+  );
+}
+
 /** True when a section has something to show: entries, a filled-in table or pictures. */
 export function sectionHasContent(section: CVSection): boolean {
   return (
@@ -60,7 +69,8 @@ export function getOrderedSections(
       ...section,
       entries: section.entries
         .filter((entry) => entryAllowed(entry, purposeId))
-        .map((entry) => ({ ...entry, ...(document?.entryOverrides?.[entry.id] || {}) })),
+        .map((entry) => ({ ...entry, ...(document?.entryOverrides?.[entry.id] || {}) }))
+        .filter((entry) => !isEmptyEntry(entry)),
     }))
     .filter(sectionHasContent);
   // Items missing from a saved order (added after it was saved) keep their place after the ordered ones.
@@ -90,8 +100,28 @@ export function getOrderedSections(
   return sections;
 }
 
-export function getProfileText(profile: Profile, purposeId?: PurposeId): string {
-  const sections = purposeId ? getOrderedSections(profile, purposeId) : profile.sections;
+/**
+ * The profile as one CV shows it: hidden sections and entries removed, CV-only rewrites applied,
+ * and no photo when this CV turns the photo off. Renderers that read the profile directly
+ * (custom designs) use this so they cannot show what the CV hides.
+ */
+export function resolveProfileForCv(profile: Profile, doc: CvDocument): Profile {
+  return {
+    ...profile,
+    basics: {
+      ...profile.basics,
+      photoDataUrl: doc.showPhoto === false ? undefined : profile.basics.photoDataUrl,
+    },
+    sections: getOrderedSections(profile, doc.purposeId, doc),
+  };
+}
+
+export function getProfileText(
+  profile: Profile,
+  purposeId?: PurposeId,
+  document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
+): string {
+  const sections = purposeId ? getOrderedSections(profile, purposeId, document) : profile.sections;
   const lines = [
     profile.basics.name,
     profile.basics.headline,
@@ -126,8 +156,9 @@ export function estimateCVPages(
   profile: Profile,
   purposeId: PurposeId,
   spacing: CvDocument['theme']['spacing'] = 'normal',
+  document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
 ): number {
-  const sections = getOrderedSections(profile, purposeId);
+  const sections = getOrderedSections(profile, purposeId, document);
   const text = [
     profile.basics.name,
     profile.basics.headline,
@@ -137,6 +168,7 @@ export function estimateCVPages(
     profile.summary,
     ...sections.flatMap((section) => [
       section.title,
+      ...(section.table?.rows.flat() ?? []),
       ...section.entries.flatMap((entry) => [
         entry.title,
         entry.org,
@@ -152,9 +184,18 @@ export function estimateCVPages(
     .join(' ');
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const perPage = spacing === 'compact' ? 520 : spacing === 'airy' ? 300 : 400;
+  // Lines taken up regardless of word count: headings, entries, table rows and picture rows.
+  const structuralLines = sections.reduce(
+    (sum, section) =>
+      sum +
+      2.5 +
+      section.entries.length * 2.2 +
+      (section.table ? withoutEmptyRows(section.table).rows.length * 1.3 : 0) +
+      Math.ceil((section.pictures?.length ?? 0) / 3) * 6,
+    4,
+  );
   const structuralPages = Math.ceil(
-    (sections.length * 2.5 + sections.reduce((sum, section) => sum + section.entries.length * 2.2, 0) + 4) /
-      (spacing === 'compact' ? 28 : spacing === 'airy' ? 17 : 22),
+    structuralLines / (spacing === 'compact' ? 28 : spacing === 'airy' ? 17 : 22),
   );
   return Math.max(1, Math.max(Math.ceil(words / perPage), structuralPages));
 }
@@ -162,7 +203,7 @@ export function estimateCVPages(
 export function calculateCompleteness(profile: Profile): { score: number; missing: string[] } {
   const checks: [string, boolean][] = [
     ['Full name', Boolean(profile.basics.name.trim())],
-    ['Email address', Boolean(profile.basics.email.trim())],
+    ['Valid email address', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(profile.basics.email.trim())],
     ['Headline', Boolean(profile.basics.headline.trim())],
     ['Professional summary', Boolean(profile.summary.trim())],
     [
@@ -207,13 +248,25 @@ const STOPWORDS = new Set(
   .split(' ')
   .forEach((word) => STOPWORDS.add(word));
 
+// Two-letter capitals in a job post are usually acronyms (AI, ML, HR, UI, UX, QA); these are not.
+const SHORT_CAPS_STOPWORDS = new Set(
+  'am an as at be by do go he if in is me my no of oh ok on or so to up us we'.split(' '),
+);
+
 export function extractKeywords(text: string, limit = 24): string[] {
   // Letters and combining marks from any script, so Bangla words (with vowel signs) count too.
-  const words = text.toLowerCase().match(/[\p{L}\p{M}][\p{L}\p{M}\p{N}+#.-]{2,}/gu) || [];
+  const words: string[] = [...(text.toLowerCase().match(/[\p{L}\p{M}][\p{L}\p{M}\p{N}+#.-]{2,}/gu) || [])];
+  // Short skills that the 3-letter minimum above would drop: acronyms written in capitals
+  // (AI, ML, HR, UI/UX) and languages such as C# and F#.
+  for (const match of text.matchAll(/(?<![\p{L}\p{N}])([A-Z]{2}|[CcFf]#)(?![\p{L}\p{N}#+])/gu)) {
+    const word = match[1].toLowerCase();
+    if (!SHORT_CAPS_STOPWORDS.has(word)) words.push(word);
+  }
   const counts = new Map<string, number>();
   words.forEach((word) => {
     const normalized = word.replace(/^[.-]+|[.-]+$/g, '');
-    if (normalized.length < 3 || STOPWORDS.has(normalized) || /^\p{N}+$/u.test(normalized)) return;
+    // Two-character words only come from the acronym list above.
+    if (normalized.length < 2 || STOPWORDS.has(normalized) || /^\p{N}+$/u.test(normalized)) return;
     counts.set(normalized, (counts.get(normalized) || 0) + 1);
   });
   return [...counts.entries()]
@@ -234,9 +287,15 @@ export function containsKeyword(text: string, keyword: string): boolean {
   return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}+#])`, 'iu').test(text);
 }
 
-export function matchJobPost(profile: Profile, purposeId: PurposeId, jobPost: string) {
+/** Matches against what this CV actually shows, including its CV-only rewrites (overrides). */
+export function matchJobPost(
+  profile: Profile,
+  purposeId: PurposeId,
+  jobPost: string,
+  document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
+) {
   const keywords = extractKeywords(jobPost, 40);
-  const profileText = getProfileText(profile, purposeId).toLowerCase();
+  const profileText = getProfileText(profile, purposeId, document).toLowerCase();
   const found = keywords.filter((keyword) => containsKeyword(profileText, keyword));
   const missing = keywords.filter((keyword) => !containsKeyword(profileText, keyword));
   return {
@@ -286,8 +345,17 @@ export function downloadJSON(value: unknown, filename: string) {
   downloadBlob(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }), filename);
 }
 
-export function toJSONResume(profile: Profile) {
-  const section = (type: string) => profile.sections.find((s) => s.type === type)?.entries || [];
+/**
+ * JSON Resume of a CV. With a purpose it contains what that CV shows (hidden sections and
+ * entries left out, CV-only rewrites applied); without one it is the whole master profile.
+ */
+export function toJSONResume(
+  profile: Profile,
+  purposeId?: PurposeId,
+  document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
+) {
+  const sections = purposeId ? getOrderedSections(profile, purposeId, document) : profile.sections;
+  const section = (type: string) => sections.find((s) => s.type === type)?.entries || [];
   return {
     $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
     basics: {
@@ -414,14 +482,13 @@ export async function exportDocx(
   const paragraph = (text: string, options: Omit<IParagraphOptions, 'children'> = {}) =>
     new Paragraph({ children: [new TextRun({ text: text || ' ' })], ...options });
   const children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[] = [];
-  children.push(
-    new Paragraph({
-      children: [
-        new TextRun({ text: profile.basics.name || 'Your Name', bold: true, size: 34, color: '283C70' }),
-      ],
-      spacing: { after: 80 },
-    }),
-  );
+  if (profile.basics.name.trim())
+    children.push(
+      new Paragraph({
+        children: [new TextRun({ text: profile.basics.name, bold: true, size: 34, color: '283C70' })],
+        spacing: { after: 80 },
+      }),
+    );
   if (profile.basics.headline)
     children.push(
       new Paragraph({
@@ -1314,7 +1381,7 @@ function xmlEscape(value: string): string {
 }
 
 export function toMarkdownCV(profile: Profile, purposeId: PurposeId, document?: CvDocument): string {
-  const lines = [`# ${profile.basics.name || 'Your Name'}`];
+  const lines = profile.basics.name.trim() ? [`# ${profile.basics.name}`] : [];
   if (profile.basics.headline) lines.push(`**${profile.basics.headline}**`);
   const contact = [
     profile.basics.email,
@@ -1394,10 +1461,11 @@ export function exportStandalonePortfolio(
           .join('')}</section>`,
     )
     .join('');
-  const photo = profile.basics.photoDataUrl
-    ? `<img class="avatar" src="${xmlEscape(profile.basics.photoDataUrl)}" alt="Portrait">`
-    : '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xmlEscape(profile.basics.name || 'Portfolio')}</title><meta name="description" content="${xmlEscape(profile.basics.headline || 'Personal portfolio')}"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#20283b;font:16px/1.65 system-ui,-apple-system,Segoe UI,'Noto Sans Bengali','Nirmala UI',Vrinda,sans-serif}.wrap{max-width:920px;margin:32px auto;padding:32px;background:#fff;border-radius:18px;box-shadow:0 12px 45px #18203a12}.hero{display:flex;gap:24px;align-items:center;border-bottom:2px solid #4f78e8;padding-bottom:24px}.avatar{width:112px;height:112px;object-fit:cover;border-radius:18px}.name{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0;color:#283c70}.headline{color:#68738a;font-size:1.1rem;margin:8px 0}.contact{display:flex;flex-wrap:wrap;gap:6px 14px;color:#68738a;font-size:.9rem;overflow-wrap:anywhere}section{margin-top:28px}h2{font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#283c70;border-bottom:1px solid #dce2ee;padding-bottom:7px}article{margin:16px 0}.entry-head{display:flex;justify-content:space-between;gap:14px}.entry-head span,.meta{color:#68738a;font-size:.9rem}.meta:empty{display:none}p{white-space:pre-wrap}a{color:#315dd8}@media(max-width:600px){.wrap{margin:0;padding:22px;border-radius:0}.hero{align-items:flex-start;flex-direction:column}.entry-head{flex-direction:column;gap:0}}@media print{body{background:#fff}.wrap{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}}</style></head><body><main class="wrap"><header class="hero">${photo}<div><h1 class="name">${xmlEscape(profile.basics.name || 'Your Name')}</h1><p class="headline">${xmlEscape(profile.basics.headline)}</p><div class="contact">${contact.map((value) => `<span>${xmlEscape(value)}</span>`).join('')}</div></div></header>${profile.summary.trim() ? `<section><h2>Profile</h2><p>${xmlEscape(profile.summary)}</p></section>` : ''}${sections}</main></body></html>`;
+  const photo =
+    profile.basics.photoDataUrl && document?.showPhoto !== false
+      ? `<img class="avatar" src="${xmlEscape(profile.basics.photoDataUrl)}" alt="Portrait">`
+      : '';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xmlEscape(profile.basics.name || 'Portfolio')}</title><meta name="description" content="${xmlEscape(profile.basics.headline || 'Personal portfolio')}"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#20283b;font:16px/1.65 system-ui,-apple-system,Segoe UI,'Noto Sans Bengali','Nirmala UI',Vrinda,sans-serif}.wrap{max-width:920px;margin:32px auto;padding:32px;background:#fff;border-radius:18px;box-shadow:0 12px 45px #18203a12}.hero{display:flex;gap:24px;align-items:center;border-bottom:2px solid #4f78e8;padding-bottom:24px}.avatar{width:112px;height:112px;object-fit:cover;border-radius:18px}.name{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0;color:#283c70}.headline{color:#68738a;font-size:1.1rem;margin:8px 0}.contact{display:flex;flex-wrap:wrap;gap:6px 14px;color:#68738a;font-size:.9rem;overflow-wrap:anywhere}section{margin-top:28px}h2{font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#283c70;border-bottom:1px solid #dce2ee;padding-bottom:7px}article{margin:16px 0}.entry-head{display:flex;justify-content:space-between;gap:14px}.entry-head span,.meta{color:#68738a;font-size:.9rem}.meta:empty{display:none}p{white-space:pre-wrap}a{color:#315dd8}@media(max-width:600px){.wrap{margin:0;padding:22px;border-radius:0}.hero{align-items:flex-start;flex-direction:column}.entry-head{flex-direction:column;gap:0}}@media print{body{background:#fff}.wrap{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}}</style></head><body><main class="wrap"><header class="hero">${photo}<div><h1 class="name">${xmlEscape(profile.basics.name)}</h1><p class="headline">${xmlEscape(profile.basics.headline)}</p><div class="contact">${contact.map((value) => `<span>${xmlEscape(value)}</span>`).join('')}</div></div></header>${profile.summary.trim() ? `<section><h2>Profile</h2><p>${xmlEscape(profile.summary)}</p></section>` : ''}${sections}</main></body></html>`;
   downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), filename);
 }
 
@@ -1503,7 +1571,8 @@ export async function exportCVPng(
         }),
     );
   };
-  add(profile.basics.name || 'Your Name', 29, { weight: 700, color: theme.primary, maxChars: 35 });
+  if (profile.basics.name.trim())
+    add(profile.basics.name, 29, { weight: 700, color: theme.primary, maxChars: 35 });
   if (profile.basics.headline) add(profile.basics.headline, 13, { color: theme.muted, maxChars: 75 });
   const contact = [
     profile.basics.email,

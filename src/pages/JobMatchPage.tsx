@@ -17,10 +17,7 @@ export function JobMatchPage({
   onTailor: () => void;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const result = useMemo(
-    () => matchJobPost(profile, doc.purposeId, doc.targetPost),
-    [profile, doc.purposeId, doc.targetPost],
-  );
+  const result = useMemo(() => matchJobPost(profile, doc.purposeId, doc.targetPost, doc), [profile, doc]);
   const ready = doc.targetPost.trim().length > 30;
   return (
     <div className="workspace-page match-page">

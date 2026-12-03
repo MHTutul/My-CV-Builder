@@ -3,7 +3,8 @@
 //   and the cached copy is only used when offline.
 // - Files under assets/ have content hashes in their names and never change, so they are cache-first.
 // - Other same-origin files (icon, manifest) are served from cache and refreshed in the background.
-const CACHE_NAME = 'cv-studio-v2';
+const CACHE_PREFIX = 'cv-studio-';
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const CORE_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -19,7 +20,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then((keys) =>
+        // Only this app's old caches: other apps on the same origin (e.g. other github.io
+        // project sites of the same account) keep theirs.
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });

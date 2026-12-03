@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { downloadBlob, slugify } from '../../utils';
 import { encryptSnapshot, encodeShareData } from '../../lib/crypto';
+import { buildSharePayload } from '../../share';
 import type { ToolTabProps } from '../toolTypes';
 
 export function ShareTab({ state, doc, onNotice }: ToolTabProps) {
@@ -10,7 +11,7 @@ export function ShareTab({ state, doc, onNotice }: ToolTabProps) {
   const generateShareLink = async () => {
     // End of the chosen day in the sender's own time zone (a "Z" here made links expire early or late).
     const expiresAt = shareExpiry ? new Date(`${shareExpiry}T23:59:59.999`).toISOString() : undefined;
-    const payload = { profile: state.profile, document: doc, expiresAt };
+    const payload = buildSharePayload(state.profile, doc, expiresAt);
     const encoded = sharePassword
       ? encodeShareData(await encryptSnapshot(payload, sharePassword))
       : encodeShareData(payload);
@@ -35,7 +36,11 @@ export function ShareTab({ state, doc, onNotice }: ToolTabProps) {
         <div className="panel-title-row">
           <div>
             <h2>Portable share URL</h2>
-            <p>Embeds the active CV in a URL fragment so the static app can open it without a server.</p>
+            <p>
+              Embeds the active CV in a URL fragment so the static app can open it without a server. Only what
+              this CV shows is included: hidden entries, notes, cover letters and statements of purpose are
+              left out.
+            </p>
           </div>
           <span className="offline-badge">No account</span>
         </div>

@@ -6,8 +6,8 @@ import type { ToolTabProps } from '../toolTypes';
 export function ScholarshipsTab({ state, setState, doc, updateDoc, onNotice }: ToolTabProps) {
   const [scholarshipId, setScholarshipId] = useState<string>(SCHOLARSHIP_PRESETS[0].id);
   const matchResult = useMemo(
-    () => matchJobPost(state.profile, doc.purposeId, doc.targetPost),
-    [state.profile, doc.purposeId, doc.targetPost],
+    () => matchJobPost(state.profile, doc.purposeId, doc.targetPost, doc),
+    [state.profile, doc],
   );
   const selectedPreset =
     SCHOLARSHIP_PRESETS.find((preset) => preset.id === scholarshipId) || SCHOLARSHIP_PRESETS[0];

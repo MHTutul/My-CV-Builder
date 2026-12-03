@@ -1,6 +1,36 @@
 import { normalizeDocument, normalizeProfile } from './state';
 import type { CvDocument, Profile } from './types';
-import { decryptShareData } from './utils';
+import { decryptShareData, getOrderedSections } from './utils';
+
+/**
+ * The data put in a share link: only what this CV shows. Hidden sections and entries, entries
+ * meant for other purposes, a photo turned off for this CV, and private working notes (cover
+ * letter, statement of purpose, the pasted job post) are left out. "Hidden from the CV" must
+ * also mean "not in the link".
+ */
+export function buildSharePayload(profile: Profile, doc: CvDocument, expiresAt?: string) {
+  const sharedProfile: Profile = {
+    id: profile.id,
+    basics: {
+      ...profile.basics,
+      photoDataUrl: doc.showPhoto === false ? undefined : profile.basics.photoDataUrl,
+    },
+    summary: profile.summary,
+    // Already filtered for this CV, with its CV-only rewrites applied.
+    sections: getOrderedSections(profile, doc.purposeId, doc),
+  };
+  const sharedDoc: CvDocument = {
+    ...doc,
+    targetPost: '',
+    coverLetter: undefined,
+    statementOfPurpose: undefined,
+    targetOrganization: undefined,
+    targetRole: undefined,
+    targetKeywords: undefined,
+    entryOverrides: undefined,
+  };
+  return { profile: sharedProfile, document: sharedDoc, expiresAt };
+}
 
 const SHARE_HASH = /(?:^#|&)cvshare(enc)?=([^&]+)/;
 

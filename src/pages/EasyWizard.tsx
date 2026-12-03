@@ -24,13 +24,20 @@ export function EasyWizard({
   updateBasics: (key: keyof Profile['basics'], value: string) => void;
   updateSummary: (value: string) => void;
   updateProfile: (updater: (profile: Profile) => Profile) => void;
-  onAddPack: (id: string) => void;
+  onAddPack: (id: string, skills: string[], duties: string[]) => void;
   onFinish: () => void;
   listen: (text: string) => void;
   startVoice: (onText: (value: string) => void) => void;
 }) {
   const [hasInformalExperience, setHasInformalExperience] = useState<boolean | null>(null);
   const [education, setEducation] = useState('');
+  const [informalText, setInformalText] = useState('');
+  // Starter-pack suggestions the user has confirmed are true for them. Nothing unticked is added.
+  const [pickedSkills, setPickedSkills] = useState<string[]>([]);
+  const [pickedDuties, setPickedDuties] = useState<string[]>([]);
+  const pack = JOB_PACKS.find((item) => item.id === selectedRole);
+  const toggle = (list: string[], set: (next: string[]) => void, value: string) =>
+    set(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
   const steps = [
     { title: 'What should we call you?', desc: 'Use the name you want employers to see.' },
     { title: 'How can employers contact you?', desc: 'An email address is enough to get started.' },
@@ -48,7 +55,7 @@ export function EasyWizard({
   const current = steps[Math.min(step, steps.length - 1)];
   const roleGroups = [...new Set(JOB_PACKS.map((pack) => pack.group))];
   const next = () => {
-    if (step === 2 && selectedRole) onAddPack(selectedRole);
+    if (step === 2 && selectedRole) onAddPack(selectedRole, pickedSkills, pickedDuties);
     if (step === 3 && education.trim())
       updateProfile((previous) => {
         const sections = [...previous.sections];
@@ -68,28 +75,31 @@ export function EasyWizard({
           };
         return { ...previous, sections: sections.map((item) => (item.id === section!.id ? section! : item)) };
       });
-    if (step === 4 && hasInformalExperience)
+    // Only what the user wrote themselves; replaces the entry from an earlier pass through this step.
+    if (step === 4)
       updateProfile((previous) => {
-        const sections = [...previous.sections];
+        const text = hasInformalExperience ? informalText.trim() : '';
+        let sections = previous.sections.map((item) => ({
+          ...item,
+          entries: item.entries.filter((entry) => !entry.tags.includes('easy-informal')),
+        }));
+        if (!text) return { ...previous, sections };
         let section = sections.find((item) => item.type === 'leadership');
         if (!section) {
           section = createSection('leadership', 'Leadership & Activities');
-          sections.push(section);
+          sections = [...sections, section];
         }
         const entry = {
           ...emptyEntry(),
-          title: 'Community or family responsibilities',
-          description: 'Edit this to describe a real responsibility, activity or task you completed.',
-          bullets: [
-            'Worked with others to complete a shared task.',
-            'Organised time and followed through on responsibilities.',
-          ],
+          title: 'Activities & responsibilities',
+          description: text,
+          tags: ['easy-informal'],
           relevance: 'always' as const,
         };
         return {
           ...previous,
           sections: sections.map((item) =>
-            item.id === section!.id ? { ...section!, entries: [...section!.entries, entry] } : item,
+            item.id === section!.id ? { ...item, entries: [...item.entries, entry] } : item,
           ),
         };
       });
@@ -172,7 +182,13 @@ export function EasyWizard({
                       <button
                         key={pack.id}
                         className={selectedRole === pack.id ? 'job-pack selected' : 'job-pack'}
-                        onClick={() => setSelectedRole(pack.id)}
+                        onClick={() => {
+                          if (pack.id !== selectedRole) {
+                            setPickedSkills([]);
+                            setPickedDuties([]);
+                          }
+                          setSelectedRole(pack.id);
+                        }}
                       >
                         <span className="job-pack-icon">{pack.title.slice(0, 1)}</span>
                         <strong>{pack.title}</strong>
@@ -183,9 +199,44 @@ export function EasyWizard({
                 </div>
               ))}
             </div>
-            <p className="easy-caution">
-              Starter examples are suggestions, not claims. Keep only what is true for you.
-            </p>
+            {pack && (
+              <div className="pack-verify">
+                <h3>Which of these are true for you?</h3>
+                <p>Tick only what you can honestly talk about in an interview. Nothing unticked is added.</p>
+                <div className="pack-verify-grid">
+                  <fieldset>
+                    <legend>Skills</legend>
+                    {pack.skills.map((skill) => (
+                      <label key={skill} className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={pickedSkills.includes(skill)}
+                          onChange={() => toggle(pickedSkills, setPickedSkills, skill)}
+                        />{' '}
+                        {skill}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <fieldset>
+                    <legend>Things I have done</legend>
+                    {pack.duties.map((duty) => (
+                      <label key={duty} className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={pickedDuties.includes(duty)}
+                          onChange={() => toggle(pickedDuties, setPickedDuties, duty)}
+                        />{' '}
+                        {duty}
+                      </label>
+                    ))}
+                  </fieldset>
+                </div>
+                <p className="easy-caution">
+                  {pickedSkills.length + pickedDuties.length} selected. These are suggestions, not claims:
+                  your CV should only say what is true.
+                </p>
+              </div>
+            )}
           </div>
         )}
         {step === 3 && (
@@ -229,6 +280,18 @@ export function EasyWizard({
                 <strong>Let's focus on my education, skills and training.</strong>
               </button>
             </div>
+            {hasInformalExperience && (
+              <label className="form-field top-gap">
+                <span>What did you do? Write it in your own words.</span>
+                <textarea
+                  className="text-area"
+                  rows={3}
+                  value={informalText}
+                  onChange={(event) => setInformalText(event.target.value)}
+                  placeholder="e.g. Taught maths to two younger students for a year; helped run the department's cultural week."
+                />
+              </label>
+            )}
           </div>
         )}
         {step === 5 && (

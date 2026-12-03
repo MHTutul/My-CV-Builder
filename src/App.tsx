@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { CSSProperties, ChangeEvent } from 'react';
 import {
   createBlankProfile,
+  createDemoProfile,
   createDocument,
   createSection,
   CONTENT_SECTION_TYPES,
@@ -53,6 +54,9 @@ import { ApplicationsPage } from './pages/ApplicationsPage';
 import { CommandPalette } from './modals/CommandPalette';
 import { ShortcutsModal } from './modals/ShortcutsModal';
 import { SettingsModal } from './modals/SettingsModal';
+
+/** Larger files are almost never CVs and can freeze the tab while being parsed. */
+const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
 
 // Large, optional screens load on first use so the first visit stays light on slow connections.
 const DesignerWorkspace = lazy(() => import('./designer/DesignerWorkspace'));
@@ -226,12 +230,26 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [undo, redo]);
 
+  // Two open tabs each autosave their own copy, so the last one to save silently wins.
+  useEffect(() => {
+    if (!('BroadcastChannel' in window)) return;
+    const channel = new BroadcastChannel('cv-studio-tabs');
+    channel.onmessage = (event: MessageEvent<string>) => {
+      if (event.data === 'hello') channel.postMessage('here');
+      setNotice(
+        'CV Studio is open in another tab or window. Close all but one, or changes in one may overwrite the other.',
+      );
+    };
+    channel.postMessage('hello');
+    return () => channel.close();
+  }, []);
+
   const doc = useMemo(() => getActiveDocument(state), [state]);
   const purpose = useMemo(() => getPurpose(doc.purposeId), [doc.purposeId]);
   const completeness = useMemo(() => calculateCompleteness(state.profile), [state.profile]);
   const estimatedPages = useMemo(
-    () => estimateCVPages(state.profile, doc.purposeId, doc.theme.spacing),
-    [state.profile, doc.purposeId, doc.theme.spacing],
+    () => estimateCVPages(state.profile, doc.purposeId, doc.theme.spacing, doc),
+    [state.profile, doc],
   );
   const translated = useCallback(
     (label: string) => (language === 'bn' ? BN[label] || label : label),
@@ -338,7 +356,7 @@ function App() {
       setNotice('Paste a job or scholarship description first.');
       return;
     }
-    const keywords = matchJobPost(state.profile, doc.purposeId, doc.targetPost).keywords;
+    const keywords = matchJobPost(state.profile, doc.purposeId, doc.targetPost, doc).keywords;
     const score = (value: string) =>
       keywords.reduce((total, keyword) => total + (containsKeyword(value, keyword) ? 1 : 0), 0);
     const sections = getOrderedSections(state.profile, doc.purposeId);
@@ -406,6 +424,10 @@ function App() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setNotice('This file is larger than 25 MB. Please choose a smaller file or export the CV again.');
+      return;
+    }
     try {
       const importingLook = mode === 'use-look';
       const imageStyle =
@@ -425,21 +447,14 @@ function App() {
         setBuilderView('page');
         setNotice('Project opened successfully.');
       } else if (result.profile) {
-        const hasWork =
-          !state.profile.isDemo &&
-          Boolean(
-            state.profile.basics.name.trim() ||
-            state.profile.summary.trim() ||
-            state.profile.sections.some((section) => section.entries.length),
-          );
         if (
-          hasWork &&
+          hasOwnWork &&
           !window.confirm(
             'Replace your current master profile with the imported CV? Your current profile will be kept as a restore point in More tools → Versions.',
           )
         )
           return;
-        if (hasWork) setState((previous) => withCheckpoint(previous, `Before importing ${file.name}`));
+        if (hasOwnWork) setState((previous) => withCheckpoint(previous, `Before importing ${file.name}`));
         if (importingLook) {
           if (imageStyle)
             updateDoc({
@@ -488,48 +503,54 @@ function App() {
     }
   };
 
+  /**
+   * Adds only the starter-pack skills and duties the user ticked as true. Choosing the same pack
+   * again replaces its earlier entries instead of adding duplicates.
+   */
   const addJobPack = useCallback(
-    (packId: string) => {
+    (packId: string, skills: string[], duties: string[]) => {
       const pack = JOB_PACKS.find((item) => item.id === packId);
       if (!pack) return;
       updateProfile((profile) => {
-        const sections = [...profile.sections];
-        const skillSection =
-          sections.find((section) => section.type === 'skills') || createSection('skills', 'Skills');
-        const experienceSection =
-          sections.find((section) => section.type === 'experience') ||
-          createSection('experience', 'Experience');
-        if (!sections.some((section) => section.id === skillSection.id)) sections.push(skillSection);
-        if (!sections.some((section) => section.id === experienceSection.id))
-          sections.push(experienceSection);
-        const skillEntry: CVEntry = {
-          ...emptyEntry(),
-          title: 'Practical skills',
-          description: pack.skills.join(', '),
-          tags: [pack.id],
-          relevance: 'job',
+        let sections = profile.sections.map((section) => ({
+          ...section,
+          entries: section.entries.filter((entry) => !entry.tags.includes(pack.id)),
+        }));
+        const ensure = (type: 'skills' | 'experience', title: string) => {
+          const existing = sections.find((section) => section.type === type);
+          if (existing) return existing.id;
+          const created = createSection(type, title);
+          sections = [...sections, created];
+          return created.id;
         };
-        const experienceEntry: CVEntry = {
-          ...emptyEntry(),
-          title: pack.title,
-          org: 'Relevant practical experience',
-          description: 'Edit this example so it accurately describes your experience.',
-          bullets: pack.duties,
-          tags: [pack.id],
-          relevance: 'job',
+        const add = (sectionId: string, entry: CVEntry) => {
+          sections = sections.map((section) =>
+            section.id === sectionId ? { ...section, entries: [...section.entries, entry] } : section,
+          );
         };
-        return {
-          ...profile,
-          sections: sections.map((section) =>
-            section.id === skillSection.id
-              ? { ...section, entries: [...section.entries, skillEntry] }
-              : section.id === experienceSection.id
-                ? { ...section, entries: [...section.entries, experienceEntry] }
-                : section,
-          ),
-        };
+        if (skills.length)
+          add(ensure('skills', 'Skills'), {
+            ...emptyEntry(),
+            title: 'Practical skills',
+            description: skills.join(', '),
+            tags: [pack.id],
+            relevance: 'job',
+          });
+        if (duties.length)
+          add(ensure('experience', 'Experience'), {
+            ...emptyEntry(),
+            title: pack.title,
+            bullets: duties,
+            tags: [pack.id],
+            relevance: 'job',
+          });
+        return { ...profile, sections };
       });
-      setNotice('Starter examples added. Keep only the skills and duties that are true for you.');
+      setNotice(
+        skills.length || duties.length
+          ? 'Added what you ticked. Add where and when you did it in the form.'
+          : 'Nothing was added from the starter examples.',
+      );
     },
     [updateProfile],
   );
@@ -573,7 +594,52 @@ function App() {
     window.speechSynthesis.speak(utterance);
   };
 
+  const hasOwnWork =
+    !state.profile.isDemo &&
+    Boolean(
+      state.profile.basics.name.trim() ||
+      state.profile.summary.trim() ||
+      state.profile.sections.some((section) => section.entries.length),
+    );
+
+  const showExample = () => {
+    if (
+      hasOwnWork &&
+      !window.confirm(
+        'Load the example CV? Your own profile is saved as a restore point in More tools → Versions.',
+      )
+    )
+      return;
+    setState((previous) => ({
+      ...(hasOwnWork ? withCheckpoint(previous, 'Before loading the example CV') : previous),
+      profile: createDemoProfile(),
+    }));
+    setPage('builder');
+    setBuilderView('page');
+    setNotice('This is an example CV. Use "Start blank" in the form when you are ready to write your own.');
+  };
+
+  /**
+   * Last check before a CV leaves the app: example content, a missing name or a mistyped email
+   * are easy to miss and costly once sent. The user can still continue.
+   */
+  const confirmReadyToExport = () => {
+    const problems: string[] = [];
+    if (state.profile.isDemo)
+      problems.push('It still contains the example person (Alex Morgan) and their sample details.');
+    if (!state.profile.basics.name.trim()) problems.push('Your name is missing.');
+    const email = state.profile.basics.email.trim();
+    if (!email) problems.push('Your email address is missing.');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
+      problems.push(`The email address "${email}" does not look right.`);
+    return (
+      !problems.length ||
+      window.confirm(`Before you download:\n\n- ${problems.join('\n- ')}\n\nDownload anyway?`)
+    );
+  };
+
   const exportPDF = () => {
+    if (!confirmReadyToExport()) return;
     setPage('builder');
     setBuilderView('page');
     window.setTimeout(() => window.print(), 80);
@@ -585,6 +651,7 @@ function App() {
   };
 
   const exportWord = async () => {
+    if (!confirmReadyToExport()) return;
     try {
       await exportDocx(
         state.profile,
@@ -640,6 +707,9 @@ function App() {
     { id: 'applications', label: 'Applications', icon: 'briefcase' },
     { id: 'tools', label: 'More tools', icon: 'plus' },
   ];
+
+  // Editing before the saved workspace has loaded would be overwritten by the load.
+  if (!ready) return <div className="lazy-loading">Opening your CVs…</div>;
 
   return (
     <div
@@ -801,6 +871,7 @@ function App() {
             onNew={newDocument}
             onOpen={() => fileInputRef.current?.click()}
             onPage={setPage}
+            onShowExample={showExample}
             translated={translated}
           />
         )}
@@ -1202,7 +1273,7 @@ function App() {
                           const nextSpacing = estimatedPages > 1 ? 'compact' : 'normal';
                           updateDoc({ theme: { ...doc.theme, spacing: nextSpacing } });
                           setNotice(
-                            `Auto-fit set ${nextSpacing} spacing. Estimated length: ${estimateCVPages(state.profile, doc.purposeId, nextSpacing)} page(s); all content is retained. Check the print preview before submitting.`,
+                            `Auto-fit set ${nextSpacing} spacing. Estimated length: ${estimateCVPages(state.profile, doc.purposeId, nextSpacing, doc)} page(s); all content is retained. Check the print preview before submitting.`,
                           );
                         }}
                       >
@@ -1390,7 +1461,7 @@ function App() {
                       className="button button-light button-block top-gap"
                       onClick={() =>
                         downloadJSON(
-                          toJSONResume(state.profile),
+                          toJSONResume(state.profile, doc.purposeId, doc),
                           `${slugify(state.profile.basics.name || 'resume')}-json-resume.json`,
                         )
                       }

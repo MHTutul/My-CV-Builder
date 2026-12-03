@@ -1146,7 +1146,8 @@ function entry(data: Partial<CVEntry>): CVEntry {
   return { ...emptyEntry(), ...data, id: data.id || uid() };
 }
 
-function makeDemoProfile(): Profile {
+/** The example person (Alex Morgan), shown only when the user asks to see an example CV. */
+export function createDemoProfile(): Profile {
   const sections: CVSection[] = [
     {
       id: uid(),
@@ -1265,7 +1266,8 @@ function makeDoc(): CvDocument {
 export function createInitialState(): AppState {
   const doc = makeDoc();
   return {
-    profile: makeDemoProfile(),
+    // New users start blank so example claims can never end up in a real CV by accident.
+    profile: createBlankProfile(),
     documents: [doc],
     activeDocId: doc.id,
     applications: [],
