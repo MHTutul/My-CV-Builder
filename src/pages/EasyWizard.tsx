@@ -1,0 +1,280 @@
+import { useState } from 'react';
+import { createSection, emptyEntry, JOB_PACKS } from '../data';
+import type { Profile } from '../types';
+
+export function EasyWizard({
+  profile,
+  step,
+  setStep,
+  selectedRole,
+  setSelectedRole,
+  updateBasics,
+  updateSummary,
+  updateProfile,
+  onAddPack,
+  onFinish,
+  listen,
+  startVoice,
+}: {
+  profile: Profile;
+  step: number;
+  setStep: (step: number) => void;
+  selectedRole: string;
+  setSelectedRole: (role: string) => void;
+  updateBasics: (key: keyof Profile['basics'], value: string) => void;
+  updateSummary: (value: string) => void;
+  updateProfile: (updater: (profile: Profile) => Profile) => void;
+  onAddPack: (id: string) => void;
+  onFinish: () => void;
+  listen: (text: string) => void;
+  startVoice: (onText: (value: string) => void) => void;
+}) {
+  const [hasInformalExperience, setHasInformalExperience] = useState<boolean | null>(null);
+  const [education, setEducation] = useState('');
+  const steps = [
+    { title: 'What should we call you?', desc: 'Use the name you want employers to see.' },
+    { title: 'How can employers contact you?', desc: 'An email address is enough to get started.' },
+    { title: 'What kind of work do you do?', desc: 'Choose the closest match. You can change it later.' },
+    {
+      title: 'Have you studied or trained?',
+      desc: 'School, college, university or a training course all count.',
+    },
+    {
+      title: 'Have you helped, taught or volunteered?',
+      desc: 'Life experience can show responsibility and useful skills.',
+    },
+    { title: 'Add a short introduction', desc: 'Tell us what you are good at or what work you want.' },
+  ];
+  const current = steps[Math.min(step, steps.length - 1)];
+  const roleGroups = [...new Set(JOB_PACKS.map((pack) => pack.group))];
+  const next = () => {
+    if (step === 2 && selectedRole) onAddPack(selectedRole);
+    if (step === 3 && education.trim())
+      updateProfile((previous) => {
+        const sections = [...previous.sections];
+        let section = sections.find((item) => item.type === 'education');
+        if (!section) {
+          section = createSection('education', 'Education');
+          sections.push(section);
+        }
+        const exists = section.entries.some((entry) => entry.title === education.trim());
+        if (!exists)
+          section = {
+            ...section,
+            entries: [
+              ...section.entries,
+              { ...emptyEntry(), title: education.trim(), org: '', relevance: 'always' },
+            ],
+          };
+        return { ...previous, sections: sections.map((item) => (item.id === section!.id ? section! : item)) };
+      });
+    if (step === 4 && hasInformalExperience)
+      updateProfile((previous) => {
+        const sections = [...previous.sections];
+        let section = sections.find((item) => item.type === 'leadership');
+        if (!section) {
+          section = createSection('leadership', 'Leadership & Activities');
+          sections.push(section);
+        }
+        const entry = {
+          ...emptyEntry(),
+          title: 'Community or family responsibilities',
+          description: 'Edit this to describe a real responsibility, activity or task you completed.',
+          bullets: [
+            'Worked with others to complete a shared task.',
+            'Organised time and followed through on responsibilities.',
+          ],
+          relevance: 'always' as const,
+        };
+        return {
+          ...previous,
+          sections: sections.map((item) =>
+            item.id === section!.id ? { ...section!, entries: [...section!.entries, entry] } : item,
+          ),
+        };
+      });
+    if (step >= steps.length - 1) onFinish();
+    else setStep(step + 1);
+  };
+  return (
+    <div className="easy-wizard no-print">
+      <div className="easy-progress">
+        <div>
+          <span>YOUR CV, STEP BY STEP</span>
+          <strong>
+            {step + 1} of {steps.length}
+          </strong>
+        </div>
+        <div className="progress-track">
+          <span style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+        </div>
+      </div>
+      <div className="easy-question-card">
+        <div className="easy-question-icon">{String(step + 1).padStart(2, '0')}</div>
+        <div className="easy-question-head">
+          <h2>{current.title}</h2>
+          <p>{current.desc}</p>
+          <button className="text-button" onClick={() => listen(`${current.title}. ${current.desc}`)}>
+            Listen to question
+          </button>
+        </div>
+        {step === 0 && (
+          <div className="easy-answer">
+            <label className="form-field">
+              <span>Your full name</span>
+              <input
+                className="text-input easy-input"
+                autoFocus
+                value={profile.basics.name}
+                onChange={(event) => updateBasics('name', event.target.value)}
+                placeholder="Type your name"
+              />
+            </label>
+            <button
+              className="voice-button"
+              onClick={() => startVoice((value) => updateBasics('name', value))}
+            >
+              Speak instead
+            </button>
+          </div>
+        )}
+        {step === 1 && (
+          <div className="easy-answer">
+            <label className="form-field">
+              <span>Email address</span>
+              <input
+                className="text-input easy-input"
+                type="email"
+                value={profile.basics.email}
+                onChange={(event) => updateBasics('email', event.target.value)}
+                placeholder="you@example.com"
+              />
+            </label>
+            <label className="form-field">
+              <span>Phone (optional)</span>
+              <input
+                className="text-input easy-input"
+                value={profile.basics.phone}
+                onChange={(event) => updateBasics('phone', event.target.value)}
+                placeholder="+880..."
+              />
+            </label>
+          </div>
+        )}
+        {step === 2 && (
+          <div className="easy-answer">
+            <div className="role-groups">
+              {roleGroups.map((group) => (
+                <div key={group}>
+                  <h3>{group}</h3>
+                  <div className="job-pack-grid">
+                    {JOB_PACKS.filter((pack) => pack.group === group).map((pack) => (
+                      <button
+                        key={pack.id}
+                        className={selectedRole === pack.id ? 'job-pack selected' : 'job-pack'}
+                        onClick={() => setSelectedRole(pack.id)}
+                      >
+                        <span className="job-pack-icon">{pack.title.slice(0, 1)}</span>
+                        <strong>{pack.title}</strong>
+                        {selectedRole === pack.id && <i>Selected</i>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="easy-caution">
+              Starter examples are suggestions, not claims. Keep only what is true for you.
+            </p>
+          </div>
+        )}
+        {step === 3 && (
+          <div className="easy-answer">
+            <label className="form-field">
+              <span>School, college, degree or training</span>
+              <input
+                className="text-input easy-input"
+                value={education}
+                onChange={(event) => setEducation(event.target.value)}
+                placeholder="e.g. HSC, Dhaka College"
+              />
+            </label>
+            <label className="form-field">
+              <span>Anything else you want us to know?</span>
+              <textarea
+                className="text-area"
+                rows={3}
+                value={profile.summary}
+                onChange={(event) => updateSummary(event.target.value)}
+                placeholder="Optional: subjects, skills or goals"
+              />
+            </label>
+          </div>
+        )}
+        {step === 4 && (
+          <div className="easy-answer">
+            <div className="yes-no-grid">
+              <button
+                className={hasInformalExperience === true ? 'yes-no-card selected' : 'yes-no-card'}
+                onClick={() => setHasInformalExperience(true)}
+              >
+                <span>Yes</span>
+                <strong>I have helped, taught, cared for someone or joined an activity.</strong>
+              </button>
+              <button
+                className={hasInformalExperience === false ? 'yes-no-card selected' : 'yes-no-card'}
+                onClick={() => setHasInformalExperience(false)}
+              >
+                <span>Not yet</span>
+                <strong>Let's focus on my education, skills and training.</strong>
+              </button>
+            </div>
+          </div>
+        )}
+        {step === 5 && (
+          <div className="easy-answer">
+            <label className="form-field">
+              <span>Tell us about yourself</span>
+              <textarea
+                className="text-area easy-summary"
+                rows={5}
+                value={profile.summary}
+                onChange={(event) => updateSummary(event.target.value)}
+                placeholder="I am reliable, enjoy learning and want to work in..."
+              />
+            </label>
+            <button
+              className="voice-button"
+              onClick={() =>
+                startVoice((value) =>
+                  updateSummary(`${profile.summary}${profile.summary ? ' ' : ''}${value}`),
+                )
+              }
+            >
+              Speak instead
+            </button>
+            <div className="easy-finish-note">
+              <strong>Almost there.</strong>
+              <span>Next, review your CV and correct anything that is not accurate.</span>
+            </div>
+          </div>
+        )}
+        <div className="easy-navigation">
+          <button
+            className="button button-light easy-nav-button"
+            disabled={step === 0}
+            onClick={() => setStep(step - 1)}
+          >
+            Back
+          </button>
+          <button className="button button-primary easy-nav-button" onClick={next}>
+            {step === steps.length - 1 ? 'Get my CV' : 'Continue'} <span>-&gt;</span>
+          </button>
+          <button className="text-button skip-button" onClick={onFinish}>
+            Skip to preview
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

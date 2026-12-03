@@ -1,0 +1,233 @@
+import { useState } from 'react';
+import { makeId } from '../data';
+import type { AppState, Application } from '../types';
+import { Field } from '../components/Field';
+
+export function ApplicationsPage({
+  state,
+  setState,
+  onSelectDoc,
+}: {
+  state: AppState;
+  setState: (updater: (previous: AppState) => AppState) => void;
+  onSelectDoc: (id: string) => void;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  const [draft, setDraft] = useState({
+    organization: '',
+    role: '',
+    deadline: '',
+    status: 'planned' as Application['status'],
+    notes: '',
+    cvId: state.activeDocId,
+  });
+  const addApplication = () => {
+    if (!draft.organization.trim() || !draft.role.trim()) return;
+    const application: Application = { id: makeId(), ...draft };
+    setState((previous) => ({ ...previous, applications: [application, ...previous.applications] }));
+    setDraft({
+      organization: '',
+      role: '',
+      deadline: '',
+      status: 'planned',
+      notes: '',
+      cvId: state.activeDocId,
+    });
+    setShowForm(false);
+  };
+  const statusLabel: Record<Application['status'], string> = {
+    planned: 'Planned',
+    applied: 'Applied',
+    interview: 'Interview',
+    offer: 'Offer',
+    rejected: 'Not selected',
+  };
+  return (
+    <div className="workspace-page applications-page">
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">KEEP YOUR SEARCH ORGANISED</div>
+          <h1>Application tracker</h1>
+          <p>Keep roles, deadlines and the CV version you sent in one place.</p>
+        </div>
+        <button className="button button-primary" onClick={() => setShowForm(!showForm)}>
+          + Add application
+        </button>
+      </div>
+      <div className="application-stats">
+        <div className="stat-card">
+          <span>Planned</span>
+          <strong>{state.applications.filter((item) => item.status === 'planned').length}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Applied</span>
+          <strong>{state.applications.filter((item) => item.status === 'applied').length}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Interviews</span>
+          <strong>{state.applications.filter((item) => item.status === 'interview').length}</strong>
+        </div>
+        <div className="stat-card">
+          <span>Offers</span>
+          <strong>{state.applications.filter((item) => item.status === 'offer').length}</strong>
+        </div>
+      </div>
+      {showForm && (
+        <div className="panel-card application-form">
+          <div className="panel-title-row">
+            <div>
+              <h2>New application</h2>
+              <p>Track one job, internship or scholarship.</p>
+            </div>
+            <button className="icon-button" onClick={() => setShowForm(false)}>
+              x
+            </button>
+          </div>
+          <div className="field-grid">
+            <Field
+              label="Organisation"
+              value={draft.organization}
+              onChange={(value) => setDraft({ ...draft, organization: value })}
+              placeholder="Company / university"
+              required
+            />
+            <Field
+              label="Role / programme"
+              value={draft.role}
+              onChange={(value) => setDraft({ ...draft, role: value })}
+              placeholder="Software intern / scholarship"
+              required
+            />
+            <Field
+              label="Deadline"
+              value={draft.deadline}
+              onChange={(value) => setDraft({ ...draft, deadline: value })}
+              type="date"
+            />
+            <label className="select-field">
+              <span>Status</span>
+              <select
+                value={draft.status}
+                onChange={(event) =>
+                  setDraft({ ...draft, status: event.target.value as Application['status'] })
+                }
+              >
+                {Object.entries(statusLabel).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="select-field">
+              <span>CV version</span>
+              <select
+                value={draft.cvId}
+                onChange={(event) => setDraft({ ...draft, cvId: event.target.value })}
+              >
+                {state.documents.map((doc) => (
+                  <option key={doc.id} value={doc.id}>
+                    {doc.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>Notes</span>
+              <input
+                className="text-input"
+                value={draft.notes}
+                onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
+                placeholder="Contact, follow-up, requirements"
+              />
+            </label>
+          </div>
+          <div className="form-actions">
+            <button className="button button-light" onClick={() => setShowForm(false)}>
+              Cancel
+            </button>
+            <button className="button button-primary" onClick={addApplication}>
+              Save application
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="panel-card application-list-card">
+        <div className="panel-title-row">
+          <div>
+            <h2>Your applications</h2>
+            <p>{state.applications.length} tracked opportunities</p>
+          </div>
+        </div>
+        {state.applications.length ? (
+          <div className="application-list">
+            {state.applications.map((item) => (
+              <div className="application-row" key={item.id}>
+                <div className="application-company-mark">{item.organization.slice(0, 1).toUpperCase()}</div>
+                <div className="application-main">
+                  <strong>{item.role}</strong>
+                  <span>{item.organization}</span>
+                  <small>
+                    {item.deadline
+                      ? `Deadline: ${new Date(`${item.deadline}T00:00:00`).toLocaleDateString()}`
+                      : 'No deadline set'}
+                    {item.notes ? ` / ${item.notes}` : ''}
+                  </small>
+                </div>
+                <select
+                  className={`status-select status-${item.status}`}
+                  value={item.status}
+                  aria-label={`Status for ${item.organization}`}
+                  onChange={(event) =>
+                    setState((previous) => ({
+                      ...previous,
+                      applications: previous.applications.map((application) =>
+                        application.id === item.id
+                          ? { ...application, status: event.target.value as Application['status'] }
+                          : application,
+                      ),
+                    }))
+                  }
+                >
+                  {Object.entries(statusLabel).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <button className="text-button" onClick={() => item.cvId && onSelectDoc(item.cvId)}>
+                  Open CV
+                </button>
+                <button
+                  className="remove-entry"
+                  onClick={() =>
+                    setState((previous) => ({
+                      ...previous,
+                      applications: previous.applications.filter((application) => application.id !== item.id),
+                    }))
+                  }
+                  title="Remove application"
+                >
+                  x
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <div className="empty-state-icon">A</div>
+            <h3>Your next opportunity starts here</h3>
+            <p>Track deadlines, application status and the CV version you used.</p>
+            <button className="button button-primary" onClick={() => setShowForm(true)}>
+              Add your first application
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="application-privacy">
+        Application notes are saved locally with your CV data. Export a project backup before clearing browser
+        data.
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,11 @@
+{
+  "name": "CV Studio",
+  "short_name": "CV Studio",
+  "description": "A private, local-first CV builder.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#5149df",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
