@@ -87,6 +87,8 @@ The first time the app is opened on a device it asks for an email address (any a
 
 Deployment is automatic: merging into `main` of `MHTutul/My-CV-Builder` publishes the app to https://mhtutul.github.io/My-CV-Builder/ (GitHub Pages, source: GitHub Actions). The relative base path in `vite.config.ts` lets the same build run from any folder.
 
+**Releases:** raise `version` in `package.json` and add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md). When that reaches `main`, the Release workflow publishes the GitHub release `v<version>` with those notes. Merges that keep the version make no release.
+
 ## Designs
 
 - **Design library:** 54 original designs grouped by purpose (simple/ATS, corporate and banking, tech, students and first job, academic, scholarship and admission, creative, executive, healthcare and teaching, trade and overseas). A design is only a look; the content always comes from the person's saved details, so switching designs never changes the details. Previews in the library use the person's own details.
