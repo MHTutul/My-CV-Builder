@@ -15,6 +15,7 @@ import { withoutEmptyRows } from './designStyles';
 import { bijoyToUnicode, isBijoyFont, looksLikeBijoy, unconvertedNote } from './lib/bijoy';
 import { readDocxText } from './lib/docxText';
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
+import { SCHEMA_VERSION } from './state';
 
 export function getActiveDocument(state: AppState): CvDocument {
   return state.documents.find((doc) => doc.id === state.activeDocId) || state.documents[0];
@@ -62,48 +63,30 @@ export function getOrderedSections(
         .map((entry) => ({ ...entry, ...(document?.entryOverrides?.[entry.id] || {}) })),
     }))
     .filter(sectionHasContent);
-  if (purposeId === 'custom') {
-    if (document?.sectionOrder?.length)
-      sections.sort((a, b) => document.sectionOrder!.indexOf(a.id) - document.sectionOrder!.indexOf(b.id));
-    if (document?.entryOrder?.length)
-      sections.forEach((section) =>
-        section.entries.sort(
-          (a, b) => document.entryOrder!.indexOf(a.id) - document.entryOrder!.indexOf(b.id),
-        ),
-      );
-    return sections;
-  }
-  sections.sort((a, b) => {
-    const ai = priority.indexOf(a.type);
-    const bi = priority.indexOf(b.type);
-    if (ai < 0 && bi < 0)
-      return (
-        profile.sections.findIndex((s) => s.id === a.id) - profile.sections.findIndex((s) => s.id === b.id)
-      );
+  // Items missing from a saved order (added after it was saved) keep their place after the ordered ones.
+  const byOrder = (order: string[]) => (a: { id: string }, b: { id: string }) => {
+    const ai = order.indexOf(a.id);
+    const bi = order.indexOf(b.id);
+    if (ai < 0 && bi < 0) return 0;
     if (ai < 0) return 1;
     if (bi < 0) return -1;
     return ai - bi;
-  });
-  if (document?.sectionOrder?.length)
+  };
+  if (purposeId !== 'custom')
     sections.sort((a, b) => {
-      const ai = document.sectionOrder!.indexOf(a.id);
-      const bi = document.sectionOrder!.indexOf(b.id);
-      if (ai < 0 && bi < 0) return 0;
+      const ai = priority.indexOf(a.type);
+      const bi = priority.indexOf(b.type);
+      if (ai < 0 && bi < 0)
+        return (
+          profile.sections.findIndex((s) => s.id === a.id) - profile.sections.findIndex((s) => s.id === b.id)
+        );
       if (ai < 0) return 1;
       if (bi < 0) return -1;
       return ai - bi;
     });
+  if (document?.sectionOrder?.length) sections.sort(byOrder(document.sectionOrder));
   if (document?.entryOrder?.length)
-    sections.forEach((section) =>
-      section.entries.sort((a, b) => {
-        const ai = document.entryOrder!.indexOf(a.id);
-        const bi = document.entryOrder!.indexOf(b.id);
-        if (ai < 0 && bi < 0) return 0;
-        if (ai < 0) return 1;
-        if (bi < 0) return -1;
-        return ai - bi;
-      }),
-    );
+    sections.forEach((section) => section.entries.sort(byOrder(document.entryOrder!)));
   return sections;
 }
 
@@ -239,11 +222,23 @@ export function extractKeywords(text: string, limit = 24): string[] {
     .map(([word]) => word);
 }
 
+/**
+ * True when `text` contains `keyword` as a whole word (any script, case-insensitive).
+ * Plain substring search counted "java" as found in "javascript" and "art" in "start",
+ * which inflated match scores.
+ */
+export function containsKeyword(text: string, keyword: string): boolean {
+  const term = keyword.trim().toLowerCase();
+  if (!term) return false;
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${escaped}(?![\\p{L}\\p{M}\\p{N}+#])`, 'iu').test(text);
+}
+
 export function matchJobPost(profile: Profile, purposeId: PurposeId, jobPost: string) {
   const keywords = extractKeywords(jobPost, 40);
   const profileText = getProfileText(profile, purposeId).toLowerCase();
-  const found = keywords.filter((keyword) => profileText.includes(keyword));
-  const missing = keywords.filter((keyword) => !profileText.includes(keyword));
+  const found = keywords.filter((keyword) => containsKeyword(profileText, keyword));
+  const missing = keywords.filter((keyword) => !containsKeyword(profileText, keyword));
   return {
     score: keywords.length ? Math.round((found.length / keywords.length) * 100) : 0,
     found,
@@ -515,6 +510,18 @@ export async function exportDocx(
   downloadBlob(blob, filename);
 }
 
+/** First phone-like number in the text. Year ranges such as "2018 - 2022" are not phone numbers. */
+export function findPhoneNumber(text: string): string {
+  for (const match of text.matchAll(/\+?\d[\d ()-]{7,}\d/g)) {
+    const value = match[0].trim();
+    const digits = value.replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 15) continue;
+    if (/^(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}$/.test(value)) continue;
+    return value;
+  }
+  return '';
+}
+
 export function parseTextToProfile(text: string): Profile {
   const profile = createBlankProfile();
   const lines = text
@@ -523,7 +530,7 @@ export function parseTextToProfile(text: string): Profile {
     .filter(Boolean);
   if (!lines.length) return profile;
   const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || '';
-  const phone = text.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0] || '';
+  const phone = findPhoneNumber(text);
   const sectionAliases: Record<string, SectionType> = {
     experience: 'experience',
     'work experience': 'experience',
@@ -1009,6 +1016,10 @@ export async function readCVFile(
           ? basics.location
           : String((basics.location as Record<string, unknown> | undefined)?.address || '');
       profile.basics.website = String(basics.url || '');
+      const profiles = Array.isArray(basics.profiles) ? (basics.profiles as Record<string, unknown>[]) : [];
+      profile.basics.linkedin = String(
+        profiles.find((item) => String(item?.network || '').toLowerCase() === 'linkedin')?.url || '',
+      );
       profile.summary = String(basics.summary || '');
       const addEntries = (
         key: string,
@@ -1059,6 +1070,22 @@ export async function readCVFile(
         title: String(item.name || ''),
         description: Array.isArray(item.keywords) ? item.keywords.map(String).join(', ') : '',
       }));
+      addEntries('awards', 'awards', (item) => ({
+        title: String(item.title || ''),
+        org: String(item.awarder || ''),
+        start: String(item.date || ''),
+        description: String(item.summary || ''),
+      }));
+      addEntries('certificates', 'certifications', (item) => ({
+        title: String(item.name || ''),
+        org: String(item.issuer || ''),
+        start: String(item.date || ''),
+        description: String(item.url || ''),
+      }));
+      addEntries('languages', 'languages', (item) => ({
+        title: String(item.language || ''),
+        org: String(item.fluency || ''),
+      }));
       return { profile, note: 'JSON Resume imported. Review the fields before using it.' };
     }
     return {
@@ -1078,59 +1105,65 @@ export async function readCVFile(
     const pdfjs = await import('pdfjs-dist');
     const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    const pdf = await loadingTask.promise;
     const pages: string[] = [];
     let layout: ImportedLayout = { templateId: 'ats-classic', pageSize: 'A4', confidence: 0.25 };
     let bijoyPieces = 0;
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const page = await pdf.getPage(pageNumber);
-      const content = await page.getTextContent();
-      // Loading the operator list resolves the page's fonts, so their real names
-      // (for example "SutonnyMJ") are known and Bijoy text can be converted precisely.
-      await page.getOperatorList();
-      const fontName = (id: string) => {
-        try {
-          return (page.commonObjs.get(id) as { name?: string } | undefined)?.name;
-        } catch {
-          return undefined;
-        }
-      };
-      pages.push(
-        content.items
-          .map((item) => {
-            if (!('str' in item)) return '';
-            let text = item.str;
-            if (text.trim() && isBijoyFont(fontName(item.fontName))) {
-              text = bijoyToUnicode(text);
-              bijoyPieces += 1;
-            }
-            return text + (item.hasEOL ? '\n' : ' ');
-          })
-          .join(''),
-      );
-      if (pageNumber === 1) {
-        const viewport = page.getViewport({ scale: 1 });
-        const positioned = content.items
-          .filter((item): item is TextItem => 'str' in item && item.str.trim() !== '')
-          .map((item) => ({
-            text: item.str,
-            x: Array.isArray(item.transform) ? item.transform[4] : 0,
-            size: Array.isArray(item.transform) ? Math.abs(item.transform[0]) : 0,
-          }));
-        const xs = positioned.map((item) => item.x).sort((a, b) => a - b);
-        const hasColumnGap = xs.some((x, index) => index > 0 && x - xs[index - 1] > viewport.width * 0.16);
-        const letterRatio = 8.5 / 11;
-        layout = {
-          templateId:
-            hasColumnGap && positioned.length > 12
-              ? 'sidebar-dark'
-              : positioned.some((item) => item.size > 20)
-                ? 'header-band'
-                : 'ats-classic',
-          pageSize: Math.abs(viewport.width / viewport.height - letterRatio) < 0.035 ? 'Letter' : 'A4',
-          confidence: positioned.length > 20 ? 0.58 : 0.35,
+    try {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        // Loading the operator list resolves the page's fonts, so their real names
+        // (for example "SutonnyMJ") are known and Bijoy text can be converted precisely.
+        await page.getOperatorList();
+        const fontName = (id: string) => {
+          try {
+            return (page.commonObjs.get(id) as { name?: string } | undefined)?.name;
+          } catch {
+            return undefined;
+          }
         };
+        pages.push(
+          content.items
+            .map((item) => {
+              if (!('str' in item)) return '';
+              let text = item.str;
+              if (text.trim() && isBijoyFont(fontName(item.fontName))) {
+                text = bijoyToUnicode(text);
+                bijoyPieces += 1;
+              }
+              return text + (item.hasEOL ? '\n' : ' ');
+            })
+            .join(''),
+        );
+        if (pageNumber === 1) {
+          const viewport = page.getViewport({ scale: 1 });
+          const positioned = content.items
+            .filter((item): item is TextItem => 'str' in item && item.str.trim() !== '')
+            .map((item) => ({
+              text: item.str,
+              x: Array.isArray(item.transform) ? item.transform[4] : 0,
+              size: Array.isArray(item.transform) ? Math.abs(item.transform[0]) : 0,
+            }));
+          const xs = positioned.map((item) => item.x).sort((a, b) => a - b);
+          const hasColumnGap = xs.some((x, index) => index > 0 && x - xs[index - 1] > viewport.width * 0.16);
+          const letterRatio = 8.5 / 11;
+          layout = {
+            templateId:
+              hasColumnGap && positioned.length > 12
+                ? 'sidebar-dark'
+                : positioned.some((item) => item.size > 20)
+                  ? 'header-band'
+                  : 'ats-classic',
+            pageSize: Math.abs(viewport.width / viewport.height - letterRatio) < 0.035 ? 'Letter' : 'A4',
+            confidence: positioned.length > 20 ? 0.58 : 0.35,
+          };
+        }
       }
+    } finally {
+      // Frees the worker's memory; large PDFs otherwise stay loaded for the rest of the visit.
+      void loadingTask.destroy();
     }
     const { text, converted } = convertBijoyLines(pages.join('\n'), bijoyPieces);
     return {
@@ -1192,7 +1225,7 @@ function bijoyMessage(converted: number): string {
 }
 
 export function createProjectSnapshot(state: AppState) {
-  return { ...state, schemaVersion: 1, exportedAt: new Date().toISOString() };
+  return { ...state, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString() };
 }
 
 export function slugify(value: string) {
@@ -1362,7 +1395,7 @@ export function exportStandalonePortfolio(
     )
     .join('');
   const photo = profile.basics.photoDataUrl
-    ? `<img class="avatar" src="${profile.basics.photoDataUrl}" alt="Portrait">`
+    ? `<img class="avatar" src="${xmlEscape(profile.basics.photoDataUrl)}" alt="Portrait">`
     : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xmlEscape(profile.basics.name || 'Portfolio')}</title><meta name="description" content="${xmlEscape(profile.basics.headline || 'Personal portfolio')}"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#20283b;font:16px/1.65 system-ui,-apple-system,Segoe UI,'Noto Sans Bengali','Nirmala UI',Vrinda,sans-serif}.wrap{max-width:920px;margin:32px auto;padding:32px;background:#fff;border-radius:18px;box-shadow:0 12px 45px #18203a12}.hero{display:flex;gap:24px;align-items:center;border-bottom:2px solid #4f78e8;padding-bottom:24px}.avatar{width:112px;height:112px;object-fit:cover;border-radius:18px}.name{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0;color:#283c70}.headline{color:#68738a;font-size:1.1rem;margin:8px 0}.contact{display:flex;flex-wrap:wrap;gap:6px 14px;color:#68738a;font-size:.9rem;overflow-wrap:anywhere}section{margin-top:28px}h2{font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#283c70;border-bottom:1px solid #dce2ee;padding-bottom:7px}article{margin:16px 0}.entry-head{display:flex;justify-content:space-between;gap:14px}.entry-head span,.meta{color:#68738a;font-size:.9rem}.meta:empty{display:none}p{white-space:pre-wrap}a{color:#315dd8}@media(max-width:600px){.wrap{margin:0;padding:22px;border-radius:0}.hero{align-items:flex-start;flex-direction:column}.entry-head{flex-direction:column;gap:0}}@media print{body{background:#fff}.wrap{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}}</style></head><body><main class="wrap"><header class="hero">${photo}<div><h1 class="name">${xmlEscape(profile.basics.name || 'Your Name')}</h1><p class="headline">${xmlEscape(profile.basics.headline)}</p><div class="contact">${contact.map((value) => `<span>${xmlEscape(value)}</span>`).join('')}</div></div></header>${profile.summary.trim() ? `<section><h2>Profile</h2><p>${xmlEscape(profile.summary)}</p></section>` : ''}${sections}</main></body></html>`;
   downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), filename);

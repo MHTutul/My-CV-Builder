@@ -13,7 +13,7 @@ import {
 } from './data';
 import type { CVEntry, CVTheme, PurposeId, SectionType } from './types';
 import { clearAppState } from './storage';
-import { normalizeState } from './state';
+import { normalizeState, withCheckpoint } from './state';
 import { useWorkspace } from './hooks/useWorkspace';
 import { bijoyToUnicode, looksLikeBijoy, mightBeBijoy, unconvertedNote } from './lib/bijoy';
 import { clearSharedCvFromLocation, hasSharedCvInLocation, readSharedCvFromLocation } from './share';
@@ -21,6 +21,7 @@ import Icon from './Icon';
 import type { IconName } from './Icon';
 import {
   calculateCompleteness,
+  containsKeyword,
   createProjectSnapshot,
   detectImageStyle,
   downloadJSON,
@@ -91,6 +92,7 @@ function App() {
     historySize,
     undo: undoWorkspace,
     redo: redoWorkspace,
+    clearHistory,
     updateProfile,
     updateBasics,
     updateSummary,
@@ -176,14 +178,16 @@ function App() {
           updatedAt: new Date().toISOString(),
         };
         setState((previous) => ({
-          ...previous,
+          ...withCheckpoint(previous, 'Before importing a shared CV'),
           profile: shared.profile,
           documents: [...previous.documents, sharedDoc],
           activeDocId: sharedDoc.id,
         }));
         setPage('builder');
         setBuilderView('page');
-        setNotice('Shared CV imported. Review it before using or exporting.');
+        setNotice(
+          'Shared CV imported. Your previous profile was saved in More tools → Versions in case you need it back.',
+        );
       })
       .catch((error: unknown) =>
         setNotice(error instanceof Error ? error.message : 'This shared CV link could not be opened.'),
@@ -336,7 +340,7 @@ function App() {
     }
     const keywords = matchJobPost(state.profile, doc.purposeId, doc.targetPost).keywords;
     const score = (value: string) =>
-      keywords.reduce((total, keyword) => total + (value.toLowerCase().includes(keyword) ? 1 : 0), 0);
+      keywords.reduce((total, keyword) => total + (containsKeyword(value, keyword) ? 1 : 0), 0);
     const sections = getOrderedSections(state.profile, doc.purposeId);
     const sectionOrder = [...sections]
       .sort((a, b) => {
@@ -410,11 +414,32 @@ function App() {
       if (result.state) {
         const imported = normalizeState(result.state);
         if (!imported) throw new Error('This project file is missing required data.');
+        if (
+          !window.confirm(
+            'Open this project? It replaces everything in CV Studio on this device (profile, CVs, applications and versions). Use "Save project" first if you want to keep the current work.',
+          )
+        )
+          return;
         setState({ ...imported, preferences: { ...imported.preferences, language, level } });
         setPage('builder');
         setBuilderView('page');
         setNotice('Project opened successfully.');
       } else if (result.profile) {
+        const hasWork =
+          !state.profile.isDemo &&
+          Boolean(
+            state.profile.basics.name.trim() ||
+            state.profile.summary.trim() ||
+            state.profile.sections.some((section) => section.entries.length),
+          );
+        if (
+          hasWork &&
+          !window.confirm(
+            'Replace your current master profile with the imported CV? Your current profile will be kept as a restore point in More tools → Versions.',
+          )
+        )
+          return;
+        if (hasWork) setState((previous) => withCheckpoint(previous, `Before importing ${file.name}`));
         if (importingLook) {
           if (imageStyle)
             updateDoc({
@@ -602,6 +627,8 @@ function App() {
       applications: [],
       savedTemplates: [],
     });
+    // Otherwise Undo would bring the cleared CV back, which matters on shared computers.
+    clearHistory();
     setNotice('Local data cleared. A blank workspace is ready.');
   };
 
@@ -1281,18 +1308,28 @@ function App() {
                     </p>
                     <button
                       className="button button-light button-block top-gap"
-                      onClick={() =>
-                        updateDoc({
+                      onClick={() => {
+                        // A twin is a separate version, so the designed CV stays as it was.
+                        const twin = {
+                          ...createDocument(`${doc.name} - ATS`, doc),
                           templateId: 'ats-classic',
                           theme: {
                             ...doc.theme,
                             primary: '#20283b',
                             accent: '#4b5563',
-                            font: 'Arial',
-                            spacing: 'compact',
+                            font: 'Arial' as const,
+                            spacing: 'compact' as const,
                           },
-                        })
-                      }
+                        };
+                        setState((previous) => ({
+                          ...previous,
+                          documents: [...previous.documents, twin],
+                          activeDocId: twin.id,
+                        }));
+                        setNotice(
+                          'Created a plain, ATS-friendly copy of this CV. Your designed version is unchanged in My CVs.',
+                        );
+                      }}
                     >
                       Create ATS twin
                     </button>

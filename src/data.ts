@@ -1085,7 +1085,10 @@ export const JOB_SITES = [
   },
 ];
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+const uid = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
+    : Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 export const makeId = uid;
 
 export function emptyEntry(): CVEntry {

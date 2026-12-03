@@ -112,9 +112,14 @@ export function normalizeProfile(raw: unknown): Profile | null {
   };
 }
 
-/** Only inline raster images are allowed, so imported data can never point the page at another URL. */
-function safeImageDataUrl(value: unknown): string | undefined {
-  return typeof value === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(value)
+/**
+ * Only inline raster images are allowed, so imported data can never point the page at another URL.
+ * The whole value must be base64: a value that only starts like an image could otherwise carry
+ * markup into exports that are built as text (for example the standalone HTML portfolio).
+ */
+export function safeImageDataUrl(value: unknown): string | undefined {
+  return typeof value === 'string' &&
+    /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value)
     ? value
     : undefined;
 }
@@ -342,6 +347,35 @@ export function normalizeState(raw: unknown): AppState | null {
     versions,
     preferences: normalizePreferences(raw.preferences),
   };
+}
+
+/** Validates a template read from a file or a public Gist. Returns null when it is not a template. */
+export function normalizeTemplate(raw: unknown): AppState['savedTemplates'][number] | null {
+  if (!isObject(raw) || !isObject(raw.theme) || !Array.isArray(raw.designElements)) return null;
+  return {
+    id: makeId(),
+    name: str(raw.name) || 'Imported template',
+    templateId: str(raw.templateId) || 'custom',
+    theme: normalizeTheme(raw.theme),
+    designElements: objects(raw.designElements).map(normalizeElement),
+  };
+}
+
+/**
+ * Returns the state with a restore point of the current profile and active CV added, so an
+ * import that replaces the master profile can always be undone from Version history.
+ */
+export function withCheckpoint(state: AppState, label: string): AppState {
+  const active = state.documents.find((doc) => doc.id === state.activeDocId) || state.documents[0];
+  if (!active) return state;
+  const snapshot: VersionSnapshot = {
+    id: makeId(),
+    label,
+    createdAt: new Date().toISOString(),
+    profile: structuredClone(state.profile),
+    document: structuredClone(active),
+  };
+  return { ...state, versions: [snapshot, ...(state.versions || [])].slice(0, 40) };
 }
 
 export function createFreshState(): AppState {

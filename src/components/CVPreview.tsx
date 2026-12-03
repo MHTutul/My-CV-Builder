@@ -20,6 +20,14 @@ export function CVPreview({
   onUpdateSummary: (value: string) => void;
 }) {
   const sections = getOrderedSections(profile, doc.purposeId, doc);
+  // Empty fields show a placeholder ("Your Name"). Clicking in and out must not save that
+  // placeholder as if the user had typed it.
+  const saveEdited =
+    (key: 'name' | 'headline', placeholder: string) => (event: { currentTarget: HTMLElement }) => {
+      const value = (event.currentTarget.textContent || '').trim();
+      if (!profile.basics[key] && value === placeholder) return;
+      if (value !== profile.basics[key]) onUpdateBasics(key, value);
+    };
   const style = {
     '--cv-primary': doc.theme.primary,
     '--cv-accent': doc.theme.accent,
@@ -31,7 +39,8 @@ export function CVPreview({
     '--cv-space': doc.theme.spacing === 'compact' ? '0.65' : doc.theme.spacing === 'airy' ? '1.35' : '1',
   } as CSSProperties;
   if (doc.templateId === 'custom') return <CustomCVPreview profile={profile} doc={doc} style={style} />;
-  const skills = profile.sections.find((section) => section.type === 'skills' && !section.hidden);
+  // Taken from the filtered sections so hidden entries and this CV's overrides apply here too.
+  const skills = sections.find((section) => section.type === 'skills');
   const isSidebar = doc.templateId === 'sidebar-dark';
   const headerClass = `cv-header ${doc.templateId === 'header-band' || doc.templateId === 'leadership' ? 'band-header' : ''} ${doc.templateId === 'tech' ? 'tech-header' : ''}`;
   const header = (
@@ -43,7 +52,7 @@ export function CVPreview({
         <h1
           contentEditable
           suppressContentEditableWarning
-          onBlur={(event) => onUpdateBasics('name', event.currentTarget.textContent || '')}
+          onBlur={saveEdited('name', 'Your Name')}
           title="Click to edit name"
         >
           {profile.basics.name || 'Your Name'}
@@ -52,7 +61,7 @@ export function CVPreview({
           className="cv-headline"
           contentEditable
           suppressContentEditableWarning
-          onBlur={(event) => onUpdateBasics('headline', event.currentTarget.textContent || '')}
+          onBlur={saveEdited('headline', 'Professional headline')}
           title="Click to edit headline"
         >
           {profile.basics.headline || 'Professional headline'}
@@ -66,8 +75,8 @@ export function CVPreview({
             profile.basics.website,
           ]
             .filter(Boolean)
-            .map((value) => (
-              <span key={value}>{value}</span>
+            .map((value, index) => (
+              <span key={`${index}-${value}`}>{value}</span>
             ))}
         </div>
       </div>
@@ -79,7 +88,11 @@ export function CVPreview({
       <p
         contentEditable
         suppressContentEditableWarning
-        onBlur={(event) => onUpdateSummary(event.currentTarget.textContent || '')}
+        onBlur={(event) => {
+          // innerText keeps the line breaks the user typed; textContent would merge the lines.
+          const value = event.currentTarget.innerText.trim();
+          if (value !== profile.summary.trim()) onUpdateSummary(value);
+        }}
         title="Click to edit summary"
       >
         {profile.summary}
@@ -177,18 +190,14 @@ export function CVPreview({
             {profile.basics.photoDataUrl && doc.showPhoto !== false && (
               <img className="cv-photo sidebar-photo" src={profile.basics.photoDataUrl} alt="Profile" />
             )}
-            <h1
-              contentEditable
-              suppressContentEditableWarning
-              onBlur={(event) => onUpdateBasics('name', event.currentTarget.textContent || '')}
-            >
+            <h1 contentEditable suppressContentEditableWarning onBlur={saveEdited('name', 'Your Name')}>
               {profile.basics.name || 'Your Name'}
             </h1>
             <p
               className="sidebar-headline"
               contentEditable
               suppressContentEditableWarning
-              onBlur={(event) => onUpdateBasics('headline', event.currentTarget.textContent || '')}
+              onBlur={saveEdited('headline', 'Professional headline')}
             >
               {profile.basics.headline || 'Professional headline'}
             </p>
@@ -201,8 +210,8 @@ export function CVPreview({
                 profile.basics.website,
               ]
                 .filter(Boolean)
-                .map((value) => (
-                  <span key={value}>{value}</span>
+                .map((value, index) => (
+                  <span key={`${index}-${value}`}>{value}</span>
                 ))}
             </div>
             {skillSection}

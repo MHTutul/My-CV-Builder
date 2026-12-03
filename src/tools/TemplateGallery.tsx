@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { CvDocument } from '../types';
 import { TEMPLATES, makeId } from '../data';
+import { normalizeTemplate } from '../state';
 import { downloadJSON, slugify } from '../utils';
 import type { AdvancedToolsProps } from './toolTypes';
 import { clone } from '../lib/files';
@@ -14,10 +14,8 @@ export function TemplateGallery({
 }: Pick<AdvancedToolsProps, 'state' | 'setState' | 'doc' | 'updateDoc' | 'onNotice'>) {
   const [templateName, setTemplateName] = useState('My reusable template');
   const [publicToken, setPublicToken] = useState('');
-  const [galleryLoading, setGalleryLoading] = useState(false);
-  const [publicTemplates, setPublicTemplates] = useState<
-    { id: string; description: string; url: string; filename: string }[]
-  >([]);
+  const [gistLink, setGistLink] = useState('');
+  const [gistLoading, setGistLoading] = useState(false);
   const saved = state.savedTemplates || [];
 
   const saveCurrent = () => {
@@ -47,20 +45,15 @@ export function TemplateGallery({
 
   const importTemplate = async (file: File) => {
     try {
-      const parsed = JSON.parse(await file.text()) as {
-        name?: string;
-        templateId?: string;
-        theme?: CvDocument['theme'];
-        designElements?: CvDocument['designElements'];
-      };
-      if (!parsed.theme || !Array.isArray(parsed.designElements))
-        throw new Error('The file does not look like a CV Studio template.');
+      // Validated like any other imported data, so a broken file cannot break the designer.
+      const template = normalizeTemplate(JSON.parse(await file.text()));
+      if (!template) throw new Error('The file does not look like a CV Studio template.');
       const item = {
-        id: makeId(),
-        name: parsed.name || file.name.replace(/\.cvtemplate\.json$/i, ''),
-        templateId: parsed.templateId || 'custom',
-        theme: parsed.theme,
-        designElements: parsed.designElements,
+        ...template,
+        name:
+          template.name === 'Imported template'
+            ? file.name.replace(/\.cvtemplate\.json$/i, '')
+            : template.name,
       };
       setState((previous) => ({ ...previous, savedTemplates: [...(previous.savedTemplates || []), item] }));
       onNotice('Template imported. It is saved locally and can be applied to any CV.');
@@ -69,74 +62,33 @@ export function TemplateGallery({
     }
   };
 
-  const browsePublic = async () => {
-    setGalleryLoading(true);
-    try {
-      const response = await fetch('https://api.github.com/gists/public?per_page=100', {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
-      if (!response.ok) throw new Error(`GitHub template gallery request failed (${response.status}).`);
-      const gists = (await response.json()) as {
-        id: string;
-        description?: string;
-        html_url: string;
-        files: Record<string, { filename?: string }>;
-      }[];
-      setPublicTemplates(
-        gists
-          .flatMap((gist) =>
-            Object.keys(gist.files || {})
-              .filter((name) => name.endsWith('.cvtemplate.json'))
-              .map((filename) => ({
-                id: gist.id,
-                description: gist.description || 'Community template',
-                url: gist.html_url,
-                filename,
-              })),
-          )
-          .slice(0, 12),
-      );
-      if (
-        !gists.some((gist) => Object.keys(gist.files || {}).some((name) => name.endsWith('.cvtemplate.json')))
-      )
-        onNotice(
-          'No public CV Studio templates were found in the latest public Gist page. You can import a template file or publish one.',
-        );
-    } catch (error) {
-      onNotice(error instanceof Error ? error.message : 'Could not browse public templates.');
-    } finally {
-      setGalleryLoading(false);
+  // GitHub has no search for public Gists by file type, so templates are shared by link.
+  const importFromGist = async () => {
+    const gistId = gistLink.trim().match(/([0-9a-f]{20,})\/?(?:#.*)?$/i)?.[1];
+    if (!gistId) {
+      onNotice('Paste a Gist link such as https://gist.github.com/name/1a2b3c… or just its ID.');
+      return;
     }
-  };
-
-  const loadPublic = async (gistId: string, filename: string) => {
+    setGistLoading(true);
     try {
       const response = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
         headers: { Accept: 'application/vnd.github+json' },
       });
-      if (!response.ok) throw new Error('Could not load this public template.');
-      const gist = (await response.json()) as { files: Record<string, { content?: string }> };
-      const content = gist.files?.[filename]?.content;
-      if (!content) throw new Error('This template file has no readable content.');
-      const parsed = JSON.parse(content) as {
-        name?: string;
-        templateId?: string;
-        theme?: CvDocument['theme'];
-        designElements?: CvDocument['designElements'];
-      };
-      if (!parsed.theme || !Array.isArray(parsed.designElements))
-        throw new Error('The public file is not a valid CV Studio template.');
-      const item = {
-        id: makeId(),
-        name: parsed.name || filename,
-        templateId: parsed.templateId || 'custom',
-        theme: parsed.theme,
-        designElements: parsed.designElements,
-      };
+      if (!response.ok) throw new Error(`Could not load this Gist (${response.status}).`);
+      const gist = (await response.json()) as { files?: Record<string, { content?: string }> };
+      const [filename, file] =
+        Object.entries(gist.files || {}).find(([name]) => name.endsWith('.cvtemplate.json')) || [];
+      if (!filename || !file?.content) throw new Error('This Gist has no .cvtemplate.json file.');
+      const template = normalizeTemplate(JSON.parse(file.content));
+      if (!template) throw new Error('The Gist file is not a valid CV Studio template.');
+      const item = { ...template, name: template.name === 'Imported template' ? filename : template.name };
       setState((previous) => ({ ...previous, savedTemplates: [...(previous.savedTemplates || []), item] }));
-      onNotice(`Imported “${item.name}” from a public Gist. Review its content before using it.`);
+      setGistLink('');
+      onNotice(`Imported “${item.name}” from a public Gist. Review it before using it.`);
     } catch (error) {
       onNotice(error instanceof Error ? error.message : 'Could not import the public template.');
+    } finally {
+      setGistLoading(false);
     }
   };
 
@@ -145,6 +97,15 @@ export function TemplateGallery({
       onNotice('Enter a GitHub token with gist permission to publish a template.');
       return;
     }
+    const hasText = doc.designElements.some((element) => element.kind === 'text' && element.text?.trim());
+    if (
+      !window.confirm(
+        `Publish this design publicly? Anyone can see it.${hasText ? ' Free text you typed on the canvas is included, so remove anything personal first.' : ''} Photos and pictures are removed before publishing; fields like your name are not included.`,
+      )
+    )
+      return;
+    // A template is a look, not a person: never publish pictures (often the user's own photo).
+    const designElements = doc.designElements.map(({ imageDataUrl: _image, ...element }) => element);
     try {
       const body = {
         description: `CV Studio template: ${templateName.trim() || doc.templateId}`,
@@ -157,7 +118,7 @@ export function TemplateGallery({
                 name: templateName.trim() || doc.templateId,
                 templateId: doc.templateId,
                 theme: doc.theme,
-                designElements: doc.designElements,
+                designElements,
               },
               null,
               2,
@@ -333,39 +294,27 @@ export function TemplateGallery({
           <button className="button button-primary" onClick={() => void publishCurrent()}>
             Publish current template publicly
           </button>
-          <button
-            className="button button-light"
-            onClick={() => void browsePublic()}
-            disabled={galleryLoading}
-          >
-            {galleryLoading ? 'Loading public gallery…' : 'Browse recent public templates'}
-          </button>
         </div>
         <p className="tool-warning">
           Public Gists are not moderated by CV Studio and may be visible to anyone. Inspect a template before
           applying it. The app itself does not host a central gallery.
         </p>
-        {publicTemplates.length > 0 && (
-          <div className="saved-template-list">
-            {publicTemplates.map((item) => (
-              <div className="saved-template-row" key={`${item.id}-${item.filename}`}>
-                <div>
-                  <strong>{item.filename}</strong>
-                  <small>{item.description}</small>
-                </div>
-                <button
-                  className="button button-small button-light"
-                  onClick={() => void loadPublic(item.id, item.filename)}
-                >
-                  Import
-                </button>
-                <a href={item.url} target="_blank" rel="noreferrer">
-                  View
-                </a>
-              </div>
-            ))}
-          </div>
-        )}
+        <label className="form-field top-gap">
+          <span>Import a template someone shared with you (Gist link or ID)</span>
+          <input
+            className="text-input"
+            value={gistLink}
+            onChange={(event) => setGistLink(event.target.value)}
+            placeholder="https://gist.github.com/…"
+          />
+        </label>
+        <button
+          className="button button-light"
+          onClick={() => void importFromGist()}
+          disabled={gistLoading || !gistLink.trim()}
+        >
+          {gistLoading ? 'Importing…' : 'Import from Gist'}
+        </button>
       </div>
     </div>
   );

@@ -1,12 +1,23 @@
 import { useState } from 'react';
-import { fileToDataUrl, dataUrlParts } from '../../lib/files';
+import { dataUrlParts } from '../../lib/files';
+import { resizeImageToDataUrl } from '../../utils';
 import { generateLetter, generateSop } from '../../lib/writing';
 import type { ToolTabProps } from '../toolTypes';
+
+/** Current Claude models; the first is the default. */
+const AI_MODELS = [
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (best quality)' },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster, lower cost)' },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest, lowest cost)' },
+] as const;
+type AiModel = (typeof AI_MODELS)[number]['id'];
+/** Models that accept server-side fallbacks, so a safety decline is retried on another model. */
+const FALLBACK_MODELS: readonly AiModel[] = ['claude-opus-5-5', 'claude-sonnet-5-5'];
 
 export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }: ToolTabProps) {
   const { aiTask, setAiTask, referenceImage, setReferenceImagePreview } = shared;
   const [aiKey, setAiKey] = useState('');
-  const [aiModel, setAiModel] = useState('claude-3-5-haiku-latest');
+  const [aiModel, setAiModel] = useState<AiModel>(AI_MODELS[0].id);
   const [aiConsent, setAiConsent] = useState(false);
   const [aiText, setAiText] = useState(doc.coverLetter || '');
   const [aiResult, setAiResult] = useState('');
@@ -20,37 +31,51 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
       throw new Error('Enter your Anthropic API key first. It is held in memory for this session only.');
     if (!aiConsent)
       throw new Error('Confirm that you want to send the displayed content to Anthropic before continuing.');
-    const content: Array<Record<string, unknown>> = [];
+    // Loaded on first use so people who never use AI do not download the SDK.
+    const { default: Anthropic } = await import('@anthropic-ai/sdk');
+    // The key belongs to the person using this browser and is never stored; see the warning in the UI.
+    const client = new Anthropic({ apiKey: aiKey.trim(), dangerouslyAllowBrowser: true });
+    const content: Array<
+      | { type: 'text'; text: string }
+      | { type: 'image'; source: { type: 'base64'; media_type: 'image/jpeg'; data: string } }
+    > = [];
     if (image)
-      content.push({
-        type: 'image',
-        source: { type: 'base64', media_type: image.mediaType, data: image.data },
-      });
+      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image.data } });
     content.push({ type: 'text', text: prompt });
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': aiKey.trim(),
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model: aiModel.trim() || 'claude-3-5-haiku-latest',
-        max_tokens: 1800,
+    try {
+      const useFallbacks = FALLBACK_MODELS.includes(aiModel);
+      const response = await client.beta.messages.create({
+        model: aiModel,
+        max_tokens: 16000,
         messages: [{ role: 'user', content }],
-      }),
-    });
-    const result = (await response.json()) as {
-      content?: { type: string; text?: string }[];
-      error?: { message?: string };
-    };
-    if (!response.ok) throw new Error(result.error?.message || `AI request failed (${response.status}).`);
-    return (result.content || [])
-      .filter((item) => item.type === 'text')
-      .map((item) => item.text || '')
-      .join('\n')
-      .trim();
+        ...(useFallbacks
+          ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+          : {}),
+      });
+      if (response.stop_reason === 'refusal')
+        throw new Error(
+          'The AI declined this request. Try rewording the text or asking for something smaller.',
+        );
+      const text = response.content
+        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+        .join('\n')
+        .trim();
+      if (!text) throw new Error('The AI returned no text. Please try again.');
+      if (response.stop_reason === 'max_tokens')
+        onNotice('The AI reply was cut short because it was very long. Review the end of the draft.');
+      return text;
+    } catch (error) {
+      if (error instanceof Anthropic.AuthenticationError)
+        throw new Error('The API key was not accepted. Check that it was copied completely.');
+      if (error instanceof Anthropic.PermissionDeniedError)
+        throw new Error('This API key is not allowed to use the selected model.');
+      if (error instanceof Anthropic.RateLimitError)
+        throw new Error('Too many AI requests right now. Wait a minute and try again.');
+      if (error instanceof Anthropic.APIConnectionError)
+        throw new Error('Could not reach the AI service. Check your internet connection.');
+      if (error instanceof Anthropic.APIError) throw new Error(`AI request failed: ${error.message}`);
+      throw error;
+    }
   };
   const runAIWriter = async () => {
     setAiBusy(true);
@@ -133,7 +158,9 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
     }
     setAiBusy(true);
     try {
-      const dataUrl = await fileToDataUrl(referenceImage);
+      // Re-encoded as a JPEG no larger than the model needs: BMP/TIFF scans are not accepted by the
+      // API, and phone photos are often several MB.
+      const dataUrl = await resizeImageToDataUrl(referenceImage, 1568, 0.9);
       setReferenceImagePreview(dataUrl);
       const image = dataUrlParts(dataUrl);
       const prompt =
@@ -201,12 +228,14 @@ export function AiTab({ state, doc, updateDoc, updateProfile, onNotice, shared }
           />
         </label>
         <label className="form-field">
-          <span>Model ID</span>
-          <input
-            className="text-input"
-            value={aiModel}
-            onChange={(event) => setAiModel(event.target.value)}
-          />
+          <span>Model</span>
+          <select value={aiModel} onChange={(event) => setAiModel(event.target.value as AiModel)}>
+            {AI_MODELS.map((model) => (
+              <option key={model.id} value={model.id}>
+                {model.label}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="checkbox-row">
           <input

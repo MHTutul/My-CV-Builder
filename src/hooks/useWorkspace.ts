@@ -29,6 +29,10 @@ export function useWorkspace({
   const previousState = useRef<AppState | null>(null);
   const restoringHistory = useRef(false);
   const lastHistoryPush = useRef(0);
+  // False until the saved workspace has been applied. Loading replaces the blank starting state,
+  // and that replacement must not become an undo step: undoing it would bring back the blank
+  // sample workspace and autosave it over the user's CV.
+  const historyArmed = useRef(false);
   const onLoadedRef = useRef(onLoaded);
   onLoadedRef.current = onLoaded;
 
@@ -50,7 +54,8 @@ export function useWorkspace({
   }, []);
 
   useEffect(() => {
-    if (!ready || restoringHistory.current) {
+    if (!ready || !historyArmed.current || restoringHistory.current) {
+      if (ready) historyArmed.current = true;
       restoringHistory.current = false;
       previousState.current = state;
       return;
@@ -88,6 +93,13 @@ export function useWorkspace({
     [state],
   );
   const undo = useCallback(() => stepHistory(undoStack.current, redoStack.current), [stepHistory]);
+  /** Forgets every undo and redo step, e.g. after "Clear all data" so Undo cannot bring it back. */
+  const clearHistory = useCallback(() => {
+    undoStack.current = [];
+    redoStack.current = [];
+    restoringHistory.current = true;
+    setHistorySize({ undo: 0, redo: 0 });
+  }, []);
   const redo = useCallback(() => stepHistory(redoStack.current, undoStack.current), [stepHistory]);
 
   const { language, level } = savePreferences;
@@ -163,6 +175,7 @@ export function useWorkspace({
     historySize,
     undo,
     redo,
+    clearHistory,
     updateProfile,
     updateBasics,
     updateSummary,

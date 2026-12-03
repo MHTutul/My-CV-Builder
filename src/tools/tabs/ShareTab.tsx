@@ -8,7 +8,8 @@ export function ShareTab({ state, doc, onNotice }: ToolTabProps) {
   const [sharePassword, setSharePassword] = useState('');
   const [shareExpiry, setShareExpiry] = useState('');
   const generateShareLink = async () => {
-    const expiresAt = shareExpiry ? new Date(`${shareExpiry}T23:59:59.999Z`).toISOString() : undefined;
+    // End of the chosen day in the sender's own time zone (a "Z" here made links expire early or late).
+    const expiresAt = shareExpiry ? new Date(`${shareExpiry}T23:59:59.999`).toISOString() : undefined;
     const payload = { profile: state.profile, document: doc, expiresAt };
     const encoded = sharePassword
       ? encodeShareData(await encryptSnapshot(payload, sharePassword))

@@ -20,7 +20,7 @@ npm run preview
 
 The app is configured for static hosting with a relative Vite base path, including GitHub Pages project sites. The production build registers a lightweight service worker so the app shell and same-origin assets can be cached for later offline visits.
 
-you just build the app so that I need not run any code locally.
+You do not need to run anything locally to use the app: every push to `main` (or `Boss`) is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`. Enable it once under **Settings → Pages → Source: GitHub Actions**.
 
 ## Included in this build
 
@@ -44,11 +44,11 @@ This is a runnable first implementation, not every item in the full planning bri
 - PDF export uses the browser's print dialog. Select **Save as PDF** and enable background graphics if you want coloured template bands.
 - The job match is a simple offline keyword comparison, not a real ATS simulation. Scholarship timing is descriptive; verify current eligibility and deadlines on official programme pages.
 - Bangla support is partial: navigation and selected labels are translated and speech uses the Bangla locale, but several editor panels and generated CV headings remain English. Full UI translation, bilingual job packs, and print QA using bundled Bangla fonts still need dedicated testing.
-- AI writing and image-style suggestions require the user to bring an Anthropic API key and explicitly consent; direct browser API access is convenient for personal use but not recommended for a public production deployment. Encrypted portable share URLs and encrypted GitHub Gist backup are available, but there is no first-party hosted backend, cloud account, automatic multi-device sync, or server-side access/expiry enforcement. OCR, cover letters/SOPs and an application deadline calendar are included; scholarship deadlines are not live and must be verified on official sites.
+- AI writing and image-style suggestions use the official Anthropic SDK and require the user to bring an Anthropic API key and explicitly consent; direct browser API access is convenient for personal use but not recommended for a public production deployment. Encrypted portable share URLs and encrypted GitHub Gist backup are available, but there is no first-party hosted backend, cloud account, automatic multi-device sync, or server-side access/expiry enforcement. OCR, cover letters/SOPs and an application deadline calendar are included; scholarship deadlines are not live and must be verified on official sites.
 
 ## Privacy and data
 
-Profile, CV versions, saved templates and application notes stay in browser storage. Use **Save project** to download a `.cvstudio.json` backup. Use **Settings \& data** to open a project, switch work level, reset to a blank profile or clear local data. Imported files are parsed in the browser. The app does not contain analytics or an AI API integration.
+Profile, CV versions, saved templates and application notes stay in browser storage. Use **Save project** to download a `.cvstudio.json` backup. Use **Settings \& data** to open a project, switch work level, reset to a blank profile or clear local data. Imported files are parsed in the browser. The app contains no analytics. The optional AI tab sends the text or image shown to Anthropic only after the user enters their own API key, ticks the consent box and presses an AI button. Importing a CV or a shared link over an existing profile first saves a restore point in **More tools → Versions**.
 
 ## Deployment
 
@@ -66,5 +66,4 @@ The most useful next steps before a public launch are:
 2. Replace heuristic page estimation with measurement from the rendered print layout, then add reviewed content-priority controls for optional trimming. Auto-fit currently compresses spacing and estimates page count; it never silently deletes content.
 3. Improve imported-template reconstruction. Image analysis estimates dominant colours and broad layout; AI vision can suggest a palette and layout category. Neither promises pixel-perfect reconstruction. PDF/DOCX import extracts content and uses only approximate layout inference.
 4. For public AI use, add a secure server-side proxy with rate limits and a documented retention policy instead of exposing API keys in the browser.
-5. can you make it so that it can only be used by email authentication with just.edu.bd domain with at most two hardware device
-6. if you think some of the workflow, design or code is not optimized and production garde, modify it.
+5. Restrict sign-in to `@just.edu.bd` email addresses with at most two devices per account. This cannot be enforced by a static GitHub Pages site (anything checked only in the browser can be bypassed); it needs a hosted auth service such as Firebase Authentication or Supabase with a small server-side device registry.
