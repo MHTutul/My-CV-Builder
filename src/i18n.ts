@@ -20,6 +20,7 @@ export const BN: Record<string, string> = {
   'Waiting to be sent; it is sent automatically when you are online.':
     'পাঠানোর অপেক্ষায়; অনলাইনে এলে নিজে থেকেই পাঠানো হবে।',
   'Change email': 'ইমেইল বদলান',
+  'Or download the Windows installer (.exe)': 'অথবা Windows ইনস্টলার (.exe) ডাউনলোড করুন',
   'This is the only CV of': 'এটি একমাত্র CV:',
   'Changes are saved to their details. With more CVs, you can change one CV on its own.':
     'পরিবর্তনগুলো তাঁর সংরক্ষিত তথ্যে জমা হয়। একাধিক CV থাকলে একটি CV আলাদাভাবে বদলাতে পারবেন।',

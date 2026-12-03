@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createFreshState } from '../state';
 import { clearAppState } from '../storage';
+import { onAppClosing } from '../desktop';
 import type { AppPreferences, AppState, CVEntry, CVSection, CvDocument, Person, Profile } from '../types';
 import { canUseFolders, pickFolder, type FolderHandle } from '../library/backends';
 import {
@@ -285,6 +286,23 @@ export function useWorkspace({
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onVisibility);
     };
+  }, [ready, backup]);
+
+  // The Windows app waits for this before closing: write what is still unsaved, then back up.
+  useEffect(() => {
+    if (!ready) return;
+    return onAppClosing(async () => {
+      const target = repo.current;
+      const unsaved = pendingSave.current;
+      if (target && unsaved && !savesPaused.current) {
+        window.clearTimeout(saveTimer.current);
+        await target.save(unsaved);
+        pendingSave.current = null;
+        clearJournal();
+      }
+      lastCloseBackup.current = Date.now();
+      await backup('close');
+    });
   }, [ready, backup]);
 
   // ---- the open CV, its person and what it shows ----

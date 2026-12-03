@@ -3,6 +3,7 @@ import { downloadBlob, slugify } from '../../utils';
 import { encryptSnapshot, encodeShareData } from '../../lib/crypto';
 import { buildSharePayload } from '../../share';
 import type { ToolTabProps } from '../toolTypes';
+import { isDesktop, PUBLIC_APP_URL } from '../../desktop';
 
 export function ShareTab({ profile, doc, onNotice }: ToolTabProps) {
   const [shareUrl, setShareUrl] = useState('');
@@ -16,7 +17,11 @@ export function ShareTab({ profile, doc, onNotice }: ToolTabProps) {
       ? encodeShareData(await encryptSnapshot(payload, sharePassword))
       : encodeShareData(payload);
     const key = sharePassword ? 'cvshareenc' : 'cvshare';
-    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${key}=${encoded}`;
+    // From the Windows app the link must open the web app, which anyone can reach.
+    const base = isDesktop()
+      ? PUBLIC_APP_URL
+      : `${window.location.origin}${window.location.pathname}${window.location.search}`;
+    const url = `${base}#${key}=${encoded}`;
     setShareUrl(url);
     if (url.length > 12000)
       onNotice(

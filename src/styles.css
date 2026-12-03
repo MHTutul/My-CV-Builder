@@ -6412,3 +6412,9 @@ a {
   color: var(--muted, #68738a);
   font-size: 0.86em;
 }
+
+.install-card .install-download {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}

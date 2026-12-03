@@ -2,7 +2,20 @@
 
 Each version gets a section headed `## <version>` (the version in `package.json`). When a new version reaches `main`, the release workflow publishes a GitHub release with that section as its notes.
 
-## 2.0.0
+## 2.1.0
+
+CV Studio now has a **Windows installer**: download `CV-Studio-Setup-2.1.0.exe` below and run it.
+
+- Installs for the current user without administrator rights, with Start menu and desktop shortcuts; you can choose the folder.
+- Works fully offline, including text recognition (OCR) in English and Bangla.
+- Updates itself: new versions download in the background and the app offers **Update now**.
+- Asks for an email address the first time it opens, like the web app.
+- Saves unsaved changes and makes a backup every time the window is closed. Your CVs are kept when the app is uninstalled.
+- Voice typing in the Windows app uses Windows' own voice typing (Windows key + H).
+
+Windows may say "Windows protected your PC" because the installer is not code-signed. Choose **More info**, then **Run anyway**.
+
+The web app shows a download link for the installer to visitors on Windows. Share links made in the Windows app open the web version, so anyone can view them.
 
 CV Studio 2.0: a standalone, offline, installable CV builder. Open https://mhtutul.github.io/My-CV-Builder/ and use **Install** (or _Add to Home Screen_ on phones). Nothing else to install.
 

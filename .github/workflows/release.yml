@@ -1,7 +1,9 @@
 name: Release
 
 # Publishes a GitHub release when the version in package.json changes on main.
-# The notes are the matching "## <version>" section of CHANGELOG.md.
+# The notes are the matching "## <version>" section of CHANGELOG.md. The Windows installer
+# (CV-Studio-Setup-<version>.exe) is then built on Windows and attached to the release, together
+# with the files the installed app reads to update itself.
 on:
   push:
     branches: [main]
@@ -17,6 +19,10 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+      version: ${{ steps.publish.outputs.version }}
+      installer: ${{ steps.publish.outputs.installer }}
     steps:
       # actions/checkout cannot check out SHA-256 repositories (this one is), so fetch directly.
       - name: Check out repository
@@ -29,13 +35,20 @@ jobs:
             fetch -q --depth 1 origin "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
       - name: Publish release for a new version
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./package.json').version")
           tag="v${version}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists; nothing to do."
+            # Build the installer if an earlier run did not attach it.
+            exes=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '[.assets[].name | select(endswith(".exe"))] | length')
+            if [ "$exes" = "0" ]; then echo "installer=true" >> "$GITHUB_OUTPUT"; fi
+            echo "Release $tag already exists."
             exit 0
           fi
           # The section for this version: from its heading up to the next version heading.
@@ -50,4 +63,50 @@ jobs:
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "CV Studio ${version}" --notes-file notes.md --latest
+          echo "installer=true" >> "$GITHUB_OUTPUT"
           echo "Published $tag"
+
+  windows-installer:
+    needs: release
+    if: needs.release.outputs.installer == 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+            fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - name: Build the app
+        env:
+          VITE_INSTALL_RELAY_URL: ${{ vars.INSTALL_RELAY_URL }}
+        run: |
+          npm ci
+          npm run build
+      - name: Build the Windows installer
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run prepare-app
+          npx electron-builder --win nsis --publish never -c.extraMetadata.version=${{ needs.release.outputs.version }}
+      - name: Attach the installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: desktop/release
+        run: |
+          ls -la
+          gh release upload "${{ needs.release.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --clobber \
+            CV-Studio-Setup-*.exe CV-Studio-Setup-*.exe.blockmap latest.yml

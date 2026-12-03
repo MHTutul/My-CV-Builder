@@ -6,7 +6,7 @@ import { isValidEmail as appIsValidEmail } from '../src/registration';
 const env = {
   GITHUB_TOKEN: 'token',
   LIST_REPO: 'owner/list',
-  ALLOWED_ORIGIN: 'https://owner.github.io',
+  ALLOWED_ORIGIN: 'https://owner.github.io, app://cv-studio',
 };
 
 /** A fake GitHub contents API holding one file. */
@@ -35,7 +35,7 @@ function fakeGitHub(initial?: string, conflicts = 0) {
   return { state, fetcher };
 }
 
-function post(body: unknown, origin = env.ALLOWED_ORIGIN) {
+function post(body: unknown, origin = 'https://owner.github.io') {
   return new Request('https://relay.example/', {
     method: 'POST',
     headers: { Origin: origin, 'Content-Type': 'application/json' },
@@ -93,10 +93,16 @@ describe('install list relay', () => {
     const call = (request: Request) => relay.fetch(request, env, {}, github.fetcher) as Promise<Response>;
 
     const preflight = await call(
-      new Request('https://relay.example/', { method: 'OPTIONS', headers: { Origin: env.ALLOWED_ORIGIN } }),
+      new Request('https://relay.example/', {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://owner.github.io' },
+      }),
     );
     expect(preflight.status).toBe(204);
-    expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(env.ALLOWED_ORIGIN);
+    expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe('https://owner.github.io');
+    const desktop = await call(post({ email: 'desk@x.com' }, 'app://cv-studio'));
+    expect(desktop.status).toBe(200);
+    expect(desktop.headers.get('Access-Control-Allow-Origin')).toBe('app://cv-studio');
 
     expect((await call(post({ email: 'a@x.com' }, 'https://evil.example'))).status).toBe(403);
     expect((await call(post({ email: 'not-an-email' }))).status).toBe(400);

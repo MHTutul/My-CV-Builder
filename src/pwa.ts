@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { desktop } from './desktop';
 
 /**
  * Installing and updating CV Studio as an app.
@@ -56,6 +57,13 @@ function askForOcrFiles() {
 
 /** Called once at start-up (production builds only). */
 export function startPwa() {
+  // The Windows app has every file on the computer and updates itself; no service worker needed.
+  const app = desktop();
+  if (app) {
+    set({ installed: true, offlineReady: true, ocrOffline: true });
+    app.onUpdateReady(() => set({ updateReady: true }));
+    return;
+  }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone();
   set({ installed: standalone(), iosHint: ios });
 
@@ -121,6 +129,11 @@ export async function installApp(): Promise<boolean> {
 
 /** Switches to the new version that is waiting (the page reloads). */
 export function applyUpdate() {
+  const app = desktop();
+  if (app) {
+    app.installUpdate();
+    return;
+  }
   const waiting = registration?.waiting;
   if (!waiting) {
     window.location.reload();

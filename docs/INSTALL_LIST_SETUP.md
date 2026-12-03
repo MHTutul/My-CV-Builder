@@ -31,12 +31,12 @@ holds the token and writes to a **private** repository that only you can see.
    [`relay/install-relay.js`](../relay/install-relay.js) → **Deploy**.
 3. Worker → **Settings** → **Variables and Secrets** → add:
 
-   | Type   | Name             | Value                                          |
-   | ------ | ---------------- | ---------------------------------------------- |
-   | Secret | `GITHUB_TOKEN`   | the token from step 2                          |
-   | Text   | `LIST_REPO`      | `MHTutul/cv-studio-installs`                   |
-   | Text   | `ALLOWED_ORIGIN` | `https://mhtutul.github.io`                    |
-   | Text   | `LIST_FILE`      | `installs.csv` (optional; this is the default) |
+   | Type   | Name             | Value                                                                 |
+   | ------ | ---------------- | --------------------------------------------------------------------- |
+   | Secret | `GITHUB_TOKEN`   | the token from step 2                                                 |
+   | Text   | `LIST_REPO`      | `MHTutul/cv-studio-installs`                                          |
+   | Text   | `ALLOWED_ORIGIN` | `https://mhtutul.github.io,app://cv-studio` (web app and Windows app) |
+   | Text   | `LIST_FILE`      | `installs.csv` (optional; this is the default)                        |
 
 4. Copy the Worker's address, e.g. `https://cv-studio-installs.<your-name>.workers.dev`.
 5. Optional, recommended: Cloudflare → **Security** → **WAF** → **Rate limiting rules**, limit
@@ -62,7 +62,7 @@ email on another device adds nothing; a new email adds a row.
 
 - Only new email addresses are added; the comparison ignores upper/lower case.
 - The device column is only rough, e.g. `Android / installed app`; no names or CV content are sent.
-- The relay accepts requests only from `ALLOWED_ORIGIN`, checks the email format, refuses
+- The relay accepts requests only from the addresses in `ALLOWED_ORIGIN` (the web app and the Windows app), checks the email format, refuses
   oversized requests and slows down repeated requests from one address. Anyone determined could
   still send fake addresses, so treat the list as "who said they use it", not verified accounts.
 - To stop collecting: delete the `INSTALL_RELAY_URL` variable and redeploy, or delete the Worker.

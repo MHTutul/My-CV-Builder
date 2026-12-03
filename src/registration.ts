@@ -115,6 +115,7 @@ export function deviceLabel(): string {
             : /Linux/i.test(agent)
               ? 'Linux'
               : 'Other';
+  if (globalThis.window?.cvStudioDesktop) return `${system} / desktop app`;
   const installed =
     globalThis.matchMedia?.('(display-mode: standalone)').matches ||
     (globalThis.navigator as (Navigator & { standalone?: boolean }) | undefined)?.standalone === true;

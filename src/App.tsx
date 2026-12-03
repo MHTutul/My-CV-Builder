@@ -1,3 +1,4 @@
+import { isDesktop } from './desktop';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PageSize } from './types';
 import type { CSSProperties, ChangeEvent } from 'react';
@@ -75,6 +76,10 @@ import { ApplicationsPage } from './pages/ApplicationsPage';
 import { CommandPalette } from './modals/CommandPalette';
 import { ShortcutsModal } from './modals/ShortcutsModal';
 import { SettingsModal } from './modals/SettingsModal';
+
+/** The newest Windows installer is attached to the latest GitHub release. */
+const WINDOWS_DOWNLOAD_URL = 'https://github.com/MHTutul/My-CV-Builder/releases/latest';
+const onWindowsWeb = typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent) && !isDesktop();
 
 /** Larger files are almost never CVs and can freeze the tab while being parsed. */
 const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
@@ -779,6 +784,11 @@ function App() {
       webkitSpeechRecognition?: RecognitionConstructor;
     };
     const RecognitionApi = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (isDesktop()) {
+      // The browser voice service is not available in the Windows app; Windows has its own.
+      setNotice('For voice typing in the Windows app, click in the box and press the Windows key + H.');
+      return;
+    }
     if (!RecognitionApi) {
       setNotice('Voice typing is not supported in this browser. Try the microphone on your phone keyboard.');
       return;
@@ -1036,7 +1046,7 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-spacer" />
-        {!pwa.installed && (pwa.canInstall || pwa.iosHint) && (
+        {!pwa.installed && (pwa.canInstall || pwa.iosHint || onWindowsWeb) && (
           <div className="install-card">
             <strong>{t('Install CV Studio')}</strong>
             {pwa.canInstall ? (
@@ -1056,11 +1066,21 @@ function App() {
                   {t('Install app')}
                 </button>
               </>
-            ) : (
+            ) : pwa.iosHint ? (
               <p>
                 On iPhone or iPad: tap the Share button in Safari, then <b>{t('Add to Home Screen')}</b>. It
                 then works without internet.
               </p>
+            ) : null}
+            {onWindowsWeb && (
+              <a
+                className="welcome-link install-download"
+                href={WINDOWS_DOWNLOAD_URL}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('Or download the Windows installer (.exe)')}
+              </a>
             )}
           </div>
         )}
@@ -2088,7 +2108,13 @@ function App() {
       {choiceRequest && <ChoiceDialog request={choiceRequest} onDone={() => setChoiceRequest(null)} />}
       {showSettings && (
         <SettingsModal
-          storageLabel={storage.kind === 'folder' ? `the folder “${storage.label}”` : 'this browser'}
+          storageLabel={
+            storage.kind === 'folder'
+              ? `the folder “${storage.label}”`
+              : isDesktop()
+                ? 'the app’s own storage'
+                : 'this browser'
+          }
           onOpenLibrary={() => {
             setShowSettings(false);
             setPage('people');

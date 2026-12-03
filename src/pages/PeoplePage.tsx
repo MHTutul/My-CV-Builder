@@ -1,3 +1,4 @@
+import { isDesktop } from '../desktop';
 import { t } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { createSection, emptyEntry } from '../data';
@@ -234,7 +235,10 @@ export function PeoplePage({
                 </>
               ) : (
                 <>
-                  In this browser on this computer. Nothing is uploaded.
+                  {isDesktop()
+                    ? 'In the app’s own storage on this computer.'
+                    : 'In this browser on this computer.'}{' '}
+                  Nothing is uploaded.
                   {storage.canUseFolders
                     ? ' To keep the files in a folder you can see and back up, choose a folder.'
                     : ' Saving to a folder needs Chrome or Edge on a computer; use backups to move your data.'}

@@ -9,7 +9,8 @@
  *   GITHUB_TOKEN   secret: fine-grained token with "Contents: Read and write" on the list repo only
  *   LIST_REPO      text:   owner/name of the PRIVATE repository, e.g. MHTutul/cv-studio-installs
  *   LIST_FILE      text:   optional, path of the CSV file (default installs.csv)
- *   ALLOWED_ORIGIN text:   the app's address, e.g. https://mhtutul.github.io
+ *   ALLOWED_ORIGIN text:   where the app runs, comma-separated, e.g.
+ *                          https://mhtutul.github.io,app://cv-studio  (web app, Windows app)
  *
  * Setup steps are in docs/INSTALL_LIST_SETUP.md.
  */
@@ -145,10 +146,15 @@ function reply(status, body, origin) {
 
 export default {
   async fetch(request, env, _context, fetcher = fetch) {
-    const allowed = (env.ALLOWED_ORIGIN || '').replace(/\/+$/, '');
+    const origins = String(env.ALLOWED_ORIGIN || '')
+      .split(',')
+      .map((item) => item.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
     const origin = request.headers.get('Origin') || '';
-    if (!allowed || !env.LIST_REPO || !env.GITHUB_TOKEN)
-      return reply(500, { error: 'The relay is not set up yet.' }, allowed || '*');
+    // CORS answers name the asking origin when it is one of the app's, otherwise the first one.
+    const allowed = origins.includes(origin) ? origin : origins[0] || '*';
+    if (!origins.length || !env.LIST_REPO || !env.GITHUB_TOKEN)
+      return reply(500, { error: 'The relay is not set up yet.' }, allowed);
     if (origin !== allowed) return reply(403, { error: 'Not allowed.' }, allowed);
     if (request.method === 'OPTIONS') return reply(204, null, allowed);
     if (request.method !== 'POST') return reply(405, { error: 'Use POST.' }, allowed);

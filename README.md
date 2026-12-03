@@ -8,6 +8,7 @@ CV Studio is a private CV and resume builder for students and first-time job see
 
 Nothing has to be installed by hand: no npm, no Node.js, no downloads.
 
+- **Windows installer:** download `CV-Studio-Setup-<version>.exe` from the [latest release](https://github.com/MHTutul/My-CV-Builder/releases/latest) and run it. It installs for the current user (no administrator rights), adds Start menu and desktop shortcuts, works fully offline and updates itself from new releases. Windows may show "Windows protected your PC" because the installer is not code-signed: choose **More info → Run anyway**.
 - **Windows, Mac, Linux, Chromebook (Chrome or Edge):** open the link above and press **Install app** in the sidebar (or the install icon in the address bar). CV Studio then opens from the Start menu, Dock or desktop like any other app.
 - **Android (Chrome):** open the link and choose **Install app**.
 - **iPhone / iPad (Safari):** open the link, tap **Share**, then **Add to Home Screen**.
@@ -87,7 +88,9 @@ The first time the app is opened on a device it asks for an email address (any a
 
 Deployment is automatic: merging into `main` of `MHTutul/My-CV-Builder` publishes the app to https://mhtutul.github.io/My-CV-Builder/ (GitHub Pages, source: GitHub Actions). The relative base path in `vite.config.ts` lets the same build run from any folder.
 
-**Releases:** raise `version` in `package.json` and add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md). When that reaches `main`, the Release workflow publishes the GitHub release `v<version>` with those notes. Merges that keep the version make no release.
+**Releases:** raise `version` in `package.json` and add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md). When that reaches `main`, the Release workflow publishes the GitHub release `v<version>` with those notes, then builds the Windows installer on a Windows machine and attaches it (with `latest.yml`, which installed apps read to update themselves). Merges that keep the version make no release.
+
+**Windows app (`desktop/`):** an Electron window around the same built web app, served from its own `app://cv-studio` address so storage, folders and offline text recognition work as in Chrome. Data is kept in `%APPDATA%\CV Studio` (or the folder the user chooses) and is not removed when the app is uninstalled. Before the window closes the app writes unsaved changes and makes its closing backup. Local test: `npm run build`, then `cd desktop && npm install && npm start`.
 
 ## Designs
 
