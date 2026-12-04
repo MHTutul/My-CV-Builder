@@ -318,7 +318,8 @@ export async function resizeImageToDataUrl(file: Blob, maxSize = 640, quality = 
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('Image resizing is not supported in this browser.');
+    if (!context)
+      throw new Error('This browser cannot resize pictures. Use Chrome or Edge, or the CV Studio app.');
     // JPEG has no transparency; paint white so transparent PNGs do not turn black.
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -754,7 +755,10 @@ async function parseLinkedInZip(file: File): Promise<Profile> {
 
 function parseEuropassXml(text: string): Profile {
   const xml = new DOMParser().parseFromString(text, 'application/xml');
-  if (xml.querySelector('parsererror')) throw new Error('The XML file could not be parsed.');
+  if (xml.querySelector('parsererror'))
+    throw new Error(
+      'This Word file could not be read. Open it in Word, save it again as .docx, and import it again.',
+    );
   const local = (element: Element) =>
     (element.localName || element.tagName.split(':').pop() || '').toLowerCase();
   const textOf = (element: Element | null | undefined) =>
@@ -863,7 +867,8 @@ export async function detectImageStyle(
   canvas.width = 40;
   canvas.height = 40;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new Error('Image analysis is not supported by this browser.');
+  if (!context)
+    throw new Error('This browser cannot read pictures. Use Chrome or Edge, or the CV Studio app.');
   context.drawImage(image, 0, 0, 40, 40);
   const pixels = context.getImageData(0, 0, 40, 40).data;
   const counts = new Map<string, number>();
@@ -931,10 +936,14 @@ export async function readCVFile(
     try {
       raw = JSON.parse(await file.text()) as Record<string, unknown>;
     } catch {
-      throw new Error('This file is not valid JSON. It may be damaged or not a CV Studio file.');
+      throw new Error(
+        'This file is damaged or is not a CV Studio file. Choose the .cvstudio.json backup again, or another backup.',
+      );
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
-      throw new Error('This is not a CV or CV Studio project file.');
+      throw new Error(
+        'This is not a CV or a CV Studio backup. Choose a PDF, Word (.docx) or picture of a CV, or a .cvstudio.json backup.',
+      );
     if ((raw.profile || raw.people) && raw.documents)
       return { state: raw as unknown as AppState, note: 'Project opened.' };
     if (raw.basics && typeof raw.basics === 'object') {
@@ -1177,7 +1186,9 @@ export function slugify(value: string) {
 
 export async function decryptShareData(envelopeText: string, passphrase: string): Promise<unknown> {
   if (!globalThis.crypto?.subtle)
-    throw new Error('Password-protected share links require HTTPS or localhost.');
+    throw new Error(
+      'Password-protected links only open from a secure address (https). Open the link exactly as it was sent, or use the CV Studio app.',
+    );
   const envelope = JSON.parse(envelopeText) as {
     version: number;
     salt: string;
@@ -1186,7 +1197,9 @@ export async function decryptShareData(envelopeText: string, passphrase: string)
     iterations?: number;
   };
   if (envelope.version !== 1 || !envelope.salt || !envelope.iv || !envelope.ciphertext)
-    throw new Error('This protected share link is not supported.');
+    throw new Error(
+      'This protected link was made by a different version and cannot be opened. Ask the sender to make a new link.',
+    );
   const fromBase64 = (value: string) => {
     const binary = atob(value);
     const bytes = new Uint8Array(binary.length);
@@ -1212,11 +1225,18 @@ export async function decryptShareData(envelopeText: string, passphrase: string)
     false,
     ['decrypt'],
   );
-  const clear = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: fromBase64(envelope.iv) },
-    key,
-    fromBase64(envelope.ciphertext),
-  );
+  let clear: ArrayBuffer;
+  try {
+    clear = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: fromBase64(envelope.iv) },
+      key,
+      fromBase64(envelope.ciphertext),
+    );
+  } catch {
+    throw new Error(
+      'The password is not correct, so the CV could not be opened. Check the password with the sender and open the link again.',
+    );
+  }
   return JSON.parse(new TextDecoder().decode(clear)) as unknown;
 }
 

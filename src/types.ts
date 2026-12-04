@@ -203,7 +203,23 @@ export type ShapeKind =
   | 'chevron'
   | 'parallelogram'
   | 'trapezoid'
-  | 'ribbon';
+  | 'ribbon'
+  /** Drawn or reshaped by the user: its outline is in `points`. */
+  | 'custom';
+
+/**
+ * A corner of a custom shape, in percent of the shape's box (0–100). When cx/cy are set, the side
+ * that ends at this corner (coming from the previous corner) is curved, bending towards cx/cy.
+ */
+export interface ShapePoint {
+  x: number;
+  y: number;
+  cx?: number;
+  cy?: number;
+}
+
+/** Shading laid over a shape's colour. */
+export type ShapeShine = 'gloss' | 'soft' | 'shade' | 'edges';
 
 /** Photo colour grading, as CSS filter amounts (1 = unchanged, 0 for hue, sepia and blur). */
 export interface ImageFilters {
@@ -244,6 +260,14 @@ export interface DesignElement {
   /** Second colour for a gradient fill; 'none' forces a solid fill. */
   fill2?: string;
   gradientAngle?: number;
+  /** Gradient shape: along a direction (default) or outwards from the centre. */
+  fillType?: 'linear' | 'radial';
+  /** Optional middle colour of a gradient. */
+  fill3?: string;
+  /** Shading effect over the fill. */
+  shine?: ShapeShine;
+  /** Outline of a custom shape (shape 'custom'). */
+  points?: ShapePoint[];
   strokeStyle?: LineStyle;
   shadow?: ShadowStyle;
   /** Per-element font; the CV theme font when unset. */

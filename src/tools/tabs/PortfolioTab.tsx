@@ -1,3 +1,4 @@
+import { explain } from '../../lib/errors';
 import { useState } from 'react';
 import {
   downloadJSON,
@@ -61,7 +62,15 @@ export function PortfolioTab({ profile, doc, onNotice }: ToolTabProps) {
                       : 'CV image saved. For applications, send the PDF: images cannot be read by hiring software.',
                   ),
                 )
-                .catch((error) => onNotice(error instanceof Error ? error.message : 'PNG export failed.'))
+                .catch((error) =>
+                  onNotice(
+                    explain(
+                      error,
+                      'The picture of the CV could not be made',
+                      'Try again, or use Download PDF.',
+                    ),
+                  ),
+                )
             }
           >
             Download CV as PNG

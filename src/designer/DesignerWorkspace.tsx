@@ -19,7 +19,6 @@ import {
   isEditableField,
   isFillable,
   isTextLike,
-  POLYGONS,
 } from './ElementView';
 import type { EditableField } from './ElementView';
 import {
@@ -37,6 +36,9 @@ import {
 } from './geometry';
 import type { Box, Guides, Handle } from './geometry';
 import { ElementProperties } from './StylePanel';
+import { ShapeGlyph } from './ShapeGlyph';
+import { PointEditor } from './PointEditor';
+import { ShapeDrawer } from './ShapeDrawer';
 import { CvStylePanel } from './CvStylePanel';
 import {
   clearOwnStyle,
@@ -216,20 +218,8 @@ function freeSpot(x: number, w: number, h: number, existing: DesignElement[]): n
 
 /** Small preview drawn on each tray tile. */
 function TrayPreview({ spec }: { spec: ElementSpec }) {
-  const points = spec.kind === 'shape' && spec.shape ? POLYGONS[spec.shape] : undefined;
-  if (points)
-    return (
-      <svg className="dz-tile-polygon" viewBox="0 0 100 100" aria-hidden="true">
-        <polygon points={points} />
-      </svg>
-    );
   if (spec.kind === 'shape' || spec.kind === 'divider')
-    return (
-      <span
-        className={`dz-tile-shape shape-${spec.kind === 'divider' ? 'line' : spec.shape || 'rect'}`}
-        aria-hidden="true"
-      />
-    );
+    return <ShapeGlyph shape={spec.kind === 'divider' ? 'line' : spec.shape || 'rect'} />;
   const glyph: Record<string, string> = {
     text: spec.preset === 'heading' ? 'H' : 'T',
     field: spec.binding === 'name' ? 'Aa' : '≡',
@@ -304,6 +294,7 @@ const TRAY: { title: string; items: [string, ElementSpec][] }[] = [
       ['Slanted', { kind: 'shape', shape: 'parallelogram' }],
       ['Trapezoid', { kind: 'shape', shape: 'trapezoid' }],
       ['Ribbon', { kind: 'shape', shape: 'ribbon' }],
+      ['Draw your own', { kind: 'shape', shape: 'custom' }],
       ['Line', { kind: 'divider' }],
     ],
   },
@@ -512,6 +503,10 @@ export default function DesignerWorkspace({
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [selection, setSelection] = useState<string[]>([]);
   const [editingId, setEditingId] = useState('');
+  /** Drawing a new shape corner by corner. */
+  const [drawing, setDrawing] = useState(false);
+  /** The shape whose corners and sides are being edited on the page. */
+  const [pointsId, setPointsId] = useState('');
   const [draft, setDraftState] = useState<Draft | null>(null);
   const draftRef = useRef<Draft | null>(null);
   const setDraft = useCallback((next: Draft | null) => {
@@ -538,6 +533,9 @@ export default function DesignerWorkspace({
     [view, selection],
   );
   const primary = selectedElements.length === 1 ? selectedElements[0] : null;
+  const pointsElement = pointsId
+    ? elements.find((element) => element.id === pointsId && element.kind === 'shape')
+    : undefined;
   const selectionBox = selectedElements.length ? boundsOf(selectedElements) : null;
 
   // Drop selection entries for elements that no longer exist (deleted, undone, reset).
@@ -588,6 +586,13 @@ export default function DesignerWorkspace({
 
   const addElement = useCallback(
     (spec: ElementSpec, at?: { x: number; y: number }) => {
+      if (spec.kind === 'shape' && spec.shape === 'custom') {
+        // "Draw your own": the user places the corners on the page.
+        setSelection([]);
+        setPointsId('');
+        setDrawing(true);
+        return;
+      }
       const element = createElement(spec, profile, at, elements);
       commit([...elements, element]);
       setSelection([element.id]);
@@ -959,6 +964,8 @@ export default function DesignerWorkspace({
   // ---- keyboard ---------------------------------------------------------------------------
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Drawing and point editing handle their own keys.
+      if (drawing || pointsId) return;
       const target = event.target as HTMLElement | null;
       if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable))
         return;
@@ -1219,7 +1226,41 @@ export default function DesignerWorkspace({
                   }}
                 />
               )}
-              {selectionBox && !editingId && (
+              {drawing && (
+                <ShapeDrawer
+                  pageAspect={page.w / page.h}
+                  onCancel={() => setDrawing(false)}
+                  onFinish={(box, points) => {
+                    const base = createElement(
+                      { kind: 'shape', shape: 'rect' },
+                      profile,
+                      undefined,
+                      elements,
+                    );
+                    const shape: DesignElement = { ...base, ...box, shape: 'custom', points };
+                    commit([...elements, shape]);
+                    setDrawing(false);
+                    setSelection([shape.id]);
+                    // Straight away offer to bend the sides.
+                    setPointsId(shape.id);
+                  }}
+                />
+              )}
+              {pointsElement && (
+                <PointEditor
+                  element={pointsElement}
+                  pageAspect={page.w / page.h}
+                  onChange={(patch) =>
+                    commit(
+                      elements.map((element) =>
+                        element.id === pointsElement.id ? { ...element, ...patch } : element,
+                      ),
+                    )
+                  }
+                  onDone={() => setPointsId('')}
+                />
+              )}
+              {selectionBox && !editingId && !pointsElement && !drawing && (
                 <div
                   className={`dz-selection${primary?.locked ? ' is-locked' : ''}`}
                   style={{
@@ -1251,7 +1292,7 @@ export default function DesignerWorkspace({
                   )}
                 </div>
               )}
-              {selectionBox && !draft && !marquee && (
+              {selectionBox && !draft && !marquee && !pointsElement && !drawing && (
                 <div
                   className={`dz-toolbar${selectionBox.y < 9 ? ' is-below' : ''}`}
                   style={{
@@ -1373,6 +1414,14 @@ export default function DesignerWorkspace({
           <ElementProperties
             element={shownPrimary!}
             own={primary}
+            onEditPoints={
+              primary.kind === 'shape' && !primary.locked
+                ? () => {
+                    setEditingId('');
+                    setPointsId(primary.id);
+                  }
+                : undefined
+            }
             onReset={() =>
               // Replace rather than merge: merging would keep the settings being cleared.
               commit(

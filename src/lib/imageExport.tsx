@@ -32,7 +32,7 @@ export async function exportCvImages(profile: Profile, doc: CvDocument, baseName
     await nextFrame();
     await document.fonts?.ready;
     const paper = host.querySelector<HTMLElement>('.cv-paper');
-    if (!paper) throw new Error('The CV could not be drawn.');
+    if (!paper) throw new Error('The CV could not be turned into a picture. Try again, or use Download PDF.');
     await Promise.all(
       [...paper.querySelectorAll('img')].map((image) =>
         image.complete ? undefined : image.decode().catch(() => undefined),

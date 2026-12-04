@@ -75,7 +75,11 @@ export class LibraryRepository {
     try {
       return await this.backend.readJson(path);
     } catch (error) {
-      this.problems.push(error instanceof UnreadableFileError ? error.message : `Could not read ${path}.`);
+      this.problems.push(
+        error instanceof UnreadableFileError
+          ? error.message
+          : `The file ${path} in your CV library could not be read. If something is missing, restore a backup under People & data → Automatic backups.`,
+      );
       return null;
     }
   }

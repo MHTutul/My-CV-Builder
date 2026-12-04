@@ -77,7 +77,10 @@ export function SyncTab({ library, onNotice }: ToolTabProps) {
       if (!content) throw new Error('The Gist does not contain cv-studio-sync.enc.json.');
       const imported = await decryptSnapshot(content, syncPassphrase);
       const restored = normalizeState(imported);
-      if (!restored) throw new Error('The decrypted backup is missing the people or CVs.');
+      if (!restored)
+        throw new Error(
+          'The synced backup is incomplete, so it was not opened. Upload a fresh copy from the other device and try again.',
+        );
       await library.replaceEverything(restored);
       onNotice('Encrypted workspace downloaded and decrypted on this device.');
     } catch (error) {

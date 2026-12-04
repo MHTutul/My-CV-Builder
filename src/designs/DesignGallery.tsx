@@ -57,12 +57,15 @@ export function DesignGallery({
   const empty = !profile.basics.name.trim() && profile.sections.every((section) => !section.entries.length);
   const preview = useMemo(() => (empty ? createDemoProfile() : profile), [empty, profile]);
   const previewDoc = useMemo(() => ({ ...doc, templateId: 'design', pageSize: 'A4' as const }), [doc]);
-  const shown = DESIGNS.filter(
-    (item) =>
-      (category === 'All' || item.category === category) &&
-      (purpose === 'all' || item.purposes.includes(purpose)) &&
-      (!atsOnly || item.ats === 'high'),
+  const fits = (item: DesignPreset) => purpose === 'all' || item.purposes.includes(purpose);
+  // "All" shows the designs made for the chosen purpose. A group shows every design in it, the ones
+  // made for the purpose first, so no group looks nearly empty.
+  const inView = (item: DesignPreset, group: string) =>
+    (group === 'All' ? fits(item) : item.category === group) && (!atsOnly || item.ats === 'high');
+  const shown = DESIGNS.filter((item) => inView(item, category)).sort(
+    (a, b) => Number(fits(b)) - Number(fits(a)),
   );
+  const purposeLabel = PURPOSES.find((item) => item.id === purpose)?.label;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -115,7 +118,8 @@ export function DesignGallery({
                 className={`chip-button ${category === item ? 'selected' : ''}`}
                 onClick={() => setCategory(item)}
               >
-                {item}
+                {item}{' '}
+                <span className="chip-count">{DESIGNS.filter((design) => inView(design, item)).length}</span>
               </button>
             ))}
           </div>
@@ -124,6 +128,12 @@ export function DesignGallery({
             Only designs hiring software reads easily
           </label>
         </div>
+        {category !== 'All' && purpose !== 'all' && (
+          <p className="mini-help design-group-note">
+            Showing every design in “{category}”. Those made for{' '}
+            {purposeLabel?.toLowerCase() || 'this purpose'} come first.
+          </p>
+        )}
         <div className="design-grid">
           {shown.map((item) => (
             <button
@@ -135,6 +145,9 @@ export function DesignGallery({
                 <DesignedCv profile={preview} doc={previewDoc} spec={item.spec} />
               </LazyThumb>
               <strong>{item.name}</strong>
+              {category !== 'All' && purpose !== 'all' && fits(item) && (
+                <em className="design-fit">Suits {purposeLabel?.toLowerCase() || 'this CV'}</em>
+              )}
               <span>{item.description}</span>
               <small>
                 {item.category} ·{' '}

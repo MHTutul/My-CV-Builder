@@ -11,6 +11,7 @@ import {
 import { composeProfile, getActiveDocument, getPerson } from './library/model';
 import { DEFAULT_SPEC, FONTS as DESIGN_FONTS, type DesignSpec, type FontId } from './designs/spec';
 import type {
+  ShapePoint,
   AppPreferences,
   AppState,
   Application,
@@ -71,6 +72,24 @@ const ELEMENT_KINDS = [
   'qr',
   'table',
 ] as const;
+/** A custom shape's outline: at least three corners, each a pair of finite numbers. */
+function normalizePoints(raw: unknown): ShapePoint[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const num = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(-200, Math.min(300, value)) : undefined;
+  const points = raw.slice(0, 400).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const point = item as Record<string, unknown>;
+    const x = num(point.x);
+    const y = num(point.y);
+    if (x === undefined || y === undefined) return [];
+    const cx = num(point.cx);
+    const cy = num(point.cy);
+    return [cx !== undefined && cy !== undefined ? { x, y, cx, cy } : { x, y }];
+  });
+  return points.length >= 3 ? points : undefined;
+}
+
 const SHAPES = [
   'rect',
   'rounded',
@@ -87,6 +106,7 @@ const SHAPES = [
   'parallelogram',
   'trapezoid',
   'ribbon',
+  'custom',
 ] as const;
 const REGIONS = ['BD', 'US', 'UK', 'EU', 'DE', 'JP'] as const;
 const STATUSES = ['planned', 'applied', 'interview', 'offer', 'rejected'] as const;
@@ -217,6 +237,13 @@ function normalizeElement(raw: Loose): DesignElement {
     align:
       raw.align === undefined ? undefined : oneOf(raw.align, ['left', 'center', 'right'] as const, 'left'),
     fill2: optStr(raw.fill2),
+    fill3: optStr(raw.fill3),
+    fillType: raw.fillType === 'linear' || raw.fillType === 'radial' ? raw.fillType : undefined,
+    shine:
+      raw.shine === undefined
+        ? undefined
+        : oneOf(raw.shine, ['gloss', 'soft', 'shade', 'edges'] as const, 'soft'),
+    points: normalizePoints(raw.points),
     color2: optStr(raw.color2),
     gradientAngle: typeof raw.gradientAngle === 'number' ? raw.gradientAngle : undefined,
     strokeStyle:

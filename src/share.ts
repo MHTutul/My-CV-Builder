@@ -1,3 +1,4 @@
+import { askText } from './modals/TextPrompt';
 import { normalizeDocument, normalizeProfile } from './state';
 import type { CvDocument, Profile } from './types';
 import { decryptShareData, getOrderedSections } from './utils';
@@ -62,10 +63,18 @@ export async function readSharedCvFromLocation(): Promise<{ profile: Profile; do
   }
   let payload: { profile?: unknown; document?: unknown; expiresAt?: string };
   if (encrypted) {
-    const passphrase = window.prompt(
-      'This CV link is password-protected. Enter the passphrase shared with you:',
-    );
-    if (!passphrase) throw new Error('Share import cancelled because no passphrase was entered.');
+    const passphrase = await askText({
+      title: 'Password-protected CV',
+      message:
+        'The person who sent this link protected it with a password. Enter the password they gave you.',
+      label: 'Password',
+      secret: true,
+      confirmLabel: 'Open CV',
+    });
+    if (!passphrase)
+      throw new Error(
+        'The shared CV was not opened because no password was entered. Open the link again and type the password the sender gave you.',
+      );
     payload = (await decryptShareData(JSON.parse(decoded) as string, passphrase)) as typeof payload;
   } else {
     payload = JSON.parse(decoded) as typeof payload;

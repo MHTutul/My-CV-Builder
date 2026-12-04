@@ -92,7 +92,9 @@ export async function decryptSnapshot(envelopeText: string, passphrase: string):
     !Array.isArray(parsed.documents) ||
     !parsed.documents.length
   )
-    throw new Error('The decrypted backup is missing the people or CV documents.');
+    throw new Error(
+      'The synced backup is incomplete, so it was not opened. Upload a fresh copy from the other device and try again.',
+    );
   return parsed as unknown as AppState;
 }
 

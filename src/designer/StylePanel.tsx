@@ -1,3 +1,4 @@
+import { ShapeGlyph } from './ShapeGlyph';
 import type { ReactNode } from 'react';
 import { SECTION_DEFS } from '../data';
 import type { CVTheme, DesignElement, DesignTable, ImageFilters, ShapeKind } from '../types';
@@ -408,6 +409,25 @@ function Segmented<T extends string>({
   );
 }
 
+/** Every ready-made shape a shape item can be switched to. */
+const SHAPE_CHOICES: ShapeKind[] = [
+  'rect',
+  'rounded',
+  'circle',
+  'pill',
+  'triangle',
+  'diamond',
+  'hexagon',
+  'pentagon',
+  'octagon',
+  'star',
+  'arrow',
+  'chevron',
+  'parallelogram',
+  'trapezoid',
+  'ribbon',
+];
+
 export function ElementProperties({
   element,
   own,
@@ -417,6 +437,7 @@ export function ElementProperties({
   onUploadImage,
   onReset,
   onUseForWholeCv,
+  onEditPoints,
 }: {
   /** The item as drawn: its own settings filled in from the CV style. Controls show these. */
   element: DesignElement;
@@ -429,6 +450,8 @@ export function ElementProperties({
   onUploadImage: () => void;
   onReset: () => void;
   onUseForWholeCv: () => void;
+  /** Starts moving, adding and curving the corners of a shape on the page. */
+  onEditPoints?: () => void;
 }) {
   const names: Record<DesignElement['kind'], string> = {
     text: 'Text',
@@ -790,21 +813,38 @@ export function ElementProperties({
             <div className="dz-field">
               <span>Shape</span>
               <div className="dz-shape-picker">
-                {(['rect', 'rounded', 'circle', 'pill', 'triangle', 'diamond', 'hexagon'] as const).map(
-                  (shape) => (
-                    <button
-                      key={shape}
-                      type="button"
-                      className={`dz-shape-option${(element.shape || 'rect') === shape ? ' is-current' : ''}`}
-                      onClick={() => onChange({ shape })}
-                      aria-label={shape}
-                      title={shape}
-                    >
-                      <span className={`dz-tile-shape shape-${shape}`} />
-                    </button>
-                  ),
+                {SHAPE_CHOICES.map((shape) => (
+                  <button
+                    key={shape}
+                    type="button"
+                    className={`dz-shape-option${(element.shape || 'rect') === shape ? ' is-current' : ''}`}
+                    onClick={() => onChange({ shape, points: undefined })}
+                    aria-label={shape}
+                    title={shape}
+                  >
+                    <ShapeGlyph shape={shape} />
+                  </button>
+                ))}
+                {element.shape === 'custom' && (
+                  <button
+                    type="button"
+                    className="dz-shape-option is-current"
+                    aria-label="Your own shape"
+                    title="Your own shape"
+                  >
+                    <ShapeGlyph shape="custom" points={element.points} />
+                  </button>
                 )}
               </div>
+              {onEditPoints && (
+                <button
+                  type="button"
+                  className="button button-small button-light dz-edit-points"
+                  onClick={onEditPoints}
+                >
+                  Edit points: move corners, bend sides
+                </button>
+              )}
             </div>
           )}
           {element.kind === 'shape' && (
@@ -813,27 +853,38 @@ export function ElementProperties({
               value={element.fill === 'transparent' ? 'none' : gradient ? 'gradient' : 'solid'}
               options={[
                 ['solid', 'One colour'],
-                ['gradient', 'Two colours'],
+                ['gradient', 'Gradient'],
                 ['none', 'No fill'],
               ]}
               onChange={(type) =>
                 onChange(
                   type === 'none'
-                    ? { fill: 'transparent', fill2: undefined }
+                    ? { fill: 'transparent', fill2: undefined, fill3: undefined, shine: undefined }
                     : type === 'gradient'
                       ? {
                           fill: fillBase,
                           fill2: element.fill2 || tint(fillBase, 0.55),
                           gradientAngle: element.gradientAngle ?? 135,
                         }
-                      : { fill: fillBase, fill2: undefined },
+                      : { fill: fillBase, fill2: undefined, fill3: undefined },
                 )
               }
             />
           )}
+          {gradient && element.kind === 'shape' && (
+            <Segmented
+              label="Gradient"
+              value={element.fillType === 'radial' ? 'radial' : 'linear'}
+              options={[
+                ['linear', 'Across'],
+                ['radial', 'From the centre'],
+              ]}
+              onChange={(fillType) => onChange({ fillType: fillType === 'radial' ? 'radial' : undefined })}
+            />
+          )}
           {element.fill !== 'transparent' && (
             <ColorField
-              label={gradient ? 'First colour' : 'Colour'}
+              label={gradient ? (element.fillType === 'radial' ? 'Centre colour' : 'First colour') : 'Colour'}
               value={element.fill}
               fallback={colorValue(theme.accent, '#4f78e8')}
               onChange={(fill) => onChange({ fill })}
@@ -841,22 +892,63 @@ export function ElementProperties({
           )}
           {gradient && element.kind === 'shape' && (
             <>
+              {element.fill3 ? (
+                <div className="dz-color-with-action">
+                  <ColorField
+                    label="Middle colour"
+                    value={element.fill3}
+                    fallback={tint(fillBase, 0.3)}
+                    onChange={(fill3) => onChange({ fill3 })}
+                  />
+                  <button type="button" className="dz-link" onClick={() => onChange({ fill3: undefined })}>
+                    Remove middle colour
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="dz-link"
+                  onClick={() => onChange({ fill3: tint(fillBase, 0.3) })}
+                >
+                  + Add a middle colour
+                </button>
+              )}
               <ColorField
-                label="Second colour"
+                label={element.fillType === 'radial' ? 'Edge colour' : 'Last colour'}
                 value={element.fill2}
                 fallback={colorValue(theme.primary, '#283c70')}
                 onChange={(fill2) => onChange({ fill2 })}
               />
-              <Slider
-                label="Direction"
-                value={element.gradientAngle ?? 135}
-                min={0}
-                max={360}
-                step={15}
-                suffix="°"
-                onChange={(gradientAngle) => onChange({ gradientAngle })}
-              />
+              {element.fillType !== 'radial' && (
+                <Slider
+                  label="Direction"
+                  value={element.gradientAngle ?? 135}
+                  min={0}
+                  max={360}
+                  step={15}
+                  suffix="°"
+                  onChange={(gradientAngle) => onChange({ gradientAngle })}
+                />
+              )}
             </>
+          )}
+          {element.kind === 'shape' && element.fill !== 'transparent' && (
+            <label className="dz-field">
+              <span>Shading</span>
+              <select
+                className="dz-select"
+                value={element.shine || ''}
+                onChange={(event) =>
+                  onChange({ shine: (event.target.value || undefined) as DesignElement['shine'] })
+                }
+              >
+                <option value="">None (flat colour)</option>
+                <option value="soft">Soft light (rounded, 3D look)</option>
+                <option value="gloss">Gloss (shiny top)</option>
+                <option value="shade">Darker at the bottom</option>
+                <option value="edges">Darker edges</option>
+              </select>
+            </label>
           )}
           {element.kind === 'divider' && (
             <>

@@ -1,3 +1,4 @@
+import { explain } from '../lib/errors';
 import { isDesktop } from '../desktop';
 import { t } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
@@ -192,7 +193,13 @@ export function PeoplePage({
       const message = await run();
       if (message) onNotice(message);
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : 'That did not work. Please try again.');
+      onNotice(
+        explain(
+          error,
+          'That did not work',
+          'Your CVs were not changed. Try again; if it keeps failing, reload the app.',
+        ),
+      );
     } finally {
       setBusy('');
     }

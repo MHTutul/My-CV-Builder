@@ -201,7 +201,9 @@ export async function createBackup(
 async function readBackupFile(repo: LibraryRepository, path: string): Promise<BackupFile> {
   const raw = (await repo.backend.readJson(path)) as BackupFile | null;
   if (!raw || raw.app !== 'CV Studio backup' || !raw.files || typeof raw.files !== 'object')
-    throw new Error('This backup could not be read.');
+    throw new Error(
+      'This backup could not be read. Choose another backup file, or a newer one from People & data → Automatic backups.',
+    );
   return raw;
 }
 
@@ -242,7 +244,10 @@ export async function backupAsLibrary(repo: LibraryRepository, path: string): Pr
     problems,
   );
   const state = normalizeState(raw);
-  if (!state) throw new Error('This backup is damaged and cannot be opened.');
+  if (!state)
+    throw new Error(
+      'This backup is damaged and cannot be opened. Choose another backup, or an older one from People & data → Automatic backups.',
+    );
   return state;
 }
 

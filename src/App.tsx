@@ -1,4 +1,6 @@
+import { explain } from './lib/errors';
 import { desktop, isDesktop } from './desktop';
+import { askText } from './modals/TextPrompt';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PageSize } from './types';
 import type { CSSProperties, ChangeEvent } from 'react';
@@ -336,7 +338,13 @@ function App() {
         setNotice('Shared CV added as a new CV. Review it before using or exporting.');
       })
       .catch((error: unknown) =>
-        setNotice(error instanceof Error ? error.message : 'This shared CV link could not be opened.'),
+        setNotice(
+          explain(
+            error,
+            'The shared CV could not be opened',
+            'Ask the sender for a new link or a backup file.',
+          ),
+        ),
       )
       .finally(clearSharedCvFromLocation);
     // Runs once when the library is ready; later state changes must not re-import the link.
@@ -477,11 +485,15 @@ function App() {
     [updateProfile],
   );
 
-  const selectDocument = useCallback(async (id: string) => {
-    if (!(await openCv(id))) return;
-    setPage('builder');
-    setBuilderView('page');
-  }, []);
+  // Depends on openCv: a version made before the library loaded would find no CVs at all.
+  const selectDocument = useCallback(
+    async (id: string) => {
+      if (!(await openCv(id))) return;
+      setPage('builder');
+      setBuilderView('page');
+    },
+    [openCv],
+  );
 
   /** A new CV: for the person of the open CV, someone else in the library, or a new person. */
   const newDocument = useCallback(async () => {
@@ -638,7 +650,10 @@ function App() {
         const problem = projectFileProblem(result.state);
         if (problem) throw new Error(problem);
         const imported = normalizeState(result.state);
-        if (!imported) throw new Error('This project file is missing required data.');
+        if (!imported)
+          throw new Error(
+            'This backup file is incomplete, so it was not opened. Try another backup file; nothing in your library was changed.',
+          );
         const people = imported.people.length;
         const cvs = imported.documents.length;
         if (
@@ -694,9 +709,11 @@ function App() {
       }
     } catch (error) {
       setNotice(
-        error instanceof Error
-          ? `Import failed: ${error.message}`
-          : 'Import failed. Please try another file.',
+        explain(
+          error,
+          'This file could not be opened',
+          'Try a CV saved as PDF, Word (.docx), a picture, or a CV Studio backup (.cvstudio.json).',
+        ),
       );
     }
   };
@@ -712,7 +729,9 @@ function App() {
     try {
       updateBasics('photoDataUrl', await resizeImageToDataUrl(file));
     } catch {
-      setNotice('This photo could not be read. Please try a JPG or PNG image.');
+      setNotice(
+        'This photo could not be read. Choose a JPG or PNG picture (a phone photo or a scan works); HEIC photos from iPhones must be converted first.',
+      );
     }
   };
 
@@ -803,7 +822,7 @@ function App() {
 
   const listen = (text: string) => {
     if (!('speechSynthesis' in window)) {
-      setNotice('Read-aloud is not supported by this browser.');
+      setNotice('This browser cannot read text aloud. Use Chrome or Edge, or the CV Studio app.');
       return;
     }
     window.speechSynthesis.cancel();
@@ -897,7 +916,13 @@ function App() {
         'Backup downloaded. Keep it somewhere safe; open it on another device to bring everything across.',
       );
     } catch (error) {
-      setNotice(error instanceof Error ? `Backup failed: ${error.message}` : 'Backup failed.');
+      setNotice(
+        explain(
+          error,
+          'The backup file could not be made',
+          'Your CVs are still saved. Free some space on the computer and try again.',
+        ),
+      );
     }
   };
 
@@ -913,7 +938,13 @@ function App() {
       );
       setNotice('Word file downloaded. It opens in Microsoft Word, LibreOffice or Google Docs for editing.');
     } catch (error) {
-      setNotice(error instanceof Error ? `Word export failed: ${error.message}` : 'Word export failed.');
+      setNotice(
+        explain(
+          error,
+          'The Word file could not be made',
+          'Try again. If it keeps failing, use Download PDF, which shows exactly what you see.',
+        ),
+      );
     }
   };
 
@@ -947,9 +978,11 @@ function App() {
       setNotice('Your CV library was cleared. A blank workspace is ready.');
     } catch (error) {
       setNotice(
-        error instanceof Error
-          ? `Could not clear everything: ${error.message}`
-          : 'Could not clear everything.',
+        explain(
+          error,
+          'The library could not be cleared completely',
+          'Close other CV Studio windows or tabs, then try again. Nothing else was changed.',
+        ),
       );
     }
   };
@@ -1515,6 +1548,7 @@ function App() {
                           />
                         ))}
                       {!showAllSections &&
+                        !expandedSection &&
                         profile.sections.every((section) => section.entries.length === 0) && (
                           <div className="empty-inline">
                             <strong>{t('No sections yet')}</strong>
@@ -1926,9 +1960,16 @@ function App() {
                   onEditField={(field, value) =>
                     field === 'summary' ? updateSummary(value) : updateBasics(field, value)
                   }
-                  saveTemplate={() => {
-                    const name = window.prompt('Name this template', 'My custom template');
-                    if (!name?.trim()) return;
+                  saveTemplate={async () => {
+                    const name = await askText({
+                      title: 'Save as my template',
+                      message:
+                        'Your layout is saved on this device so you can use it again for any CV. Give it a name you will recognise.',
+                      label: 'Template name',
+                      defaultValue: 'My custom template',
+                      confirmLabel: 'Save template',
+                    });
+                    if (!name) return;
                     setState((previous) => ({
                       ...previous,
                       savedTemplates: [

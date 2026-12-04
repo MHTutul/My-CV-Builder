@@ -3,27 +3,15 @@ import type { CSSProperties } from 'react';
 import { QrCodeBlock } from '../components/QrCodeBlock';
 import { defaultDesignStyles, roleColor } from '../designStyles';
 import { banglaFontFor } from '../fonts';
-import type { CVTheme, DesignElement, DesignStyles, ImageFilters, Profile, ShapeKind } from '../types';
+import type { CVTheme, DesignElement, DesignStyles, ImageFilters, Profile, ShapeShine } from '../types';
+import { POLYGONS, isOutlineShape, outlineOf, pathFor } from './shapePath';
 
 // Shared by the designer canvas and the printed custom CV so both always look the same.
 // Elements passed in here are already resolved against the CV style (see designStyles.ts).
 
-/** Shapes drawn as SVG polygons so they can have real borders and shadows. Points are 0–100. */
-export const POLYGONS: Partial<Record<ShapeKind, string>> = {
-  triangle: '50,0 100,100 0,100',
-  diamond: '50,0 100,50 50,100 0,50',
-  hexagon: '25,0 75,0 100,50 75,100 25,100 0,50',
-  star: '50,0 61,35 98,35 68,57 79,91 50,70 21,91 32,57 2,35 39,35',
-  pentagon: '50,0 100,38 81,100 19,100 0,38',
-  octagon: '30,0 70,0 100,30 100,70 70,100 30,100 0,70 0,30',
-  arrow: '0,30 60,30 60,0 100,50 60,100 60,70 0,70',
-  chevron: '0,0 70,0 100,50 70,100 0,100 30,50',
-  parallelogram: '25,0 100,0 75,100 0,100',
-  trapezoid: '20,0 80,0 100,100 0,100',
-  ribbon: '0,0 100,0 85,50 100,100 0,100 15,50',
-};
-export const isPolygon = (element: DesignElement) =>
-  element.kind === 'shape' && Boolean(element.shape && POLYGONS[element.shape]);
+/** Shapes drawn as SVG outlines so they can have real borders and shadows. */
+export { POLYGONS };
+export const isPolygon = isOutlineShape;
 
 const TEXT_KINDS: DesignElement['kind'][] = ['text', 'field', 'section', 'icon', 'table'];
 export const isTextLike = (element: DesignElement) => TEXT_KINDS.includes(element.kind);
@@ -54,6 +42,27 @@ function shapeRadius(element: DesignElement): string | undefined {
 /** A solid colour, or a linear gradient when a second colour is set. */
 export function paint(first: string, second?: string, angle = 135): string {
   return second ? `linear-gradient(${angle}deg, ${first}, ${second})` : first;
+}
+
+/** Shading laid over a shape's colour (CSS layers, light and dark only, so any colour works). */
+const SHINE_CSS: Record<ShapeShine, string> = {
+  gloss:
+    'linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.12) 50%, rgba(255,255,255,0) 51%)',
+  soft: 'radial-gradient(circle at 30% 25%, rgba(255,255,255,0.5), rgba(255,255,255,0) 60%)',
+  shade: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.38))',
+  edges: 'radial-gradient(circle, rgba(0,0,0,0) 50%, rgba(0,0,0,0.32))',
+};
+
+/** A shape's fill: one colour, or a gradient (two or three colours, straight or from the centre), with shading. */
+export function shapePaint(element: DesignElement, fill: string): string {
+  if (fill === 'transparent') return 'transparent';
+  const stops = [fill, element.fill3, element.fill2].filter(Boolean).join(', ');
+  const base = element.fill2
+    ? element.fillType === 'radial'
+      ? `radial-gradient(circle at 50% 50%, ${stops})`
+      : `linear-gradient(${element.gradientAngle ?? 135}deg, ${stops})`
+    : fill;
+  return element.shine ? `${SHINE_CSS[element.shine]}, ${base}` : base;
 }
 
 /** CSS font-family list for an element, with the matching bundled Bangla font. */
@@ -87,7 +96,7 @@ export function elementStyle(
   const shadow = element.shadow && element.shadow !== 'none' ? element.shadow : undefined;
   const background =
     element.kind === 'shape' && !polygon
-      ? paint(fill, element.fill2, element.gradientAngle)
+      ? shapePaint(element, fill)
       : element.highlight
         ? paint(element.highlight, element.fill2, element.gradientAngle)
         : undefined;
@@ -146,34 +155,79 @@ export function elementStyle(
 }
 
 /** Linear gradient running at a CSS-style angle (0° up, 90° right), for SVG fills. */
-function SvgGradient({ id, from, to, angle = 90 }: { id: string; from: string; to: string; angle?: number }) {
+function SvgGradient({ id, stops, angle = 90 }: { id: string; stops: string[]; angle?: number }) {
   const radians = ((angle - 90) * Math.PI) / 180;
   const dx = Math.cos(radians) / 2;
   const dy = Math.sin(radians) / 2;
   return (
     <linearGradient id={id} x1={0.5 - dx} y1={0.5 - dy} x2={0.5 + dx} y2={0.5 + dy}>
-      <stop offset="0" stopColor={from} />
-      <stop offset="1" stopColor={to} />
+      {stops.map((color, index) => (
+        <stop key={index} offset={index / Math.max(1, stops.length - 1)} stopColor={color} />
+      ))}
     </linearGradient>
   );
 }
 
-/** Triangle, diamond and hexagon shapes with fill, gradient and border. */
+/** The light and dark overlays of the shading effects, as SVG gradients. */
+function ShineGradient({ id, shine }: { id: string; shine: ShapeShine }) {
+  if (shine === 'gloss')
+    return (
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+        <stop offset="0.5" stopColor="#fff" stopOpacity="0.12" />
+        <stop offset="0.51" stopColor="#fff" stopOpacity="0" />
+      </linearGradient>
+    );
+  if (shine === 'shade')
+    return (
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.35" stopColor="#000" stopOpacity="0" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.38" />
+      </linearGradient>
+    );
+  if (shine === 'edges')
+    return (
+      <radialGradient id={id} cx="0.5" cy="0.5" r="0.7">
+        <stop offset="0.5" stopColor="#000" stopOpacity="0" />
+        <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+      </radialGradient>
+    );
+  return (
+    <radialGradient id={id} cx="0.3" cy="0.25" r="0.6">
+      <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
+      <stop offset="1" stopColor="#fff" stopOpacity="0" />
+    </radialGradient>
+  );
+}
+
+/** Shapes with corners, and the user's own drawn shapes, with fill, gradient, shading and border. */
 function PolygonShape({ element, theme }: { element: DesignElement; theme: CVTheme }) {
-  const gradientId = useId();
+  const baseId = useId();
+  const gradientId = `${baseId}-fill`;
+  const shineId = `${baseId}-shine`;
   const fill = element.fill || theme.accent;
-  const paintValue =
-    fill === 'transparent' ? 'none' : element.fill2 ? `url(#${CSS.escape(gradientId)})` : fill;
+  const filled = fill !== 'transparent';
+  const gradient = filled && Boolean(element.fill2);
+  const d = pathFor(outlineOf(element));
+  const stops = [fill, element.fill3, element.fill2].filter((value): value is string => Boolean(value));
   return (
     <svg className="custom-polygon" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {element.fill2 && fill !== 'transparent' && (
-        <defs>
-          <SvgGradient id={gradientId} from={fill} to={element.fill2} angle={element.gradientAngle ?? 135} />
-        </defs>
-      )}
-      <polygon
-        points={POLYGONS[element.shape!]}
-        fill={paintValue}
+      <defs>
+        {gradient &&
+          (element.fillType === 'radial' ? (
+            <radialGradient id={gradientId} cx="0.5" cy="0.5" r="0.6">
+              {stops.map((color, index) => (
+                <stop key={index} offset={index / (stops.length - 1)} stopColor={color} />
+              ))}
+            </radialGradient>
+          ) : (
+            <SvgGradient id={gradientId} stops={stops} angle={element.gradientAngle ?? 135} />
+          ))}
+        {filled && element.shine && <ShineGradient id={shineId} shine={element.shine} />}
+      </defs>
+      <path
+        d={d}
+        fill={!filled ? 'none' : gradient ? `url(#${CSS.escape(gradientId)})` : fill}
         stroke={element.stroke || 'none'}
         strokeWidth={element.stroke ? element.strokeWidth || 1 : 0}
         strokeDasharray={element.strokeStyle ? SVG_DASHES[element.strokeStyle] : undefined}
@@ -181,6 +235,7 @@ function PolygonShape({ element, theme }: { element: DesignElement; theme: CVThe
         // Keeps the border width in pixels however the shape is stretched.
         vectorEffect="non-scaling-stroke"
       />
+      {filled && element.shine && <path d={d} fill={`url(#${CSS.escape(shineId)})`} stroke="none" />}
     </svg>
   );
 }

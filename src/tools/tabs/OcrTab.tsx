@@ -1,3 +1,4 @@
+import { explain } from '../../lib/errors';
 import { useState } from 'react';
 import { recognizeImageText } from '../../utils';
 import { fileToDataUrl } from '../../lib/files';
@@ -40,9 +41,11 @@ export function OcrTab({ doc, updateDoc, onNotice, shared }: ToolTabProps) {
       }
     } catch (error) {
       onNotice(
-        error instanceof Error
-          ? `OCR failed: ${error.message}`
-          : 'OCR failed. Check your connection for the first language-data download.',
+        explain(
+          error,
+          'The text in this picture could not be read',
+          'Use a clear, straight photo or scan with dark text on a light background, or paste the text instead.',
+        ),
       );
     } finally {
       setOcrBusy(false);

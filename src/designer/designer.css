@@ -531,7 +531,7 @@
 }
 .dz-shape-picker {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
   gap: 6px;
 }
 .dz-shape-option {
@@ -905,4 +905,159 @@
 }
 .dz-clip-warning {
   margin: 0 0 8px;
+}
+
+/* ---- editing a shape's corners and sides ---- */
+.dz-points-catcher,
+.dz-draw-area {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+.dz-draw-area {
+  cursor: crosshair;
+  background: rgba(81, 73, 223, 0.03);
+}
+.dz-points-box {
+  position: absolute;
+  pointer-events: none;
+}
+.dz-points-outline,
+.dz-draw-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.dz-points-outline path,
+.dz-draw-preview polyline,
+.dz-draw-preview polygon {
+  fill: rgba(81, 73, 223, 0.12);
+  stroke: var(--dz-accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+}
+.dz-draw-preview polyline {
+  fill: none;
+}
+.dz-point-corner,
+.dz-point-side,
+.dz-draw-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--dz-accent);
+  background: #fff;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.dz-point-corner {
+  border-radius: 3px;
+}
+.dz-point-side {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border-color: #f59e0b;
+}
+.dz-point-corner::after,
+.dz-point-side::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.dz-point-corner.is-picked,
+.dz-point-side.is-picked {
+  background: var(--dz-accent);
+}
+.dz-point-side.is-picked {
+  background: #f59e0b;
+}
+.dz-draw-corner {
+  pointer-events: none;
+  cursor: crosshair;
+}
+.dz-draw-corner.is-first {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: #eef0ff;
+}
+.dz-points-bar,
+.dz-draw-bar {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 520px;
+  padding: 6px 8px;
+  border: 1px solid #dfe2ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(30, 35, 60, 0.18);
+  font-size: 13px;
+  pointer-events: auto;
+  z-index: 30;
+}
+.dz-points-bar {
+  transform: translate(-50%, calc(-100% - 12px));
+}
+.dz-draw-bar {
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+}
+.dz-points-bar button,
+.dz-draw-bar button {
+  padding: 5px 10px;
+  border: 1px solid #dfe2ec;
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dz-points-bar button.is-primary,
+.dz-draw-bar button.is-primary {
+  border-color: var(--dz-accent);
+  background: var(--dz-accent);
+  color: #fff;
+}
+.dz-points-bar button:disabled,
+.dz-draw-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dz-points-hint {
+  color: #4b5366;
+}
+.dz-edit-points {
+  margin-top: 8px;
+  width: 100%;
+}
+.dz-color-with-action {
+  display: grid;
+  gap: 2px;
+}
+.dz-shape-option {
+  min-width: 0;
+}
+.dz-shape-option .dz-tile-polygon,
+.dz-shape-option .dz-tile-shape {
+  width: 20px;
+  height: 18px;
+}
+.dz-shape-option .dz-tile-shape.shape-circle {
+  width: 18px;
+  height: 18px;
+}
+.dz-shape-option .dz-tile-shape.shape-pill {
+  height: 10px;
 }
