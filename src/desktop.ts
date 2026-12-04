@@ -18,8 +18,6 @@ interface DesktopBridge {
   chooseInstaller?: () => Promise<InstallerChoice | { error: string } | null>;
   /** Closes the app (saving first) and runs the chosen installer, which reopens the app. */
   runInstaller?: () => Promise<boolean>;
-  /** Looks for a new version online now. */
-  checkForUpdates?: () => Promise<'latest' | 'downloading' | 'ready' | 'offline' | 'unavailable'>;
 }
 
 export interface InstallerChoice {

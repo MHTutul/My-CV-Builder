@@ -50,7 +50,6 @@ export const BN: Record<string, string> = {
   'New versions install themselves when you are online. If you downloaded an installer (CV-Studio-Setup-….exe), install it here. Your CVs and settings are kept.':
     'অনলাইনে থাকলে নতুন সংস্করণ নিজে থেকেই ইনস্টল হয়। ইনস্টলার (CV-Studio-Setup-….exe) ডাউনলোড করে থাকলে এখান থেকে ইনস্টল করুন। আপনার CV ও সেটিংস যেমন আছে তেমনই থাকবে।',
   'Install update from file…': 'ফাইল থেকে আপডেট ইনস্টল করুন…',
-  'Check for updates': 'আপডেট খুঁজুন',
   'A quick look around takes under a minute. You can skip it, and replay it any time with the ? button at the top.':
     'এক মিনিটের মধ্যে অ্যাপটি ঘুরে দেখুন। চাইলে বাদ দিতে পারেন; ওপরের ? বোতাম দিয়ে যেকোনো সময় আবার দেখতে পারবেন।',
   'Start here': 'এখান থেকে শুরু করুন',

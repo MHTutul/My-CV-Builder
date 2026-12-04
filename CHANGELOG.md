@@ -2,6 +2,40 @@
 
 Each version gets a section headed `## <version>` (the version in `package.json`). When a new version reaches `main`, the release workflow publishes a GitHub release with that section as its notes.
 
+## 2.2.0
+
+Download the Windows installer `CV-Studio-Setup-2.2.0.exe` below. If you already have CV Studio, it updates itself, or use **Settings → Install update from file…** with the downloaded installer. Your CVs and settings are kept.
+
+### New
+
+- **Install an update from a downloaded file** (Windows app): Settings → App version and updates. CV Studio checks the file, saves your work, makes a backup, installs and opens again. People, CVs, designs, backups and settings stay exactly as they were.
+- **Draw your own shapes** in the Designer, corner by corner, and **reshape any shape**: drag corners, bend sides into curves, add or delete corners.
+- **Colour inside shapes**: gradients across a shape or from its centre, an optional middle colour, and shading (soft light, gloss, darker bottom, darker edges).
+- **62 designs**, at least six in every category. Choosing a category shows all its designs, with the ones that suit your CV first.
+- **First-time tips** on every page, in English and Bangla, and a **user guide** built into the app (Help & guide) that works offline.
+- **Download Word** next to Download PDF. In the Windows app, Download PDF saves a PDF file directly.
+- Letters and statements of purpose can be downloaded as Word files.
+
+### Improved
+
+- **Printed CVs have proper text sizes.** Body text now prints at about 10 pt (it was 7 to 8 pt), and the PDF matches the Word file.
+- The editor's page count matches the PDF exactly, and the preview shows where each page ends.
+- Interface text is larger and easier to read throughout.
+- Clear messages that say what went wrong and what to do; a "your work is saved, press Reload" screen instead of a blank page if something breaks.
+- Add section lists every kind of section; custom sections are named right in the list.
+- More tools are grouped (Write, Organise, Share and export, Import and AI).
+- A smaller Windows installer (about 14 MB less).
+
+### Fixed
+
+- "Create custom section", saving a template and opening a password-protected link did nothing in the Windows app.
+- Opening a CV from "Pick up where you left off" on Home did nothing.
+- "Page 2 starts here" markers were printed into PDFs.
+- Text that did not fit a Designer box was cut off without warning (now outlined in red with a message).
+- Drafting a cover letter or statement of purpose replaced edited text without asking, and the statement of purpose appeared off-screen.
+- Questions asked from Settings appeared behind it; the Help menu appeared behind the notice bar.
+- Several smaller display problems: shape previews, cut-off dropdowns, an empty CV shown as two pages.
+
 ## 2.1.0
 
 CV Studio now has a **Windows installer**: download `CV-Studio-Setup-2.1.0.exe` below and run it.

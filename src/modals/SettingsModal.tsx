@@ -15,7 +15,6 @@ export function SettingsModal({
   onClear,
   onShowTips,
   onInstallFromFile,
-  onCheckForUpdates,
   appVersion,
 }: {
   storageLabel: string;
@@ -30,7 +29,6 @@ export function SettingsModal({
   onShowTips: () => void;
   /** Windows app only. */
   onInstallFromFile?: () => void;
-  onCheckForUpdates?: () => void;
   appVersion?: string;
 }) {
   return (
@@ -103,11 +101,6 @@ export function SettingsModal({
               <button className="button button-primary" onClick={onInstallFromFile}>
                 {t('Install update from file…')}
               </button>
-              {onCheckForUpdates && (
-                <button className="button button-light" onClick={onCheckForUpdates}>
-                  {t('Check for updates')}
-                </button>
-              )}
             </div>
           </div>
         )}

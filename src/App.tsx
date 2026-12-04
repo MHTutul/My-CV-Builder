@@ -1018,21 +1018,6 @@ function App() {
       );
   };
 
-  const checkForUpdates = async () => {
-    const result = await desktop()?.checkForUpdates?.();
-    setNotice(
-      result === 'latest'
-        ? 'You have the latest version of CV Studio.'
-        : result === 'downloading'
-          ? 'A new version is downloading. When it is ready, CV Studio shows "Update now".'
-          : result === 'ready'
-            ? 'A new version is ready. Press "Update now" in the message at the top.'
-            : result === 'offline'
-              ? 'Could not check for updates: the internet could not be reached. Try again when you are online, or install from a downloaded file.'
-              : 'Automatic updates work in the installed Windows app. Use "Install update from file" instead.',
-    );
-  };
-
   const resetToBlank = () => {
     if (
       !window.confirm(
@@ -2404,7 +2389,6 @@ function App() {
           onReset={resetToBlank}
           onClear={clearAll}
           onInstallFromFile={desktop()?.chooseInstaller ? () => void installFromFile() : undefined}
-          onCheckForUpdates={desktop()?.checkForUpdates ? () => void checkForUpdates() : undefined}
           appVersion={desktop()?.version}
           onShowTips={() => {
             resetTours();

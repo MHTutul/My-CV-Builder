@@ -218,17 +218,6 @@ if (!app.requestSingleInstanceLock()) {
     win?.close();
     return true;
   });
-  ipcMain.handle('check-for-updates', async () => {
-    if (!updater) return 'unavailable';
-    if (downloadedVersion) return 'ready';
-    try {
-      const result = await updater.checkForUpdates();
-      const latest = result?.updateInfo?.version;
-      return latest && compareVersions(latest, app.getVersion()) > 0 ? 'downloading' : 'latest';
-    } catch {
-      return 'offline';
-    }
-  });
   ipcMain.on('install-update', () => {
     if (!downloadedVersion) return;
     installAfterClose = true;

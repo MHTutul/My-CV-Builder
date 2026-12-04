@@ -22,7 +22,7 @@ If you downloaded a newer `CV-Studio-Setup-<version>.exe` (for example on a comp
 2. Choose the file you downloaded. CV Studio checks that it is a CV Studio installer and not an older version.
 3. Press **Install now**. CV Studio saves your work, makes a backup ("before installing an update"), closes, installs the new version and opens again by itself.
 
-Your people, CVs, designs, backups, settings and email stay exactly as they were: the installer only replaces the program, and your data is kept separately. **Check for updates** looks for a new version online straight away.
+Your people, CVs, designs, backups, settings and email stay exactly as they were: the installer only replaces the program, and your data is kept separately.
 
 ### The first time you open it
 
