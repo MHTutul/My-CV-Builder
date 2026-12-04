@@ -1,3 +1,4 @@
+import Icon from '../Icon';
 import { t } from '../i18n';
 import { useState } from 'react';
 import { makeId } from '../data';
@@ -271,7 +272,9 @@ export function ApplicationsPage({
           </div>
         ) : (
           <div className="empty-state">
-            <div className="empty-state-icon">A</div>
+            <div className="empty-state-icon">
+              <Icon name="briefcase" size={22} />
+            </div>
             <h3>{t('Your next opportunity starts here')}</h3>
             <p>{t('Track deadlines, application status and the CV version you used.')}</p>
             <button className="button button-primary" onClick={() => setShowForm(true)}>

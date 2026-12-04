@@ -2,6 +2,7 @@ import { explain } from './lib/errors';
 import { desktop, isDesktop } from './desktop';
 import { askText } from './modals/TextPrompt';
 import { Tour } from './tour/Tour';
+import { PAPER_WIDTH_PX } from './components/PageBreaks';
 import { HelpPage } from './pages/HelpPage';
 import { TOURS, markTourSeen, resetTours, setTipsOff, tipsOff, tourSeen, type TourKey } from './tour/tours';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -124,6 +125,11 @@ function App() {
   const [showGallery, setShowGallery] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  /**
+   * The preview lays the CV out at the real paper width and zooms it to fit, so its lines and
+   * pages break exactly as in the PDF (a narrower page would wrap text onto more lines).
+   */
+  const [previewZoom, setPreviewZoom] = useState(1);
   // Pages counted from the rendered CV (null until the preview has been measured).
   const [measuredPages, setMeasuredPages] = useState<number | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -1066,6 +1072,20 @@ function App() {
     }
   };
 
+  useEffect(() => {
+    const host = previewRef.current;
+    if (!host) return;
+    const update = () => {
+      const width = host.clientWidth;
+      if (width > 0)
+        setPreviewZoom(Math.min(1, Math.floor((width / PAPER_WIDTH_PX[doc.pageSize]) * 1000) / 1000));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [doc.pageSize, page, builderView]);
+
   // ---- first-time tips ----
   const tourKey: TourKey =
     page === 'builder'
@@ -1230,7 +1250,9 @@ function App() {
           </div>
         )}
         <div className="privacy-card">
-          <div className="privacy-icon">*</div>
+          <div className="privacy-icon">
+            <Icon name="lock" size={16} />
+          </div>
           <strong>{t('Private by design')}</strong>
           <p>{translated('Your CV stays on your device.')}</p>
           <span className="privacy-status">
@@ -1454,7 +1476,9 @@ function App() {
                 </button>
               </div>
               <div className="toolbar-right">
-                <span className="tiny-lock">*</span>
+                <span className="tiny-lock">
+                  <Icon name="lock" size={13} />
+                </span>
                 <span>{t('Private on this device')}</span>
                 <button className="button button-small button-light" onClick={exportProject}>
                   {t('Save project')}
@@ -1880,7 +1904,30 @@ function App() {
                       </button>
                     </div>
                   </div>
-                  <div className="printable-area" ref={previewRef} style={{ position: 'relative' }}>
+                  {!profile.basics.name.trim() &&
+                    !profile.summary.trim() &&
+                    profile.sections.every((section) => !section.entries.length) && (
+                      <div className="empty-cv-hint no-print">
+                        <div>
+                          <strong>{t('Your CV is empty')}</strong>
+                          <span>{t('Add your details and they appear here as you type.')}</span>
+                        </div>
+                        <button className="button button-primary" onClick={() => setBuilderView('form')}>
+                          {t('Fill in my details')}
+                        </button>
+                      </div>
+                    )}
+                  <div
+                    className="printable-area fitted-preview"
+                    ref={previewRef}
+                    style={
+                      {
+                        position: 'relative',
+                        '--paper-w': `${PAPER_WIDTH_PX[doc.pageSize]}px`,
+                        '--paper-zoom': previewZoom,
+                      } as CSSProperties
+                    }
+                  >
                     <PageBreaks
                       container={previewRef}
                       pageSize={doc.pageSize}

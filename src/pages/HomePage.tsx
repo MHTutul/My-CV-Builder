@@ -158,13 +158,15 @@ export function HomePage({
             <h2>{t('How would you like to make your CV?')}</h2>
             <p>{t('Choose one. You can switch modes whenever you want.')}</p>
           </div>
-          <div className="level-switcher">
-            <span>{t('Mode')}</span>
-            {(['easy', 'standard', 'pro'] as Level[]).map((item) => (
-              <button key={item} className={level === item ? 'active' : ''} onClick={() => setLevel(item)}>
-                {item === 'easy' ? 'Easy' : item === 'standard' ? 'Standard' : 'Pro'}
-              </button>
-            ))}
+          <div className="level-picker">
+            <span className="level-label">{t('Mode')}</span>
+            <div className="level-switcher">
+              {(['easy', 'standard', 'pro'] as Level[]).map((item) => (
+                <button key={item} className={level === item ? 'active' : ''} onClick={() => setLevel(item)}>
+                  {t(item === 'easy' ? 'Easy' : item === 'standard' ? 'Standard' : 'Pro')}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         {level === 'easy' && (
@@ -309,7 +311,9 @@ export function HomePage({
         </button>
       </section>
       <div className="privacy-inline">
-        <span>*</span>
+        <span>
+          <Icon name="lock" size={16} />
+        </span>
         <div>
           <strong>{t('Your details stay yours.')}</strong>
           <p>

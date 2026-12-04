@@ -1,3 +1,4 @@
+import Icon from '../Icon';
 import { t } from '../i18n';
 import { useState } from 'react';
 import { JOB_SITES, SCHOLARSHIPS } from '../data';
@@ -138,7 +139,9 @@ export function ResourcesPage({
             {filteredScholarships.map((item) => (
               <article className="resource-card" key={item.name}>
                 <div className="resource-card-top">
-                  <span className="resource-symbol">S</span>
+                  <span className="resource-symbol">
+                    <Icon name="compass" size={18} />
+                  </span>
                   <span className="funding-label">{item.funding}</span>
                 </div>
                 <h3>{item.name}</h3>

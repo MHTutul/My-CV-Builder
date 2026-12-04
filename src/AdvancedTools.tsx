@@ -17,6 +17,14 @@ import { OcrTab } from './tools/tabs/OcrTab';
 import { AiTab } from './tools/tabs/AiTab';
 import { ScholarshipsTab } from './tools/tabs/ScholarshipsTab';
 
+/** Tools grouped by what people want to do, so the list is easy to scan. */
+const TOOL_GROUPS: { title: string; ids: ToolTab[] }[] = [
+  { title: 'Write', ids: ['letters', 'overrides', 'compare', 'career', 'bulk'] },
+  { title: 'Organise', ids: ['versions', 'calendar', 'scholarships', 'regions'] },
+  { title: 'Share and export', ids: ['portfolio', 'share', 'templates', 'sync'] },
+  { title: 'Import and AI', ids: ['ocr', 'ai'] },
+];
+
 export default function AdvancedTools({
   state,
   setState,
@@ -96,17 +104,34 @@ export default function AdvancedTools({
         <div>
           <strong>{t('Your CV stays on this device by default.')}</strong>
           <p>
-            Only OCR code/language data, explicit AI requests, public template imports, or encrypted GitHub
-            sync contact external services. Each network feature is opt-in.
+            {t(
+              'Everything here works offline. Only the optional AI helper, the template gallery and encrypted sync use the internet, and only when you use them.',
+            )}
           </p>
         </div>
       </div>
       <div className="tool-tabs" role="tablist" aria-label={t('More tools')}>
-        {tabs.map((item) => (
-          <button key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
-            <span>{item.symbol}</span>
-            {item.label}
-          </button>
+        {TOOL_GROUPS.map((group) => (
+          <div className="tool-group" key={group.title}>
+            <span className="tool-group-title">{t(group.title)}</span>
+            <div className="tool-group-tabs">
+              {group.ids.map((id) => {
+                const item = tabs.find((entry) => entry.id === id)!;
+                return (
+                  <button
+                    key={item.id}
+                    role="tab"
+                    aria-selected={tab === item.id}
+                    className={tab === item.id ? 'active' : ''}
+                    onClick={() => setTab(item.id)}
+                  >
+                    <span>{item.symbol}</span>
+                    {t(item.label)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ))}
       </div>
 
