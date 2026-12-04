@@ -437,7 +437,7 @@ export const BN: Record<string, string> = {
   'Tell us about yourself': 'নিজের সম্পর্কে বলুন',
   'Terms to review': 'যে শব্দগুলো দেখা দরকার',
   Text: 'লেখা',
-  'Text below 9.5 px can be hard to read when printed.': '৯.৫ px-এর ছোট লেখা প্রিন্টে পড়া কঠিন হতে পারে।',
+  'Text below 9.5 pt can be hard to read when printed.': '৯.৫ pt-এর ছোট লেখা প্রিন্টে পড়া কঠিন হতে পারে।',
   'The basics employers need to reach you.': 'নিয়োগকর্তার আপনার সঙ্গে যোগাযোগের জন্য দরকারি তথ্য।',
   'These terms appear in the post but not in your CV text. Add them only when they honestly describe your skills or experience.':
     'এই শব্দগুলো বিজ্ঞপ্তিতে আছে কিন্তু আপনার CV-তে নেই। শুধু তখনই যোগ করুন যখন এগুলো সত্যিই আপনার দক্ষতা বা অভিজ্ঞতা বোঝায়।',

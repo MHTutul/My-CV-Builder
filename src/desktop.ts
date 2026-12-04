@@ -12,6 +12,8 @@ interface DesktopBridge {
   onUpdateReady: (handler: (version: string) => void) => void;
   /** Closes the app (after the closing work) and installs the downloaded version. */
   installUpdate: () => void;
+  /** Saves the page as a PDF (print layout) where the user chooses. False when cancelled. */
+  savePdf?: (fileName: string) => Promise<boolean>;
 }
 
 declare global {

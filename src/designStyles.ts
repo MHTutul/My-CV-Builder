@@ -24,11 +24,12 @@ export const TEXT_ROLES: { role: TextRole; label: string }[] = [
 export function defaultDesignStyles(): DesignStyles {
   return {
     text: {
-      title: { size: 26, bold: true },
-      heading: { size: 13, bold: true, uppercase: true, letterSpacing: 0.5 },
-      subheading: { size: 12 },
-      body: { size: 10 },
-      small: { size: 8.5 },
+      // px on a 794 px wide A4 page (12 px prints at 9 pt).
+      title: { size: 30, bold: true },
+      heading: { size: 14.5, bold: true, uppercase: true, letterSpacing: 0.5 },
+      subheading: { size: 13.5 },
+      body: { size: 12 },
+      small: { size: 10.5 },
     },
     shape: { radius: 0, strokeWidth: 2, strokeStyle: 'solid', shadow: 'none' },
     line: { width: 2, style: 'solid' },

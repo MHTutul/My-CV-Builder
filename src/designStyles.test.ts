@@ -16,7 +16,7 @@ const base = { id: 'a', x: 0, y: 0, w: 10, h: 10 };
 describe('CV style inheritance', () => {
   it('fills unset text settings from the text style and theme', () => {
     const shown = resolveElement({ ...base, kind: 'field', binding: 'name' }, theme);
-    expect(shown.fontSize).toBe(26);
+    expect(shown.fontSize).toBe(30);
     expect(shown.bold).toBe(true);
     expect(shown.color).toBe(theme.primary);
   });
@@ -80,7 +80,7 @@ describe('CV style inheritance', () => {
 
   it('repairs saved styles', () => {
     const styles = normalizeDesignStyles({ text: { body: { size: 'big' } }, shape: { shadow: 'huge' } })!;
-    expect(styles.text.body.size).toBe(10);
+    expect(styles.text.body.size).toBe(12);
     expect(styles.shape.shadow).toBe('none');
     expect(normalizeDesignStyles('nope')).toBeUndefined();
   });

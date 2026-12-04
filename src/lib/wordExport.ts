@@ -448,3 +448,39 @@ export async function exportDocx(
   });
   downloadBlob(await Packer.toBlob(file), filename);
 }
+
+/** A plain letter (cover letter, statement of purpose) as an editable Word file. */
+export async function exportLetterDocx(text: string, filename: string, pageSize: PageSize = 'A4') {
+  const { Document, Packer, Paragraph, TextRun } = await import('docx');
+  const mm = (value: number) => Math.round((value / 25.4) * 1440);
+  const size =
+    pageSize === 'Letter'
+      ? { width: mm(215.9), height: mm(279.4) }
+      : pageSize === 'Legal'
+        ? { width: mm(215.9), height: mm(355.6) }
+        : pageSize === 'A5'
+          ? { width: mm(148), height: mm(210) }
+          : { width: mm(210), height: mm(297) };
+  const paragraphs = text
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map(
+      (block) =>
+        new Paragraph({
+          spacing: { after: 200, line: 300 },
+          children: block
+            .split('\n')
+            .map((line, index) => new TextRun({ text: line, break: index > 0 ? 1 : 0 })),
+        }),
+    );
+  const letter = new Document({
+    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    sections: [
+      {
+        properties: { page: { size, margin: { top: mm(25), bottom: mm(25), left: mm(25), right: mm(25) } } },
+        children: paragraphs,
+      },
+    ],
+  });
+  downloadBlob(await Packer.toBlob(letter), filename);
+}

@@ -1,4 +1,4 @@
-import { isDesktop } from './desktop';
+import { desktop, isDesktop } from './desktop';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PageSize } from './types';
 import type { CSSProperties, ChangeEvent } from 'react';
@@ -872,6 +872,16 @@ function App() {
     if (!confirmReadyToExport()) return;
     setPage('builder');
     setBuilderView('page');
+    const savePdf = desktop()?.savePdf;
+    // The Windows app saves a PDF file directly; browsers use their print dialog ("Save as PDF").
+    if (savePdf) {
+      window.setTimeout(() => {
+        void savePdf(`${slugify(profile.basics.name || doc.name)}_CV.pdf`)
+          .then((saved) => saved && setNotice('PDF saved.'))
+          .catch(() => setNotice('The PDF could not be saved. Try again, or use Print.'));
+      }, 300);
+      return;
+    }
     window.setTimeout(() => window.print(), 80);
   };
 
@@ -901,7 +911,7 @@ function App() {
         `${slugify(profile.basics.name || doc.name)}_CV.docx`,
         doc,
       );
-      setNotice('Word document generated. Complex custom designs use a clean, single-column layout.');
+      setNotice('Word file downloaded. It opens in Microsoft Word, LibreOffice or Google Docs for editing.');
     } catch (error) {
       setNotice(error instanceof Error ? `Word export failed: ${error.message}` : 'Word export failed.');
     }
@@ -1228,6 +1238,9 @@ function App() {
               <div className="heading-actions">
                 <button className="button button-light" onClick={duplicateDocument}>
                   {t('Duplicate version')}
+                </button>
+                <button className="button button-light" onClick={() => void exportWord()}>
+                  {t('Download Word')}
                 </button>
                 <button className="button button-primary" onClick={exportPDF}>
                   {t('Download PDF')}
@@ -1682,9 +1695,6 @@ function App() {
                       >
                         Auto-fit · {pages} page{pages === 1 ? '' : 's'}
                       </button>
-                      <button className="button button-small button-light" onClick={exportWord}>
-                        {t('Download Word')}
-                      </button>
                     </div>
                   </div>
                   <div className="printable-area" ref={previewRef} style={{ position: 'relative' }}>
@@ -2090,7 +2100,12 @@ function App() {
               hint: 'Create a separate application version',
               run: duplicateDocument,
             },
-            { label: 'Download PDF', hint: 'Open print dialog', run: exportPDF },
+            { label: 'Download PDF', hint: 'Save the CV as a PDF', run: exportPDF },
+            {
+              label: 'Download Word',
+              hint: 'Save the CV as an editable .docx',
+              run: () => void exportWord(),
+            },
             { label: 'Save project backup', hint: 'Download .cvstudio.json', run: exportProject },
             { label: 'Settings and data', hint: 'Preferences and backups', run: () => setShowSettings(true) },
           ]}

@@ -377,7 +377,7 @@
   gap: 8px;
   padding: 10px var(--d-margin) 0;
   color: var(--d-muted);
-  font-size: 9px;
+  font-size: 9pt;
 }
 .dcv .d-brand img {
   height: 22px;

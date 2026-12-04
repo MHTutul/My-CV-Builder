@@ -48,7 +48,7 @@ export interface DesignSpec {
     headerText: string;
   };
   fonts: { heading: FontId; body: FontId };
-  /** Sizes in points-like px at 100% zoom. */
+  /** Text sizes in points, as printed (the Word export uses the same values). */
   sizes: { name: number; heading: number; body: number };
   spacing: CVTheme['spacing'];
   /** Page margin in px (A4 is 794px wide). */

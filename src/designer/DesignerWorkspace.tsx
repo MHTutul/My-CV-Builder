@@ -19,6 +19,7 @@ import {
   isEditableField,
   isFillable,
   isTextLike,
+  POLYGONS,
 } from './ElementView';
 import type { EditableField } from './ElementView';
 import {
@@ -215,6 +216,13 @@ function freeSpot(x: number, w: number, h: number, existing: DesignElement[]): n
 
 /** Small preview drawn on each tray tile. */
 function TrayPreview({ spec }: { spec: ElementSpec }) {
+  const points = spec.kind === 'shape' && spec.shape ? POLYGONS[spec.shape] : undefined;
+  if (points)
+    return (
+      <svg className="dz-tile-polygon" viewBox="0 0 100 100" aria-hidden="true">
+        <polygon points={points} />
+      </svg>
+    );
   if (spec.kind === 'shape' || spec.kind === 'divider')
     return (
       <span
@@ -536,6 +544,21 @@ export default function DesignerWorkspace({
   useEffect(() => {
     setSelection((current) => current.filter((id) => elements.some((element) => element.id === id)));
   }, [elements]);
+
+  // Section boxes cut off what does not fit, and the cut part is missing from the PDF too.
+  // Mark those boxes so nothing disappears without the user knowing.
+  const [clippedCount, setClippedCount] = useState(0);
+  useLayoutEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    let count = 0;
+    root.querySelectorAll<HTMLElement>('.dz-element.custom-section').forEach((box) => {
+      const cut = box.scrollHeight > box.clientHeight + 2;
+      box.classList.toggle('is-clipped', cut);
+      if (cut) count += 1;
+    });
+    setClippedCount(count);
+  });
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -1121,6 +1144,13 @@ export default function DesignerWorkspace({
           </button>
         </div>
 
+        {clippedCount > 0 && (
+          <p className="tool-warning dz-clip-warning" role="status">
+            {clippedCount === 1 ? 'One box has' : `${clippedCount} boxes have`} more text than fits (red
+            outline). The hidden part is left out of the PDF: drag the box's corner to make it taller, or make
+            its text smaller.
+          </p>
+        )}
         <div className="dz-stage" ref={stageRef} onWheel={onStageWheel}>
           <div className="dz-page-frame" style={{ width: page.w * scale, height: page.h * scale }}>
             <div

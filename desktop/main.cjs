@@ -1,5 +1,6 @@
 // CV Studio for Windows: the web app in its own window, fully offline, updating itself.
-const { app, BrowserWindow, Menu, ipcMain, net, protocol, screen, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, screen, shell } = require('electron');
+const { writeFile } = require('node:fs/promises');
 const { existsSync, statSync } = require('node:fs');
 const { join, normalize, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -16,6 +17,9 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true },
   },
 ]);
+
+// WebGPU is not used, and its shader compiler is left out of the installer to keep it small.
+app.commandLine.appendSwitch('disable-features', 'WebGPU');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -125,6 +129,20 @@ if (!app.requestSingleInstanceLock()) {
   });
   ipcMain.on('update-status', (event) => {
     if (downloadedVersion) event.sender.send('update-ready', downloadedVersion);
+  });
+  // "Download PDF": the print layout saved straight to a file the user picks.
+  ipcMain.handle('save-pdf', async (event, fileName) => {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const name = String(fileName || 'CV.pdf').replace(/[\\/:*?"<>|]+/g, '_');
+    const { canceled, filePath } = await dialog.showSaveDialog(owner, {
+      title: 'Save CV as PDF',
+      defaultPath: join(app.getPath('documents'), name.endsWith('.pdf') ? name : `${name}.pdf`),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (canceled || !filePath) return false;
+    const pdf = await event.sender.printToPDF({ printBackground: true, preferCSSPageSize: true });
+    await writeFile(filePath, pdf);
+    return true;
   });
   ipcMain.on('install-update', () => {
     if (!downloadedVersion) return;

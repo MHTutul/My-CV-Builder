@@ -27,4 +27,7 @@ contextBridge.exposeInMainWorld('cvStudioDesktop', {
   installUpdate() {
     ipcRenderer.send('install-update');
   },
+  savePdf(fileName) {
+    return ipcRenderer.invoke('save-pdf', String(fileName));
+  },
 });

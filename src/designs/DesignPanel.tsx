@@ -312,7 +312,7 @@ export function DesignPanel({
           min={18}
           max={44}
           step={1}
-          unit="px"
+          unit="pt"
           onChange={(name) => patch({ sizes: { ...spec.sizes, name } })}
         />
         <Slider
@@ -321,7 +321,7 @@ export function DesignPanel({
           min={10}
           max={18}
           step={0.5}
-          unit="px"
+          unit="pt"
           onChange={(heading) => patch({ sizes: { ...spec.sizes, heading } })}
         />
         <Slider
@@ -330,11 +330,11 @@ export function DesignPanel({
           min={8.5}
           max={13}
           step={0.5}
-          unit="px"
+          unit="pt"
           onChange={(body) => patch({ sizes: { ...spec.sizes, body } })}
         />
         {spec.sizes.body < 9.5 && (
-          <p className="mini-help">{t('Text below 9.5 px can be hard to read when printed.')}</p>
+          <p className="mini-help">{t('Text below 9.5 pt can be hard to read when printed.')}</p>
         )}
         <Slider
           label={t('Page margin')}

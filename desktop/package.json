@@ -58,6 +58,11 @@
         "releaseType": "release"
       }
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US",
+      "bn"
+    ],
+    "afterPack": "./after-pack.cjs"
   }
 }

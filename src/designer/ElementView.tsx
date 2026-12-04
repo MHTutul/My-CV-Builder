@@ -9,7 +9,7 @@ import type { CVTheme, DesignElement, DesignStyles, ImageFilters, Profile, Shape
 // Elements passed in here are already resolved against the CV style (see designStyles.ts).
 
 /** Shapes drawn as SVG polygons so they can have real borders and shadows. Points are 0–100. */
-const POLYGONS: Partial<Record<ShapeKind, string>> = {
+export const POLYGONS: Partial<Record<ShapeKind, string>> = {
   triangle: '50,0 100,100 0,100',
   diamond: '50,0 100,50 50,100 0,50',
   hexagon: '25,0 75,0 100,50 75,100 25,100 0,50',
