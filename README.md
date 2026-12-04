@@ -34,24 +34,6 @@ After the first visit every part of the app is stored on the device, including t
 
 - **Moving.** **Settings & data → Download backup** saves everything in one file; opening it on another device adds its people and CVs to that library.
 
-## For developers
-
-The app is React + TypeScript + Vite. Every push to `main` in this repository (`MHTutul/My-CV-Builder`) is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`; pushes to other branches run `.github/workflows/ci.yml`. To work on it locally (Node.js 20.19+ or 22.12+):
-
-```bash
-npm install
-```
-
-```bash
-npm run dev
-```
-
-```bash
-npm test
-```
-
-The build (`npm run build`) also writes the list of files the offline app stores into `dist/sw.js` and ships the OCR engine and language data from `node_modules` (see `vite.config.ts`).
-
 ## Included in this build
 
 - Five entry modes: Quick CV, Restyle my CV, Blank canvas, Use this look (content import), and Continue / open.
@@ -108,3 +90,25 @@ A backup of the whole library is made when the app opens, when it is closed or h
 1. **AI writing for everyone without their own key** needs a server-side proxy with rate limits.
 2. **Bangla:** the main screens, the guided builder, People & data, the design tools and messages that appear often are translated; some advanced tools still show English.
 3. **Import reconstruction** from PDF/Word/images is approximate: text is imported, and layout is only guessed.
+
+## For developers (not needed to use the app)
+
+Nothing in this section is needed to install or use CV Studio: users download the Windows installer or open the web app, and GitHub runs these steps automatically for every release. It is only for someone changing the source code.
+
+The app is React + TypeScript + Vite. Every push to `main` in this repository (`MHTutul/My-CV-Builder`) is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`; pushes to other branches run `.github/workflows/ci.yml`. To work on it locally (Node.js 20.19+ or 22.12+):
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+```bash
+npm test
+```
+
+The build (`npm run build`) also writes the list of files the offline app stores into `dist/sw.js` and ships the OCR engine and language data from `node_modules` (see `vite.config.ts`).
+
+To try the Windows app from source: build the web app (`npm run build`), then in `desktop/` run `npm install` and `npm start`.
