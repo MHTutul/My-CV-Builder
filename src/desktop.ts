@@ -14,6 +14,20 @@ interface DesktopBridge {
   installUpdate: () => void;
   /** Saves the page as a PDF (print layout) where the user chooses. False when cancelled. */
   savePdf?: (fileName: string) => Promise<boolean>;
+  /** Lets the user pick a downloaded installer and checks it; null when cancelled. */
+  chooseInstaller?: () => Promise<InstallerChoice | { error: string } | null>;
+  /** Closes the app (saving first) and runs the chosen installer, which reopens the app. */
+  runInstaller?: () => Promise<boolean>;
+  /** Looks for a new version online now. */
+  checkForUpdates?: () => Promise<'latest' | 'downloading' | 'ready' | 'offline' | 'unavailable'>;
+}
+
+export interface InstallerChoice {
+  fileName: string;
+  version: string | null;
+  current: string;
+  /** The same version as the one installed (a repair). */
+  same: boolean;
 }
 
 declare global {

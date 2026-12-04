@@ -32,7 +32,7 @@ export function ChoiceDialog({ request, onDone }: { request: ChoiceRequest; onDo
   }, []);
   return (
     <div
-      className="modal-backdrop no-print"
+      className="modal-backdrop question-backdrop no-print"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) finish(null);

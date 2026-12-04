@@ -488,6 +488,17 @@ export function useWorkspace({
       },
       listBackups: async () => (repo.current ? listBackups(repo.current.backend) : []),
       backupNow: () => backup('manual'),
+      /** Writes unsaved changes, then backs up, before the Windows app installs a new version. */
+      backupBeforeUpdate: async () => {
+        const target = repo.current;
+        if (target && pendingSave.current) {
+          window.clearTimeout(saveTimer.current);
+          await target.save(pendingSave.current);
+          pendingSave.current = null;
+          clearJournal();
+        }
+        return backup('before-update');
+      },
       /** Puts the library back as it was in a backup (after backing up the current state). */
       restoreBackup: async (path: string) => {
         const target = repo.current;

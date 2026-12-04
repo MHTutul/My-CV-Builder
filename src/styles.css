@@ -6680,3 +6680,8 @@ a {
     max-height: none;
   }
 }
+
+/* Questions asked from inside another window (Settings, the design library) appear on top of it. */
+.modal-backdrop.question-backdrop {
+  z-index: 200;
+}

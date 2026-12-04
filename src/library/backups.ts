@@ -16,7 +16,7 @@ import type { LibraryRepository } from './repository';
  * budget. The newest backups are never removed, whatever the budget.
  */
 
-export type BackupReason = 'open' | 'close' | 'timer' | 'manual' | 'before-restore';
+export type BackupReason = 'open' | 'close' | 'timer' | 'manual' | 'before-restore' | 'before-update';
 
 export interface BackupInfo {
   path: string;

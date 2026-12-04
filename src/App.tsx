@@ -954,6 +954,79 @@ function App() {
     }
   };
 
+  /**
+   * Windows app: install a version from a downloaded CV-Studio-Setup-<version>.exe. Unsaved
+   * changes are written and a backup is made first; the installer replaces only the program, so
+   * people, CVs, backups and settings stay exactly as they are.
+   */
+  const installFromFile = async () => {
+    const app = desktop();
+    if (!app?.chooseInstaller || !app.runInstaller) return;
+    const picked = await app.chooseInstaller();
+    if (!picked) return;
+    if ('error' in picked) {
+      // Shown on top of Settings, where the notice bar would be hidden.
+      const again = await ask('This file cannot be installed', picked.error, [
+        { label: 'Choose another file', value: 'again', primary: true },
+        { label: 'Close', value: 'close' },
+      ]);
+      if (again === 'again') void installFromFile();
+      return;
+    }
+    const what = picked.version
+      ? picked.same
+        ? `Reinstall version ${picked.version}`
+        : `Update from ${picked.current} to ${picked.version}`
+      : `Install ${picked.fileName}`;
+    const choice = await ask(
+      what,
+      'CV Studio saves your work and makes a backup, then closes, installs the new version and opens again by itself. Your people, CVs, designs, backups and settings are kept exactly as they are.',
+      [
+        { label: 'Install now', value: 'go', primary: true, description: 'Takes about a minute.' },
+        { label: 'Not now', value: 'cancel' },
+      ],
+    );
+    if (choice !== 'go') return;
+    setShowSettings(false);
+    setNotice('Saving and backing up before installing…');
+    try {
+      await storageActions.backupBeforeUpdate();
+    } catch (error) {
+      const proceed = await ask(
+        'The backup could not be made',
+        explain(
+          error,
+          'The backup before installing did not work',
+          'Your CVs are still saved. You can install anyway, or cancel and try again.',
+        ),
+        [
+          { label: 'Cancel', value: 'cancel', primary: true },
+          { label: 'Install anyway', value: 'go' },
+        ],
+      );
+      if (proceed !== 'go') return;
+    }
+    if (!(await app.runInstaller()))
+      setNotice(
+        'The installer file could not be found any more. Choose it again under Settings → Install update from file.',
+      );
+  };
+
+  const checkForUpdates = async () => {
+    const result = await desktop()?.checkForUpdates?.();
+    setNotice(
+      result === 'latest'
+        ? 'You have the latest version of CV Studio.'
+        : result === 'downloading'
+          ? 'A new version is downloading. When it is ready, CV Studio shows "Update now".'
+          : result === 'ready'
+            ? 'A new version is ready. Press "Update now" in the message at the top.'
+            : result === 'offline'
+              ? 'Could not check for updates: the internet could not be reached. Try again when you are online, or install from a downloaded file.'
+              : 'Automatic updates work in the installed Windows app. Use "Install update from file" instead.',
+    );
+  };
+
   const resetToBlank = () => {
     if (
       !window.confirm(
@@ -2283,6 +2356,9 @@ function App() {
           onOpen={() => fileInputRef.current?.click()}
           onReset={resetToBlank}
           onClear={clearAll}
+          onInstallFromFile={desktop()?.chooseInstaller ? () => void installFromFile() : undefined}
+          onCheckForUpdates={desktop()?.checkForUpdates ? () => void checkForUpdates() : undefined}
+          appVersion={desktop()?.version}
           onShowTips={() => {
             resetTours();
             setShowSettings(false);

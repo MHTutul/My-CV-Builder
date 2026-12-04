@@ -76,7 +76,7 @@ Deployment is automatic: merging into `main` of `MHTutul/My-CV-Builder` publishe
 
 **Releases:** raise `version` in `package.json` and add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md). When that reaches `main`, the Release workflow publishes the GitHub release `v<version>` with those notes, then builds the Windows installer on a Windows machine and attaches it (with `latest.yml`, which installed apps read to update themselves). Merges that keep the version make no release.
 
-**Windows app (`desktop/`):** an Electron window around the same built web app, served from its own `app://cv-studio` address so storage, folders and offline text recognition work as in Chrome. Data is kept in `%APPDATA%\CV Studio` (or the folder the user chooses) and is not removed when the app is uninstalled. Before the window closes the app writes unsaved changes and makes its closing backup. Local test: `npm run build`, then `cd desktop && npm install && npm start`.
+**Windows app (`desktop/`):** an Electron window around the same built web app, served from its own `app://cv-studio` address so storage, folders and offline text recognition work as in Chrome. Data is kept in `%APPDATA%\CV Studio` (or the folder the user chooses) and is not removed when the app is uninstalled. **Settings → Install update from file…** installs a downloaded `CV-Studio-Setup-<version>.exe`: it refuses other files and older versions, saves and backs up first, then runs the installer in update mode (`--updated /S --force-run`) after the window has closed; the installer replaces only the program files. Before the window closes the app writes unsaved changes and makes its closing backup. Local test: `npm run build`, then `cd desktop && npm install && npm start`.
 
 ## Designs
 

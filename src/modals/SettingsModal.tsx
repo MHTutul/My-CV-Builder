@@ -14,6 +14,9 @@ export function SettingsModal({
   onReset,
   onClear,
   onShowTips,
+  onInstallFromFile,
+  onCheckForUpdates,
+  appVersion,
 }: {
   storageLabel: string;
   onOpenLibrary: () => void;
@@ -25,6 +28,10 @@ export function SettingsModal({
   onReset: () => void;
   onClear: () => void;
   onShowTips: () => void;
+  /** Windows app only. */
+  onInstallFromFile?: () => void;
+  onCheckForUpdates?: () => void;
+  appVersion?: string;
 }) {
   return (
     <div
@@ -83,6 +90,27 @@ export function SettingsModal({
             </button>
           </div>
         </div>
+        {onInstallFromFile && (
+          <div className="settings-section">
+            <h3>{t('App version and updates')}</h3>
+            <p>
+              {t('Installed version')}: <strong>{appVersion}</strong>.{' '}
+              {t(
+                'New versions install themselves when you are online. If you downloaded an installer (CV-Studio-Setup-….exe), install it here. Your CVs and settings are kept.',
+              )}
+            </p>
+            <div className="settings-actions">
+              <button className="button button-primary" onClick={onInstallFromFile}>
+                {t('Install update from file…')}
+              </button>
+              {onCheckForUpdates && (
+                <button className="button button-light" onClick={onCheckForUpdates}>
+                  {t('Check for updates')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <div className="settings-section">
           <h3>{t('Tips and help')}</h3>
           <p>{t('Short tips explain each page the first time you open it.')}</p>

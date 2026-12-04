@@ -1,7 +1,8 @@
 // CV Studio for Windows: the web app in its own window, fully offline, updating itself.
 const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, screen, shell } = require('electron');
 const { writeFile } = require('node:fs/promises');
-const { existsSync, statSync } = require('node:fs');
+const { existsSync, statSync, openSync, readSync, closeSync } = require('node:fs');
+const { spawn } = require('node:child_process');
 const { join, normalize, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -9,6 +10,34 @@ const SCHEME = 'app';
 const ORIGIN = `${SCHEME}://cv-studio`;
 const ROOT = join(__dirname, 'app');
 const CLOSE_WAIT_MS = 8000;
+
+/** "2.10.1" > "2.9.0": compares version numbers part by part. */
+function compareVersions(a, b) {
+  const pa = String(a)
+    .split('.')
+    .map((part) => parseInt(part, 10) || 0);
+  const pb = String(b)
+    .split('.')
+    .map((part) => parseInt(part, 10) || 0);
+  for (let index = 0; index < Math.max(pa.length, pb.length); index += 1) {
+    const diff = (pa[index] || 0) - (pb[index] || 0);
+    if (diff) return Math.sign(diff);
+  }
+  return 0;
+}
+
+/** A Windows program file starts with the letters MZ. */
+function isWindowsProgram(path) {
+  try {
+    const handle = openSync(path, 'r');
+    const head = Buffer.alloc(2);
+    readSync(handle, head, 0, 2, 0);
+    closeSync(handle);
+    return head.toString('latin1') === 'MZ';
+  } catch {
+    return false;
+  }
+}
 
 // A proper origin (not file://) so storage, folders and workers behave as on the web.
 protocol.registerSchemesAsPrivileged([
@@ -30,6 +59,9 @@ if (!app.requestSingleInstanceLock()) {
   let installAfterClose = false;
   let downloadedVersion = null;
   let updater = null;
+  /** An installer the user picked; it runs after the window has saved and closed. */
+  let chosenInstaller = null;
+  let runInstallerOnQuit = false;
 
   const isWebLink = (url) => /^(https?:|mailto:)/i.test(url);
 
@@ -144,6 +176,59 @@ if (!app.requestSingleInstanceLock()) {
     await writeFile(filePath, pdf);
     return true;
   });
+  // "Install update from a file": pick a downloaded CV-Studio-Setup-<version>.exe and check it.
+  ipcMain.handle('choose-installer', async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const { canceled, filePaths } = await dialog.showOpenDialog(owner, {
+      title: 'Choose the CV Studio installer you downloaded',
+      defaultPath: app.getPath('downloads'),
+      filters: [{ name: 'CV Studio installer', extensions: ['exe'] }],
+      properties: ['openFile'],
+    });
+    if (canceled || !filePaths[0]) return null;
+    const path = filePaths[0];
+    const name = path.split(/[\\/]/).pop() || '';
+    const current = app.getVersion();
+    if (
+      !/cv[-_ ]?studio.*setup/i.test(name) ||
+      !isWindowsProgram(path) ||
+      statSync(path).size < 5 * 1024 * 1024
+    )
+      return {
+        error:
+          'This is not a CV Studio installer. Choose the file named like CV-Studio-Setup-2.2.0.exe that you downloaded from the CV Studio releases page.',
+      };
+    const version = (/(\d+\.\d+\.\d+)/.exec(name) || [])[1] || null;
+    if (version && compareVersions(version, current) < 0)
+      return {
+        error: `This installer is an older version (${version}) than the one you have (${current}). An older version may not read your newer CVs, so it was not installed. Download the latest installer instead.`,
+      };
+    chosenInstaller = { path, version };
+    return {
+      fileName: name,
+      version,
+      current,
+      same: version ? compareVersions(version, current) === 0 : false,
+    };
+  });
+  ipcMain.handle('run-installer', () => {
+    if (!chosenInstaller || !existsSync(chosenInstaller.path)) return false;
+    runInstallerOnQuit = true;
+    // Closing runs the app's own closing work first: unsaved changes are written and backed up.
+    win?.close();
+    return true;
+  });
+  ipcMain.handle('check-for-updates', async () => {
+    if (!updater) return 'unavailable';
+    if (downloadedVersion) return 'ready';
+    try {
+      const result = await updater.checkForUpdates();
+      const latest = result?.updateInfo?.version;
+      return latest && compareVersions(latest, app.getVersion()) > 0 ? 'downloading' : 'latest';
+    } catch {
+      return 'offline';
+    }
+  });
   ipcMain.on('install-update', () => {
     if (!downloadedVersion) return;
     installAfterClose = true;
@@ -157,7 +242,19 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('window-all-closed', () => {
-    if (installAfterClose && updater) updater.quitAndInstall(true, true);
+    if (runInstallerOnQuit && chosenInstaller) {
+      // Same switches the automatic updater uses: install over the existing copy, keep the
+      // user's choices and shortcuts, then start CV Studio again. User data lives elsewhere
+      // (%APPDATA%\\CV Studio or the chosen folder) and is not touched by the installer.
+      if (updater) updater.autoInstallOnAppQuit = false;
+      const installer = spawn(chosenInstaller.path, ['--updated', '/S', '--force-run'], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      installer.on('error', () => undefined); // The app is closing; nothing more to report.
+      installer.unref();
+      app.quit();
+    } else if (installAfterClose && updater) updater.quitAndInstall(true, true);
     else app.quit();
   });
 

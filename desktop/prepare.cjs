@@ -16,4 +16,13 @@ cpSync(dist, app, {
 });
 mkdirSync(join(__dirname, 'build'), { recursive: true });
 cpSync(join(__dirname, '..', 'public', 'icon-512.png'), join(__dirname, 'build', 'icon.png'));
+// The Windows app reports the same version as the web app (releases also set it while packaging).
+const { readFileSync, writeFileSync } = require('node:fs');
+const own = join(__dirname, 'package.json');
+const version = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8')).version;
+const desktop = JSON.parse(readFileSync(own, 'utf8'));
+if (desktop.version !== version) {
+  desktop.version = version;
+  writeFileSync(own, `${JSON.stringify(desktop, null, 2)}\n`);
+}
 console.log('Web app copied into desktop/app.');

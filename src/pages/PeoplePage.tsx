@@ -40,6 +40,7 @@ const REASONS: Record<BackupInfo['reason'], string> = {
   timer: 'while working',
   manual: 'by you',
   'before-restore': 'before a restore',
+  'before-update': 'before installing an update',
 };
 
 /**

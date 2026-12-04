@@ -14,6 +14,16 @@ Press **Help** at the top of any screen for a short tour of that screen, or come
 
 You never need to install anything else. New versions install themselves; when one is ready the app shows **Update now**.
 
+### Install an update from a downloaded file (Windows)
+
+If you downloaded a newer `CV-Studio-Setup-<version>.exe` (for example on a computer without internet at home):
+
+1. Open **Settings** → **App version and updates** → **Install update from file…**
+2. Choose the file you downloaded. CV Studio checks that it is a CV Studio installer and not an older version.
+3. Press **Install now**. CV Studio saves your work, makes a backup ("before installing an update"), closes, installs the new version and opens again by itself.
+
+Your people, CVs, designs, backups, settings and email stay exactly as they were: the installer only replaces the program, and your data is kept separately. **Check for updates** looks for a new version online straight away.
+
 ### The first time you open it
 
 CV Studio asks for an email address once. Type any email address you use, tick the box and press **Start**. Only the email address is sent, and only once; your CVs never leave your computer. If you are offline, it is sent later by itself. You can change it later in **Settings**.
