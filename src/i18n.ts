@@ -20,6 +20,111 @@ export const BN: Record<string, string> = {
   'Waiting to be sent; it is sent automatically when you are online.':
     'পাঠানোর অপেক্ষায়; অনলাইনে এলে নিজে থেকেই পাঠানো হবে।',
   'Change email': 'ইমেইল বদলান',
+  'A quick look around takes under a minute. You can skip it, and replay it any time with the ? button at the top.':
+    'এক মিনিটের মধ্যে অ্যাপটি ঘুরে দেখুন। চাইলে বাদ দিতে পারেন; ওপরের ? বোতাম দিয়ে যেকোনো সময় আবার দেখতে পারবেন।',
+  'Start here': 'এখান থেকে শুরু করুন',
+  'Create my CV asks for your details step by step and builds your first CV. Nothing is sent anywhere; it is saved on this computer.':
+    '"আমার CV তৈরি করুন" ধাপে ধাপে আপনার তথ্য জিজ্ঞেস করে প্রথম CV বানিয়ে দেয়। কিছুই কোথাও পাঠানো হয় না; সব এই কম্পিউটারেই সংরক্ষিত থাকে।',
+  'Choose how much help you want': 'কতটা সাহায্য চান বেছে নিন',
+  'Easy asks one question at a time. Standard gives forms with a live preview. Pro adds the free designer. You can switch whenever you like.':
+    'সহজ মোডে একবারে একটি প্রশ্ন। সাধারণ মোডে ফর্ম আর সরাসরি প্রিভিউ। প্রো মোডে মুক্ত ডিজাইনারও থাকে। যেকোনো সময় বদলাতে পারবেন।',
+  'Other ways to start': 'শুরু করার অন্য উপায়',
+  'Restyle a CV, start from a blank page, or bring in an existing CV from a PDF, Word file or photo.':
+    'কোনো CV-র চেহারা বদলান, ফাঁকা পাতা থেকে শুরু করুন, অথবা PDF, Word ফাইল বা ছবি থেকে আগের CV নিয়ে আসুন।',
+  'English or Bangla': 'ইংরেজি বা বাংলা',
+  'Switch the app between English and বাংলা here. Your CV text stays as you typed it.':
+    'এখান থেকে অ্যাপের ভাষা ইংরেজি বা বাংলা করুন। আপনার CV-র লেখা যেমন লিখেছেন তেমনই থাকবে।',
+  'Help is always here': 'সাহায্য সবসময় এখানে',
+  'Press ? for the tips of the page you are on, or open the full user guide.':
+    'যে পাতায় আছেন তার টিপস দেখতে ? চাপুন, অথবা পূর্ণ ব্যবহার নির্দেশিকা খুলুন।',
+  'Three ways to work': 'কাজ করার তিনটি উপায়',
+  'Form: type your details. Page: see the CV exactly as it will print. Designer: place text, shapes and pictures freely.':
+    'ফর্ম: তথ্য লিখুন। পাতা: প্রিন্টে CV ঠিক যেমন দেখাবে তেমন দেখুন। ডিজাইনার: লেখা, আকৃতি ও ছবি ইচ্ছেমতো বসান।',
+  'This CV or all CVs': 'শুধু এই CV, নাকি সব CV',
+  'When a person has several CVs, choose whether a change goes into this CV only, or into their saved details used by all of them.':
+    'একজনের একাধিক CV থাকলে বেছে নিন পরিবর্তনটি শুধু এই CV-তে যাবে, নাকি তাঁর সংরক্ষিত তথ্যে যাবে যা সব CV ব্যবহার করে।',
+  'Your details': 'আপনার তথ্য',
+  'Fill these in first. Fields marked * are needed. A photo is optional; many employers prefer CVs without one.':
+    'প্রথমে এগুলো পূরণ করুন। * চিহ্নিত ঘরগুলো দরকারি। ছবি ঐচ্ছিক; অনেক নিয়োগকর্তা ছবি ছাড়া CV পছন্দ করেন।',
+  'Add sections': 'অংশ যোগ করুন',
+  'Add education, experience, skills and more. "Create custom section" makes one with your own heading, such as Publications.':
+    'শিক্ষা, অভিজ্ঞতা, দক্ষতা ও আরও অনেক কিছু যোগ করুন। "নিজের মতো অংশ তৈরি করুন" দিয়ে নিজের শিরোনামে অংশ বানান, যেমন প্রকাশনা।',
+  'CV check': 'CV যাচাই',
+  'Lists what is missing or could be better. Press Go to jump straight to it.':
+    'কী বাদ আছে বা আরও ভালো হতে পারে তা দেখায়। সরাসরি সেখানে যেতে Go চাপুন।',
+  'Download your CV': 'আপনার CV ডাউনলোড করুন',
+  'PDF is what you send to employers. Word is for editing later in Microsoft Word or Google Docs.':
+    'নিয়োগকর্তাকে PDF পাঠান। পরে Microsoft Word বা Google Docs-এ সম্পাদনার জন্য Word।',
+  'Answer each question and press Continue. You can go back, or skip to the preview whenever you want.':
+    'প্রতিটি প্রশ্নের উত্তর দিয়ে "চালিয়ে যান" চাপুন। চাইলে পেছনে যেতে বা সরাসরি প্রিভিউতে যেতে পারবেন।',
+  'Speak instead of typing': 'লেখার বদলে বলুন',
+  'Press the microphone to say your answer, or Read aloud to hear the question.':
+    'মাইক্রোফোন চেপে উত্তর বলুন, অথবা প্রশ্নটি শুনতে "পড়ে শোনান" চাপুন।',
+  'Your CV as it prints': 'প্রিন্টে আপনার CV',
+  'Choose the paper size. Auto-fit tightens spacing to save a page. Dashed lines show where each printed page ends.':
+    'কাগজের মাপ বেছে নিন। অটো-ফিট ফাঁকা জায়গা কমিয়ে পাতা বাঁচায়। ড্যাশ দাগ দেখায় প্রতিটি প্রিন্ট পাতা কোথায় শেষ।',
+  'Change the look': 'চেহারা বদলান',
+  'Browse the design library: pick any design and your details stay the same; only the look changes.':
+    'ডিজাইন লাইব্রেরি দেখুন: যেকোনো ডিজাইন বেছে নিন, আপনার তথ্য একই থাকবে; শুধু চেহারা বদলাবে।',
+  'Edit on the page': 'পাতাতেই সম্পাদনা করুন',
+  'Click a name or a section heading on the page to edit it directly.':
+    'পাতায় নাম বা অংশের শিরোনামে ক্লিক করে সরাসরি সম্পাদনা করুন।',
+  'Add things to the page': 'পাতায় জিনিস যোগ করুন',
+  'Drag an item onto the page, or click it to add. "Draw your own" lets you draw a shape corner by corner.':
+    'কোনো জিনিস টেনে পাতায় আনুন, বা ক্লিক করে যোগ করুন। "নিজে আঁকুন" দিয়ে কোণা ধরে ধরে আকৃতি আঁকুন।',
+  'Move, resize, rotate': 'সরান, মাপ বদলান, ঘোরান',
+  'Drag to move. Drag the corner squares to resize and the top circle to rotate. Double-click text to edit it. Ctrl+Z undoes.':
+    'টেনে সরান। কোণার চৌকো টেনে মাপ বদলান, ওপরের বৃত্ত টেনে ঘোরান। লেখায় ডাবল-ক্লিক করে সম্পাদনা করুন। Ctrl+Z আগের অবস্থায় ফেরায়।',
+  'Colours, fonts and shapes': 'রং, ফন্ট ও আকৃতি',
+  'With nothing selected, change the look of the whole CV. Select an item to change only that item: its colour, gradient, shading or shape.':
+    'কিছু নির্বাচন না থাকলে পুরো CV-র চেহারা বদলান। কোনো জিনিস নির্বাচন করলে শুধু সেটির রং, গ্রেডিয়েন্ট, ছায়া বা আকৃতি বদলান।',
+  'Keep your layout': 'আপনার লেআউট রেখে দিন',
+  'Save a layout you like as your own template and use it again for any CV.':
+    'পছন্দের লেআউট নিজের টেমপ্লেট হিসেবে সংরক্ষণ করুন এবং যেকোনো CV-তে আবার ব্যবহার করুন।',
+  'Where your CVs are kept': 'আপনার CV কোথায় থাকে',
+  'Everything is saved on this computer. Choose a folder to keep the files where you can see and copy them.':
+    'সবকিছু এই কম্পিউটারে সংরক্ষিত। ফাইলগুলো দেখতে ও কপি করতে চাইলে একটি ফোল্ডার বেছে নিন।',
+  'Backups are made when the app opens and closes and every half hour. Restore any of them here if something goes wrong.':
+    'অ্যাপ খোলা ও বন্ধ করার সময় এবং প্রতি আধা ঘণ্টায় ব্যাকআপ হয়। কোনো সমস্যা হলে এখান থেকে যেকোনোটি ফিরিয়ে আনুন।',
+  'One person, many CVs': 'একজন মানুষ, অনেক CV',
+  'Each person’s details are saved once and shared by all of their CVs. You can make CVs for several people.':
+    'প্রত্যেকের তথ্য একবার সংরক্ষিত হয় এবং তাঁর সব CV তা ব্যবহার করে। আপনি কয়েকজনের জন্য CV বানাতে পারেন।',
+  'Paste a job advert': 'চাকরির বিজ্ঞাপন পেস্ট করুন',
+  'Paste the requirements from a job or scholarship post. The check runs on this computer; nothing is sent.':
+    'চাকরি বা বৃত্তির বিজ্ঞাপনের শর্তগুলো পেস্ট করুন। যাচাই এই কম্পিউটারেই হয়; কিছুই পাঠানো হয় না।',
+  'See what is missing': 'কী বাদ আছে দেখুন',
+  'Words from the advert that your CV already covers, and the ones it does not. Add the missing ones only if they are true for you.':
+    'বিজ্ঞাপনের কোন শব্দ আপনার CV-তে আছে আর কোনটি নেই। বাদ পড়াগুলো শুধু তখনই যোগ করুন যদি তা আপনার ক্ষেত্রে সত্য হয়।',
+  'Scholarships and jobs': 'বৃত্তি ও চাকরি',
+  'Official websites of well-known scholarships and job sites. Always check the latest dates on the official page.':
+    'পরিচিত বৃত্তি ও চাকরির ওয়েবসাইটের অফিসিয়াল ঠিকানা। সর্বশেষ তারিখ সবসময় অফিসিয়াল পাতায় যাচাই করুন।',
+  'Track your applications': 'আবেদনের হিসাব রাখুন',
+  'Add each job or scholarship you apply for, with its deadline. When you mark it Applied, the exact CV you sent is kept.':
+    'যেসব চাকরি বা বৃত্তিতে আবেদন করেন তা শেষ তারিখসহ যোগ করুন। "আবেদন করা হয়েছে" চিহ্নিত করলে পাঠানো CV-টি হুবহু রেখে দেওয়া হয়।',
+  'Cover letters, statements of purpose, version history, sharing, importing from a photo and more. Each tab explains itself.':
+    'কভার লেটার, স্টেটমেন্ট অব পারপাস, সংস্করণের ইতিহাস, শেয়ার, ছবি থেকে আনা এবং আরও অনেক কিছু। প্রতিটি ট্যাবে ব্যাখ্যা আছে।',
+  "Don't show tips": 'টিপস আর দেখাবেন না',
+  Skip: 'বাদ দিন',
+  Next: 'পরবর্তী',
+  'Got it': 'বুঝেছি',
+  Help: 'সাহায্য',
+  'Help: tips for this page and the user guide': 'সাহায্য: এই পাতার টিপস ও ব্যবহার নির্দেশিকা',
+  'Tips for this page': 'এই পাতার টিপস',
+  'A short tour of what is on this screen': 'এই পাতায় কী আছে তার ছোট পরিচিতি',
+  'User guide': 'ব্যবহার নির্দেশিকা',
+  'Step-by-step help for everything in CV Studio': 'CV Studio-র সবকিছুর ধাপে ধাপে সাহায্য',
+  'Help & guide': 'সাহায্য ও নির্দেশিকা',
+  'Tips and help': 'টিপস ও সাহায্য',
+  'Short tips explain each page the first time you open it.':
+    'প্রতিটি পাতা প্রথমবার খুললে ছোট টিপস সেটি বুঝিয়ে দেয়।',
+  'Show tips again': 'আবার টিপস দেখান',
+  HELP: 'সাহায্য',
+  Contents: 'সূচিপত্র',
+  'Search the guide…': 'নির্দেশিকায় খুঁজুন…',
+  'The user guide is in English for now.': 'ব্যবহার নির্দেশিকা আপাতত ইংরেজিতে।',
+  'Nothing in the guide matches': 'নির্দেশিকায় মিল পাওয়া যায়নি:',
+  'Try a shorter word, such as PDF, photo or backup.':
+    'ছোট কোনো শব্দ দিয়ে চেষ্টা করুন, যেমন PDF, ছবি বা ব্যাকআপ।',
   'Research Experience': 'গবেষণার অভিজ্ঞতা',
   Publications: 'প্রকাশনা',
   'Soft Skills': 'সফট স্কিল',

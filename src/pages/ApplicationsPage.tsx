@@ -74,7 +74,11 @@ export function ApplicationsPage({
           <h1>{t('Application tracker')}</h1>
           <p>{t('Keep roles, deadlines and the CV version you sent in one place.')}</p>
         </div>
-        <button className="button button-primary" onClick={() => setShowForm(!showForm)}>
+        <button
+          className="button button-primary"
+          data-tour="add-application"
+          onClick={() => setShowForm(!showForm)}
+        >
           {t('+ Add application')}
         </button>
       </div>

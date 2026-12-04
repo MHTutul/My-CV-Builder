@@ -16,6 +16,10 @@ Nothing has to be installed by hand: no npm, no Node.js, no downloads.
 
 After the first visit every part of the app is stored on the device, including the PDF reader, the Bangla fonts and the text-recognition (OCR) engine with English and Bangla, so it works without internet. New versions install themselves in the background; the app shows **Update now** when one is ready. Only optional features that are online by nature need internet: AI writing help, encrypted GitHub Gist backup and importing a template from a Gist.
 
+## Help for users
+
+Each page shows a short guided tour the first time it is opened (replay it with **Help → Tips for this page**; turn tips back on under Settings). The full [user guide](docs/USER_GUIDE.md) is also built into the app under **Help & guide**, so it works offline.
+
 ## Where CVs are saved
 
 - **People and CVs.** Each person's details (contacts, education, experience, ...) are saved once and shared by all of their CVs. A CV stores only what it does differently: its design, which items it leaves out, items added for it alone, and its own wording. One user can keep CVs for many people. Manage everything under **People & data**.

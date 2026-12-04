@@ -13,6 +13,7 @@ export function SettingsModal({
   onOpen,
   onReset,
   onClear,
+  onShowTips,
 }: {
   storageLabel: string;
   onOpenLibrary: () => void;
@@ -23,6 +24,7 @@ export function SettingsModal({
   onOpen: () => void;
   onReset: () => void;
   onClear: () => void;
+  onShowTips: () => void;
 }) {
   return (
     <div
@@ -78,6 +80,15 @@ export function SettingsModal({
             </button>
             <button className="button button-light" onClick={onOpen}>
               {t('Open backup / CV file')}
+            </button>
+          </div>
+        </div>
+        <div className="settings-section">
+          <h3>{t('Tips and help')}</h3>
+          <p>{t('Short tips explain each page the first time you open it.')}</p>
+          <div className="settings-actions">
+            <button className="button button-light" onClick={onShowTips}>
+              {t('Show tips again')}
             </button>
           </div>
         </div>

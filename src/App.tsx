@@ -1,6 +1,9 @@
 import { explain } from './lib/errors';
 import { desktop, isDesktop } from './desktop';
 import { askText } from './modals/TextPrompt';
+import { Tour } from './tour/Tour';
+import { HelpPage } from './pages/HelpPage';
+import { TOURS, markTourSeen, resetTours, setTipsOff, tipsOff, tourSeen, type TourKey } from './tour/tours';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PageSize } from './types';
 import type { CSSProperties, ChangeEvent } from 'react';
@@ -111,6 +114,9 @@ function App() {
   const [resourceTab, setResourceTab] = useState<'scholarships' | 'jobs'>('scholarships');
   const [showImportHelp, setShowImportHelp] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  /** The first-time tips being shown, if any. */
+  const [activeTour, setActiveTour] = useState<TourKey | null>(null);
+  const [showHelpMenu, setShowHelpMenu] = useState(false);
   const [showCommand, setShowCommand] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [toolsTab, setToolsTab] = useState<ToolTab>('letters');
@@ -987,6 +993,29 @@ function App() {
     }
   };
 
+  // ---- first-time tips ----
+  const tourKey: TourKey =
+    page === 'builder'
+      ? builderView === 'designer'
+        ? 'designer'
+        : builderView === 'page'
+          ? 'builder-page'
+          : level === 'easy' && mode === 'quick'
+            ? 'easy'
+            : 'builder-form'
+      : page === 'designer'
+        ? 'designer'
+        : page === 'help'
+          ? 'home'
+          : page;
+  const modalOpen = showSettings || showGallery || showCommand || Boolean(choiceRequest);
+  useEffect(() => {
+    if (!ready || modalOpen || activeTour || page === 'help' || tipsOff() || tourSeen(tourKey)) return;
+    // Let the page draw first so the parts to highlight exist.
+    const timer = window.setTimeout(() => setActiveTour(tourKey), 700);
+    return () => window.clearTimeout(timer);
+  }, [ready, tourKey, modalOpen, activeTour, page]);
+
   const navItems: { id: Page; label: string; icon: IconName }[] = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'builder', label: 'My CVs', icon: 'file' },
@@ -1135,6 +1164,15 @@ function App() {
             <i /> {pwa.offlineReady ? t('Works offline') : t('Local saving is on')}
           </span>
         </div>
+        <button
+          className={`nav-item muted-nav${page === 'help' ? ' active' : ''}`}
+          onClick={() => setPage('help')}
+        >
+          <span className="nav-symbol">
+            <Icon name="book" />
+          </span>
+          <span>{t('Help & guide')}</span>
+        </button>
         <button className="nav-item muted-nav" onClick={() => setShowSettings(true)}>
           <span className="nav-symbol">
             <Icon name="settings" />
@@ -1169,10 +1207,48 @@ function App() {
                         ? translated('Applications')
                         : page === 'people'
                           ? translated('People & data')
-                          : translated('More tools')}
+                          : page === 'help'
+                            ? t('User guide')
+                            : translated('More tools')}
             </strong>
           </div>
           <div className="top-actions">
+            <div className="help-menu-wrap">
+              <button
+                data-tour="help"
+                className="button button-small button-light help-trigger"
+                onClick={() => setShowHelpMenu((open) => !open)}
+                aria-expanded={showHelpMenu}
+                title={t('Help: tips for this page and the user guide')}
+              >
+                <Icon name="help" /> <span>{t('Help')}</span>
+              </button>
+              {showHelpMenu && (
+                <div className="help-menu" role="menu" onMouseLeave={() => setShowHelpMenu(false)}>
+                  <button
+                    role="menuitem"
+                    disabled={!TOURS[tourKey]?.length}
+                    onClick={() => {
+                      setShowHelpMenu(false);
+                      setActiveTour(tourKey);
+                    }}
+                  >
+                    <strong>{t('Tips for this page')}</strong>
+                    <span>{t('A short tour of what is on this screen')}</span>
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setShowHelpMenu(false);
+                      setPage('help');
+                    }}
+                  >
+                    <strong>{t('User guide')}</strong>
+                    <span>{t('Step-by-step help for everything in CV Studio')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               className="button button-small button-light command-trigger"
               onClick={() => setShowCommand(true)}
@@ -2051,6 +2127,15 @@ function App() {
             }}
           />
         )}
+        {page === 'help' && (
+          <HelpPage
+            onShowTips={() => {
+              resetTours();
+              setNotice('Tips will show again the first time you open each page.');
+              setPage('home');
+            }}
+          />
+        )}
         {page === 'people' && (
           <PeoplePage
             state={state}
@@ -2162,6 +2247,22 @@ function App() {
         />
       )}
       {choiceRequest && <ChoiceDialog request={choiceRequest} onDone={() => setChoiceRequest(null)} />}
+      {activeTour && (
+        <Tour
+          key={activeTour}
+          steps={TOURS[activeTour]}
+          onClose={() => {
+            markTourSeen(activeTour);
+            setActiveTour(null);
+          }}
+          onTurnOff={() => {
+            markTourSeen(activeTour);
+            setTipsOff(true);
+            setActiveTour(null);
+            setNotice('Tips are off. Turn them back on under Settings, or press Help → Tips for this page.');
+          }}
+        />
+      )}
       {showSettings && (
         <SettingsModal
           storageLabel={
@@ -2182,6 +2283,12 @@ function App() {
           onOpen={() => fileInputRef.current?.click()}
           onReset={resetToBlank}
           onClear={clearAll}
+          onShowTips={() => {
+            resetTours();
+            setShowSettings(false);
+            setNotice('Tips will show again the first time you open each page.');
+            setActiveTour(tourKey);
+          }}
         />
       )}
     </div>

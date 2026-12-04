@@ -99,6 +99,7 @@ export function HomePage({
           <p>{t('Build it once. Tailor it for every job, scholarship or opportunity.')}</p>
           <div className="welcome-actions">
             <button
+              data-tour="create"
               className="button button-white"
               onClick={() => {
                 // First-time users get the guided, step-by-step builder.

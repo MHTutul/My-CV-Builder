@@ -1146,7 +1146,12 @@ export default function DesignerWorkspace({
           >
             Clear page
           </button>
-          <button type="button" className="button button-small button-primary" onClick={saveTemplate}>
+          <button
+            type="button"
+            data-tour="save-template"
+            className="button button-small button-primary"
+            onClick={saveTemplate}
+          >
             Save as my template
           </button>
         </div>
