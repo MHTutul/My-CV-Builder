@@ -21,7 +21,7 @@ export function SyncTab({ library, onNotice }: ToolTabProps) {
         syncPassphrase,
       );
       const payload = {
-        description: 'Encrypted CV Studio device sync',
+        description: 'Encrypted CV Builder device sync',
         public: false,
         files: { 'cv-studio-sync.enc.json': { content: encrypted } },
       };
@@ -149,7 +149,7 @@ export function SyncTab({ library, onNotice }: ToolTabProps) {
         <p className="tool-warning">
           Requires a GitHub token with gist permission and an internet connection. Save both the Gist ID and
           passphrase securely. If you lose the passphrase, the encrypted backup cannot be recovered. The token
-          is not stored by CV Studio; it remains in this tab’s memory until refreshed.
+          is not stored by CV Builder; it remains in this tab’s memory until refreshed.
         </p>
       </div>
       <div className="panel-card">

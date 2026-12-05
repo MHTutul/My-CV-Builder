@@ -1,3 +1,4 @@
+import logoUrl from './assets/logo.png';
 import { useEffect, useState, type ReactNode } from 'react';
 import { setUiLanguage, t, uiLanguage } from './i18n';
 import { isValidEmail, keepSendingRegistration, loadRegistration, register } from './registration';
@@ -20,8 +21,8 @@ export function RegistrationGate({ children }: { children: ReactNode }) {
     <div className="startup-screen access-screen">
       <div className="panel-card">
         <div className="access-brand">
-          <span className="brand-mark">CV</span>
-          <strong>CV Studio</strong>
+          <img className="brand-mark" src={logoUrl} alt="" />
+          <strong>CV Builder</strong>
           <button
             className="text-button"
             onClick={() => {
@@ -32,7 +33,7 @@ export function RegistrationGate({ children }: { children: ReactNode }) {
             {uiLanguage() === 'bn' ? 'English' : 'বাংলা'}
           </button>
         </div>
-        <h1>{t('Welcome to CV Studio')}</h1>
+        <h1>{t('Welcome to CV Builder')}</h1>
         <p>{t('Enter your email address to start. You only do this once on this device.')}</p>
         <form
           className="access-form"
@@ -78,7 +79,7 @@ export function RegistrationGate({ children }: { children: ReactNode }) {
             />
             <span>
               {t(
-                'I agree that this email address is sent once to the CV Studio team, who keep a private list of the people using the app.',
+                'I agree that this email address is sent once to the CV Builder team, who keep a private list of the people using the app.',
               )}
             </span>
           </label>

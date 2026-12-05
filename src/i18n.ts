@@ -5,14 +5,14 @@
  */
 export const BN: Record<string, string> = {
   Added: 'যোগ করা হয়েছে',
-  'Welcome to CV Studio': 'CV Studio-তে স্বাগতম',
+  'Welcome to CV Builder': 'CV Builder-এ স্বাগতম',
   'Enter your email address to start. You only do this once on this device.':
     'শুরু করতে আপনার ইমেইল ঠিকানা লিখুন। এই ডিভাইসে শুধু একবারই এটি করতে হবে।',
   'Enter a valid email address, such as name@example.com.':
     'একটি সঠিক ইমেইল ঠিকানা লিখুন, যেমন name@example.com।',
   'Please tick the box to continue.': 'চালিয়ে যেতে বক্সে টিক দিন।',
-  'I agree that this email address is sent once to the CV Studio team, who keep a private list of the people using the app.':
-    'আমি সম্মত যে এই ইমেইল ঠিকানাটি একবার CV Studio টিমের কাছে পাঠানো হবে, যারা অ্যাপ ব্যবহারকারীদের একটি গোপন তালিকা রাখে।',
+  'I agree that this email address is sent once to the CV Builder team, who keep a private list of the people using the app.':
+    'আমি সম্মত যে এই ইমেইল ঠিকানাটি একবার CV Builder টিমের কাছে পাঠানো হবে, যারা অ্যাপ ব্যবহারকারীদের একটি গোপন তালিকা রাখে।',
   'Your CVs and personal details stay on this device. Only the email address is sent, when you are online; the app works offline too.':
     'আপনার CV ও ব্যক্তিগত তথ্য এই ডিভাইসেই থাকে। শুধু ইমেইল ঠিকানাটি পাঠানো হয়, অনলাইনে থাকলে; অ্যাপটি ইন্টারনেট ছাড়াও চলে।',
   'Your email': 'আপনার ইমেইল',
@@ -62,8 +62,8 @@ export const BN: Record<string, string> = {
   'Scholarship presets': 'বৃত্তির প্রিসেট',
   'App version and updates': 'অ্যাপের সংস্করণ ও আপডেট',
   'Installed version': 'ইনস্টল করা সংস্করণ',
-  'New versions install themselves when you are online. If you downloaded an installer (CV-Studio-Setup-….exe), install it here. Your CVs and settings are kept.':
-    'অনলাইনে থাকলে নতুন সংস্করণ নিজে থেকেই ইনস্টল হয়। ইনস্টলার (CV-Studio-Setup-….exe) ডাউনলোড করে থাকলে এখান থেকে ইনস্টল করুন। আপনার CV ও সেটিংস যেমন আছে তেমনই থাকবে।',
+  'New versions install themselves when you are online. If you downloaded an installer (CV-Builder-Setup-….exe), install it here. Your CVs and settings are kept.':
+    'অনলাইনে থাকলে নতুন সংস্করণ নিজে থেকেই ইনস্টল হয়। ইনস্টলার (CV-Builder-Setup-….exe) ডাউনলোড করে থাকলে এখান থেকে ইনস্টল করুন। আপনার CV ও সেটিংস যেমন আছে তেমনই থাকবে।',
   'Install update from file…': 'ফাইল থেকে আপডেট ইনস্টল করুন…',
   'A quick look around takes under a minute. You can skip it, and replay it any time with the ? button at the top.':
     'এক মিনিটের মধ্যে অ্যাপটি ঘুরে দেখুন। চাইলে বাদ দিতে পারেন; ওপরের ? বোতাম দিয়ে যেকোনো সময় আবার দেখতে পারবেন।',
@@ -157,7 +157,7 @@ export const BN: Record<string, string> = {
   'Tips for this page': 'এই পাতার টিপস',
   'A short tour of what is on this screen': 'এই পাতায় কী আছে তার ছোট পরিচিতি',
   'User guide': 'ব্যবহার নির্দেশিকা',
-  'Step-by-step help for everything in CV Studio': 'CV Studio-র সবকিছুর ধাপে ধাপে সাহায্য',
+  'Step-by-step help for everything in CV Builder': 'CV Builder-র সবকিছুর ধাপে ধাপে সাহায্য',
   'Help & guide': 'সাহায্য ও নির্দেশিকা',
   'Tips and help': 'টিপস ও সাহায্য',
   'Short tips explain each page the first time you open it.':
@@ -338,8 +338,8 @@ export const BN: Record<string, string> = {
   'Bullets (one achievement per line)': 'পয়েন্ট (প্রতি লাইনে একটি অর্জন)',
   'CHOOSE YOUR STARTING POINT': 'কোথা থেকে শুরু করবেন বেছে নিন',
   'CV CHECK': 'CV যাচাই',
-  'CV Studio does not upload your CV.': 'CV Studio আপনার CV কোথাও আপলোড করে না।',
-  'CV Studio home': 'CV Studio হোম',
+  'CV Builder does not upload your CV.': 'CV Builder আপনার CV কোথাও আপলোড করে না।',
+  'CV Builder home': 'CV Builder হোম',
   'CV version': 'CV সংস্করণ',
   'CV version name': 'CV সংস্করণের নাম',
   Cancel: 'বাতিল',
@@ -433,7 +433,7 @@ export const BN: Record<string, string> = {
   "I'll do it myself": 'আমি নিজেই করব',
   "I'm applying for": 'আমি আবেদন করছি',
   'Import an old CV': 'পুরোনো CV আনুন',
-  'Install CV Studio': 'CV Studio ইনস্টল করুন',
+  'Install CV Builder': 'CV Builder ইনস্টল করুন',
   'Install app': 'অ্যাপ ইনস্টল করুন',
   'Interface language': 'ভাষা',
   'Internships / admission': 'ইন্টার্নশিপ / ভর্তি',
@@ -647,8 +647,8 @@ export const BN: Record<string, string> = {
   'US Legal': 'US Legal',
   'US Letter': 'US Letter',
   'Undo (Ctrl+Z)': 'ফিরিয়ে নিন (Ctrl+Z)',
-  'Upload a PDF, Word file, text file, JSON Resume or CV Studio project. The imported fields are a starting point and should be checked.':
-    'PDF, Word, টেক্সট, JSON Resume বা CV Studio ফাইল আপলোড করুন। আনা তথ্য শুরু হিসেবে নিন এবং যাচাই করুন।',
+  'Upload a PDF, Word file, text file, JSON Resume or CV Builder project. The imported fields are a starting point and should be checked.':
+    'PDF, Word, টেক্সট, JSON Resume বা CV Builder ফাইল আপলোড করুন। আনা তথ্য শুরু হিসেবে নিন এবং যাচাই করুন।',
   'Upload profile photo': 'প্রোফাইল ছবি আপলোড করুন',
   'Use in all CVs': 'সব CV-তে ব্যবহার করুন',
   'Use job examples, then edit them honestly.': 'চাকরির উদাহরণ নিন, তারপর সৎভাবে সম্পাদনা করুন।',

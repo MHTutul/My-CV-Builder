@@ -1,4 +1,4 @@
-// Offline support for the installed CV Studio app.
+// Offline support for the installed CV Builder app.
 //
 // The build fills in VERSION and the file lists below. On install every file of the app is
 // stored on the device, so the app opens and works without internet. The text-recognition

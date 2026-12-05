@@ -603,7 +603,7 @@ function migrateLegacyState(raw: Loose): AppState | null {
 
 function normalizeLibraryState(raw: Loose): AppState | null {
   const version = typeof raw.schemaVersion === 'number' ? raw.schemaVersion : SCHEMA_VERSION;
-  // A file from a newer CV Studio may contain data this version would silently drop.
+  // A file from a newer CV Builder may contain data this version would silently drop.
   if (version > SCHEMA_VERSION) return null;
   const people = uniqueIds(
     objects(raw.people)
@@ -649,10 +649,10 @@ function normalizeLibraryState(raw: Loose): AppState | null {
  * possible). Returns a plain-language problem, or null when the file can be opened.
  */
 export function projectFileProblem(raw: unknown): string | null {
-  if (!isObject(raw)) return 'This is not a CV Studio project file.';
+  if (!isObject(raw)) return 'This is not a CV Builder project file.';
   const version = typeof raw.schemaVersion === 'number' ? raw.schemaVersion : 1;
   if (version > SCHEMA_VERSION)
-    return 'This project was saved by a newer version of CV Studio. Reload the app to update it, then try again.';
+    return 'This project was saved by a newer version of CV Builder. Reload the app to update it, then try again.';
   if (!Array.isArray(raw.documents) || !raw.documents.length || !raw.documents.every(isObject))
     return 'The project file has no CVs in it.';
   if (Array.isArray(raw.people)) {

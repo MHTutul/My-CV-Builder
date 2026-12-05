@@ -1,4 +1,4 @@
-name: Deploy CV Studio to GitHub Pages
+name: Deploy CV Builder to GitHub Pages
 
 on:
   push:

@@ -35,7 +35,7 @@ export function withOpenCv(state: AppState): AppState {
 
 /**
  * Opens the library where the user keeps it: a folder on this computer, or this browser.
- * The first time, data saved by earlier versions of CV Studio is moved into the library.
+ * The first time, data saved by earlier versions of CV Builder is moved into the library.
  */
 export async function openLibrary(
   options: { askPermission?: boolean; useBrowser?: boolean } = {},

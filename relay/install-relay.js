@@ -1,5 +1,5 @@
 /**
- * CV Studio install list relay — a Cloudflare Worker (free plan is enough).
+ * CV Builder install list relay — a Cloudflare Worker (free plan is enough).
  *
  * The app sends { email, installId, device } here the first time it is opened on a device. This
  * Worker adds the email to a CSV file in a PRIVATE GitHub repository, once per email address.

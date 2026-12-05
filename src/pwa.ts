@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { desktop } from './desktop';
 
 /**
- * Installing and updating CV Studio as an app.
+ * Installing and updating CV Builder as an app.
  *
  * - Chrome and Edge (computers, Android) offer an install prompt, shown as an "Install app" button.
  * - iPhone and iPad have no prompt: the user adds the app from Safari's Share menu.

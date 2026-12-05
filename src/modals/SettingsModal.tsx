@@ -94,7 +94,7 @@ export function SettingsModal({
             <p>
               {t('Installed version')}: <strong>{appVersion}</strong>.{' '}
               {t(
-                'New versions install themselves when you are online. If you downloaded an installer (CV-Studio-Setup-….exe), install it here. Your CVs and settings are kept.',
+                'New versions install themselves when you are online. If you downloaded an installer (CV-Builder-Setup-….exe), install it here. Your CVs and settings are kept.',
               )}
             </p>
             <div className="settings-actions">
@@ -127,7 +127,7 @@ export function SettingsModal({
           </div>
         </div>
         <div className="modal-foot">
-          <span>{t('CV Studio does not upload your CV.')}</span>
+          <span>{t('CV Builder does not upload your CV.')}</span>
           <button className="button button-light" onClick={onClose}>
             {t('Done')}
           </button>

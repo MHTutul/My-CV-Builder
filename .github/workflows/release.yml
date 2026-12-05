@@ -2,7 +2,7 @@ name: Release
 
 # Publishes a GitHub release when the version in package.json changes on main.
 # The notes are the matching "## <version>" section of CHANGELOG.md. The Windows installer
-# (CV-Studio-Setup-<version>.exe) is then built on Windows and attached to the release, together
+# (CV-Builder-Setup-<version>.exe) is then built on Windows and attached to the release, together
 # with the files the installed app reads to update itself.
 on:
   push:
@@ -62,7 +62,7 @@ jobs:
             exit 1
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "CV Studio ${version}" --notes-file notes.md --latest
+            --title "CV Builder ${version}" --notes-file notes.md --latest
           echo "installer=true" >> "$GITHUB_OUTPUT"
           echo "Published $tag"
 
@@ -109,4 +109,4 @@ jobs:
         run: |
           ls -la
           gh release upload "${{ needs.release.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --clobber \
-            CV-Studio-Setup-*.exe CV-Studio-Setup-*.exe.blockmap latest.yml
+            CV-Builder-Setup-*.exe CV-Builder-Setup-*.exe.blockmap latest.yml

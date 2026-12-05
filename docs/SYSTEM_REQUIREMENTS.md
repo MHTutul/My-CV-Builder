@@ -1,8 +1,8 @@
-# CV Studio: System Requirements and Feature List
+# CV Builder: System Requirements and Feature List
 
 Status: **planning only, no code yet.** All open questions are answered (section 9). Coding starts when the owner says so.
 
-Working name: **CV Studio** (can be renamed).
+Working name: **CV Builder** (can be renamed).
 
 ---
 
@@ -12,7 +12,7 @@ Working name: **CV Studio** (can be renamed).
 
 Reference: [Easy CV Builder](https://showrov16.github.io/easycvbuilder/), source at
 `github.com/showrov16/easycvbuilder`. It is a static site that runs entirely in the browser, with no
-server and no accounts. Its README says "All rights reserved", so **CV Studio will be written from
+server and no accounts. Its README says "All rights reserved", so **CV Builder will be written from
 scratch**. We match its features and go further, but we do not copy its code, CSS or template designs.
 
 | Area         | What it has                                                                                                                                                                                                                                                                    |
@@ -566,7 +566,7 @@ Two tiers. The rule-based tier works offline and for free. The AI tier is option
 
 - [M] Import PDF (text-based) and DOCX, parse into fields, and show a **review screen** before saving.
 - [M] Import and export **JSON Resume** (the open standard), so data moves to and from other tools.
-- [M] Import a CV Studio project file.
+- [M] Import a CV Builder project file.
 - [V1] LinkedIn data export (ZIP / CSV).
 - [V1] Import from Europass XML.
 
@@ -755,7 +755,7 @@ Profile ──▶ Purpose engine ──▶ Resolved content ──▶ Template b
 - [ ] Job-site directory
 - [ ] Fully private, in-browser
 
-**New in CV Studio**
+**New in CV Builder**
 
 - [ ] Easy / Standard / Pro levels, switchable at any time
 - [ ] Easy mode: Bangla first, read aloud, speak instead of typing, picture tiles, yes/no questions

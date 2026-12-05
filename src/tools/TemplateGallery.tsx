@@ -34,7 +34,7 @@ export function TemplateGallery({
     downloadJSON(
       {
         schemaVersion: 1,
-        name: templateName.trim() || 'CV Studio template',
+        name: templateName.trim() || 'CV Builder template',
         templateId: doc.templateId,
         theme: doc.theme,
         designElements: doc.designElements,
@@ -47,7 +47,7 @@ export function TemplateGallery({
     try {
       // Validated like any other imported data, so a broken file cannot break the designer.
       const template = normalizeTemplate(JSON.parse(await file.text()));
-      if (!template) throw new Error('The file does not look like a CV Studio template.');
+      if (!template) throw new Error('The file does not look like a CV Builder template.');
       const item = {
         ...template,
         name:
@@ -80,7 +80,7 @@ export function TemplateGallery({
         Object.entries(gist.files || {}).find(([name]) => name.endsWith('.cvtemplate.json')) || [];
       if (!filename || !file?.content) throw new Error('This Gist has no .cvtemplate.json file.');
       const template = normalizeTemplate(JSON.parse(file.content));
-      if (!template) throw new Error('The Gist file is not a valid CV Studio template.');
+      if (!template) throw new Error('The Gist file is not a valid CV Builder template.');
       const item = { ...template, name: template.name === 'Imported template' ? filename : template.name };
       setState((previous) => ({ ...previous, savedTemplates: [...(previous.savedTemplates || []), item] }));
       setGistLink('');
@@ -108,7 +108,7 @@ export function TemplateGallery({
     const designElements = doc.designElements.map(({ imageDataUrl: _image, ...element }) => element);
     try {
       const body = {
-        description: `CV Studio template: ${templateName.trim() || doc.templateId}`,
+        description: `CV Builder template: ${templateName.trim() || doc.templateId}`,
         public: true,
         files: {
           [`${slugify(templateName) || 'cv-studio-template'}.cvtemplate.json`]: {
@@ -296,7 +296,7 @@ export function TemplateGallery({
           </button>
         </div>
         <p className="tool-warning">
-          Public Gists are not moderated by CV Studio and may be visible to anyone. Inspect a template before
+          Public Gists are not moderated by CV Builder and may be visible to anyone. Inspect a template before
           applying it. The app itself does not host a central gallery.
         </p>
         <label className="form-field top-gap">

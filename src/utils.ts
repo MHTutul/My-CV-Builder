@@ -325,7 +325,7 @@ export async function resizeImageToDataUrl(file: Blob, maxSize = 640, quality = 
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext('2d');
     if (!context)
-      throw new Error('This browser cannot resize pictures. Use Chrome or Edge, or the CV Studio app.');
+      throw new Error('This browser cannot resize pictures. Use Chrome or Edge, or the CV Builder app.');
     // JPEG has no transparency; paint white so transparent PNGs do not turn black.
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -762,7 +762,7 @@ export async function detectImageStyle(
   canvas.height = 40;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context)
-    throw new Error('This browser cannot read pictures. Use Chrome or Edge, or the CV Studio app.');
+    throw new Error('This browser cannot read pictures. Use Chrome or Edge, or the CV Builder app.');
   context.drawImage(image, 0, 0, 40, 40);
   const pixels = context.getImageData(0, 0, 40, 40).data;
   const counts = new Map<string, number>();
@@ -831,12 +831,12 @@ export async function readCVFile(
       raw = JSON.parse(await file.text()) as Record<string, unknown>;
     } catch {
       throw new Error(
-        'This file is damaged or is not a CV Studio file. Choose the .cvstudio.json backup again, or another backup.',
+        'This file is damaged or is not a CV Builder file. Choose the .cvstudio.json backup again, or another backup.',
       );
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw))
       throw new Error(
-        'This is not a CV or a CV Studio backup. Choose a PDF, Word (.docx) or picture of a CV, or a .cvstudio.json backup.',
+        'This is not a CV or a CV Builder backup. Choose a PDF, Word (.docx) or picture of a CV, or a .cvstudio.json backup.',
       );
     if ((raw.profile || raw.people) && raw.documents)
       return { state: raw as unknown as AppState, note: 'Project opened.' };
@@ -1061,7 +1061,7 @@ export async function readCVFile(
     };
   }
   return {
-    note: 'That file type is not supported yet. Try PDF, DOCX, TXT, JSON Resume or a CV Studio project.',
+    note: 'That file type is not supported yet. Try PDF, DOCX, TXT, JSON Resume or a CV Builder project.',
   };
 }
 
@@ -1107,7 +1107,7 @@ export function slugify(value: string) {
 export async function decryptShareData(envelopeText: string, passphrase: string): Promise<unknown> {
   if (!globalThis.crypto?.subtle)
     throw new Error(
-      'Password-protected links only open from a secure address (https). Open the link exactly as it was sent, or use the CV Studio app.',
+      'Password-protected links only open from a secure address (https). Open the link exactly as it was sent, or use the CV Builder app.',
     );
   const envelope = JSON.parse(envelopeText) as {
     version: number;
@@ -1310,7 +1310,7 @@ export function exportApplicationsCalendar(
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//CV Studio//Deadline Calendar//EN',
+    'PRODID:-//CV Builder//Deadline Calendar//EN',
     'CALSCALE:GREGORIAN',
     ...events,
     'END:VCALENDAR',

@@ -317,7 +317,7 @@ export function HomePage({
         <div>
           <strong>{t('Your details stay yours.')}</strong>
           <p>
-            CV Studio keeps your CVs on this computer: in this browser, or in a folder you choose under
+            CV Builder keeps your CVs on this computer: in this browser, or in a folder you choose under
             Settings &amp; data. Nothing is uploaded. Save a backup to move them to another device.
           </p>
         </div>

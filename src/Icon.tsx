@@ -1,4 +1,4 @@
-// Small line-icon set drawn for CV Studio. Icons inherit the text colour and are hidden from
+// Small line-icon set drawn for CV Builder. Icons inherit the text colour and are hidden from
 // screen readers, because every icon sits next to a visible text label.
 
 const PATHS = {

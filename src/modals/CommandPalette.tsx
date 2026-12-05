@@ -59,7 +59,7 @@ export function CommandPalette({
         </div>
         <div className="command-foot">
           <span>{t('Navigate with search · Enter to run · Esc to close')}</span>
-          <span>CV Studio</span>
+          <span>CV Builder</span>
         </div>
       </section>
     </div>

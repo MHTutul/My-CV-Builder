@@ -60,7 +60,7 @@ export async function decryptSnapshot(envelopeText: string, passphrase: string):
     iterations?: number;
   };
   if (envelope.version !== 1 || !envelope.salt || !envelope.iv || !envelope.ciphertext)
-    throw new Error('This is not a supported encrypted CV Studio backup.');
+    throw new Error('This is not a supported encrypted CV Builder backup.');
   const material = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(passphrase),

@@ -1,3 +1,4 @@
+import logoUrl from './assets/logo.png';
 import { plainText } from './lib/richText';
 import { RichTextField } from './components/RichText';
 import { FontPicker } from './components/FontPicker';
@@ -267,7 +268,7 @@ function App() {
   // A new version installed in the background: offer to switch, never force it mid-edit.
   useEffect(() => {
     if (!pwa.updateReady) return;
-    const message = 'A new version of CV Studio is ready. Your work is saved.';
+    const message = 'A new version of CV Builder is ready. Your work is saved.';
     setNotice(message);
     setNoticeAction({ notice: message, label: 'Update now', run: applyUpdate });
   }, [pwa.updateReady]);
@@ -405,7 +406,7 @@ function App() {
     channel.onmessage = (event: MessageEvent<string>) => {
       if (event.data === 'hello') channel.postMessage('here');
       setNotice(
-        'CV Studio is open in another tab or window. Close all but one, or changes in one may overwrite the other.',
+        'CV Builder is open in another tab or window. Close all but one, or changes in one may overwrite the other.',
       );
     };
     channel.postMessage('hello');
@@ -738,7 +739,7 @@ function App() {
         explain(
           error,
           'This file could not be opened',
-          'Try a CV saved as PDF, Word (.docx), a picture, or a CV Studio backup (.cvstudio.json).',
+          'Try a CV saved as PDF, Word (.docx), a picture, or a CV Builder backup (.cvstudio.json).',
         ),
       );
     }
@@ -848,7 +849,7 @@ function App() {
 
   const listen = (text: string) => {
     if (!('speechSynthesis' in window)) {
-      setNotice('This browser cannot read text aloud. Use Chrome or Edge, or the CV Studio app.');
+      setNotice('This browser cannot read text aloud. Use Chrome or Edge, or the CV Builder app.');
       return;
     }
     window.speechSynthesis.cancel();
@@ -975,7 +976,7 @@ function App() {
   };
 
   /**
-   * Windows app: install a version from a downloaded CV-Studio-Setup-<version>.exe. Unsaved
+   * Windows app: install a version from a downloaded CV-Builder-Setup-<version>.exe. Unsaved
    * changes are written and a backup is made first; the installer replaces only the program, so
    * people, CVs, backups and settings stay exactly as they are.
    */
@@ -1000,7 +1001,7 @@ function App() {
       : `Install ${picked.fileName}`;
     const choice = await ask(
       what,
-      'CV Studio saves your work and makes a backup, then closes, installs the new version and opens again by itself. Your people, CVs, designs, backups and settings are kept exactly as they are.',
+      'CV Builder saves your work and makes a backup, then closes, installs the new version and opens again by itself. Your people, CVs, designs, backups and settings are kept exactly as they are.',
       [
         { label: 'Install now', value: 'go', primary: true, description: 'Takes about a minute.' },
         { label: 'Not now', value: 'cancel' },
@@ -1065,7 +1066,7 @@ function App() {
         explain(
           error,
           'The library could not be cleared completely',
-          'Close other CV Studio windows or tabs, then try again. Nothing else was changed.',
+          'Close other CV Builder windows or tabs, then try again. Nothing else was changed.',
         ),
       );
     }
@@ -1126,7 +1127,7 @@ function App() {
           <h1>{t('Open your CV library')}</h1>
           <p>
             Your CVs are saved in the folder <strong>{storage.label}</strong> on this computer. For your
-            privacy the browser asks again before CV Studio may use it.
+            privacy the browser asks again before CV Builder may use it.
           </p>
           <div className="tool-button-row">
             <button className="button button-primary" onClick={() => void storageActions.reconnect()}>
@@ -1183,10 +1184,10 @@ function App() {
         onChange={handlePhoto}
       />
       <aside className="sidebar no-print">
-        <button className="brand" onClick={() => setPage('home')} aria-label={t('CV Studio home')}>
-          <span className="brand-mark">CV</span>
+        <button className="brand" onClick={() => setPage('home')} aria-label={t('CV Builder home')}>
+          <img className="brand-mark" src={logoUrl} alt="" />
           <span>
-            <strong>cv studio</strong>
+            <strong>cv builder</strong>
             <small>{t('Make your next move')}</small>
           </span>
         </button>
@@ -1212,7 +1213,7 @@ function App() {
         <div className="sidebar-spacer" />
         {!pwa.installed && (pwa.canInstall || pwa.iosHint || onWindowsWeb) && (
           <div className="install-card">
-            <strong>{t('Install CV Studio')}</strong>
+            <strong>{t('Install CV Builder')}</strong>
             {pwa.canInstall ? (
               <>
                 <p>{t('Opens like an app and works without internet. Nothing else to install.')}</p>
@@ -1222,7 +1223,7 @@ function App() {
                     void installApp().then((done) => {
                       if (done)
                         setNotice(
-                          'CV Studio is installed. Open it from your desktop, Start menu or home screen.',
+                          'CV Builder is installed. Open it from your desktop, Start menu or home screen.',
                         );
                     })
                   }
@@ -1338,7 +1339,7 @@ function App() {
                     }}
                   >
                     <strong>{t('User guide')}</strong>
-                    <span>{t('Step-by-step help for everything in CV Studio')}</span>
+                    <span>{t('Step-by-step help for everything in CV Builder')}</span>
                   </button>
                 </div>
               )}
@@ -1853,7 +1854,7 @@ function App() {
                     {showImportHelp && (
                       <p className="mini-help">
                         {t(
-                          'Upload a PDF, Word file, text file, JSON Resume or CV Studio project. The imported fields are a starting point and should be checked.',
+                          'Upload a PDF, Word file, text file, JSON Resume or CV Builder project. The imported fields are a starting point and should be checked.',
                         )}
                       </p>
                     )}
@@ -2341,7 +2342,7 @@ function App() {
 
         <footer className="main-footer no-print">
           <span>
-            CV Studio <span className="footer-dot">/</span> local-first CV builder
+            CV Builder <span className="footer-dot">/</span> local-first CV builder
           </span>
           <span>{t('Built for real people, from first CV to next opportunity.')}</span>
         </footer>

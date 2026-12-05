@@ -135,7 +135,7 @@ export class LibraryRepository {
     if (!isObject(index)) return null;
     if (typeof index.schemaVersion === 'number' && index.schemaVersion > SCHEMA_VERSION)
       throw new Error(
-        'This CV library was saved by a newer version of CV Studio. Reload the app to update it.',
+        'This CV library was saved by a newer version of CV Builder. Reload the app to update it.',
       );
     const catalog = normalizeCatalog(index);
     this.versionMetas = Array.isArray(index.versions)

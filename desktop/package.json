@@ -1,10 +1,10 @@
 {
   "name": "cv-studio-desktop",
-  "productName": "CV Studio",
+  "productName": "CV Builder",
   "version": "2.2.0",
   "private": true,
-  "description": "CV Studio for Windows: make and design CVs offline.",
-  "author": "CV Studio",
+  "description": "CV Builder for Windows: make and design CVs offline.",
+  "author": "CV Builder",
   "main": "main.cjs",
   "scripts": {
     "prepare-app": "node prepare.cjs",
@@ -20,8 +20,8 @@
   },
   "build": {
     "appId": "io.github.mhtutul.cvstudio",
-    "productName": "CV Studio",
-    "copyright": "CV Studio",
+    "productName": "CV Builder",
+    "copyright": "CV Builder",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -38,7 +38,7 @@
         "nsis"
       ],
       "icon": "build/icon.png",
-      "artifactName": "CV-Studio-Setup-${version}.${ext}"
+      "artifactName": "CV-Builder-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -46,7 +46,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "CV Studio",
+      "shortcutName": "CV Builder",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },

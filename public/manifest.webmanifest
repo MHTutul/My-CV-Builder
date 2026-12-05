@@ -1,19 +1,18 @@
 {
   "id": "./",
-  "name": "CV Studio",
-  "short_name": "CV Studio",
+  "name": "CV Builder",
+  "short_name": "CV Builder",
   "description": "Make professional CVs for yourself or others. Private, saved on your computer, works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f5f6fa",
-  "theme_color": "#5149df",
+  "theme_color": "#0b3a9e",
   "categories": ["productivity", "education", "business"],
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

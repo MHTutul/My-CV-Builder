@@ -1,10 +1,15 @@
-// CV Studio for Windows: the web app in its own window, fully offline, updating itself.
+// CV Builder for Windows: the web app in its own window, fully offline, updating itself.
 const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, screen, shell } = require('electron');
 const { writeFile } = require('node:fs/promises');
 const { existsSync, statSync, openSync, readSync, closeSync } = require('node:fs');
 const { spawn } = require('node:child_process');
 const { join, normalize, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+// The app was called CV Studio before. Its saved data (CVs, settings, backups) stays in the
+// folder with the old name, so renaming the program does not lose anything. This must run
+// before anything else uses that folder.
+app.setPath('userData', join(app.getPath('appData'), 'CV Studio'));
 
 const SCHEME = 'app';
 const ORIGIN = `${SCHEME}://cv-studio`;
@@ -85,7 +90,7 @@ if (!app.requestSingleInstanceLock()) {
       minWidth: 900,
       minHeight: 600,
       show: false,
-      title: 'CV Studio',
+      title: 'CV Builder',
       backgroundColor: '#f4f6fa',
       icon: join(__dirname, 'app', 'icon-512.png'),
       webPreferences: {
@@ -176,13 +181,13 @@ if (!app.requestSingleInstanceLock()) {
     await writeFile(filePath, pdf);
     return true;
   });
-  // "Install update from a file": pick a downloaded CV-Studio-Setup-<version>.exe and check it.
+  // "Install update from a file": pick a downloaded CV-Builder-Setup-<version>.exe and check it.
   ipcMain.handle('choose-installer', async (event) => {
     const owner = BrowserWindow.fromWebContents(event.sender);
     const { canceled, filePaths } = await dialog.showOpenDialog(owner, {
-      title: 'Choose the CV Studio installer you downloaded',
+      title: 'Choose the CV Builder installer you downloaded',
       defaultPath: app.getPath('downloads'),
-      filters: [{ name: 'CV Studio installer', extensions: ['exe'] }],
+      filters: [{ name: 'CV Builder installer', extensions: ['exe'] }],
       properties: ['openFile'],
     });
     if (canceled || !filePaths[0]) return null;
@@ -190,13 +195,14 @@ if (!app.requestSingleInstanceLock()) {
     const name = path.split(/[\\/]/).pop() || '';
     const current = app.getVersion();
     if (
-      !/cv[-_ ]?studio.*setup/i.test(name) ||
+      // Installers made before the app was renamed are called CV-Studio-Setup-….
+      !/cv[-_ ]?(builder|studio).*setup/i.test(name) ||
       !isWindowsProgram(path) ||
       statSync(path).size < 5 * 1024 * 1024
     )
       return {
         error:
-          'This is not a CV Studio installer. Choose the file named like CV-Studio-Setup-2.2.0.exe that you downloaded from the CV Studio releases page.',
+          'This is not a CV Builder installer. Choose the file named like CV-Builder-Setup-2.3.0.exe that you downloaded from the CV Builder releases page.',
       };
     const version = (/(\d+\.\d+\.\d+)/.exec(name) || [])[1] || null;
     if (version && compareVersions(version, current) < 0)
@@ -233,8 +239,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => {
     if (runInstallerOnQuit && chosenInstaller) {
       // Same switches the automatic updater uses: install over the existing copy, keep the
-      // user's choices and shortcuts, then start CV Studio again. User data lives elsewhere
-      // (%APPDATA%\\CV Studio or the chosen folder) and is not touched by the installer.
+      // user's choices and shortcuts, then start CV Builder again. User data lives elsewhere
+      // (%APPDATA%\\CV Studio, which keeps its name after the rename, or the chosen folder) and is not touched by the installer.
       if (updater) updater.autoInstallOnAppQuit = false;
       const installer = spawn(chosenInstaller.path, ['--updated', '/S', '--force-run'], {
         detached: true,

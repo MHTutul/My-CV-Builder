@@ -1,4 +1,4 @@
-// Removes parts of the bundled browser engine that CV Studio never uses, to keep the installer small.
+// Removes parts of the bundled browser engine that CV Builder never uses, to keep the installer small.
 // dxcompiler/dxil only compile shaders for WebGPU, which the app does not use (WebGPU is turned off
 // in main.cjs). Interface languages other than English and Bangla are dropped by "electronLanguages".
 const { rmSync } = require('node:fs');

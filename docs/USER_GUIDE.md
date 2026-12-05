@@ -1,32 +1,32 @@
-# CV Studio user guide
+# CV Builder user guide
 
-CV Studio helps you make a professional CV, even if you have never made one before. It works without internet, keeps everything on your own computer, and lets you download your CV as a PDF or a Word file.
+CV Builder helps you make a professional CV, even if you have never made one before. It works without internet, keeps everything on your own computer, and lets you download your CV as a PDF or a Word file.
 
 Press **Help** at the top of any screen for a short tour of that screen, or come back to this guide.
 
 ## 1. Getting started
 
-### Install CV Studio
+### Install CV Builder
 
-- **Windows computer:** download `CV-Studio-Setup.exe` from the project's Releases page and run it. If Windows says "Windows protected your PC", choose **More info**, then **Run anyway**. CV Studio then opens from the Start menu or the desktop icon.
-- **Any computer or phone with Chrome or Edge:** open the CV Studio web address and press **Install app** in the left sidebar. It then opens like any other app and works offline.
+- **Windows computer:** download `CV-Builder-Setup-<version>.exe` from the project's Releases page and run it. If Windows says "Windows protected your PC", choose **More info**, then **Run anyway**. CV Builder then opens from the Start menu or the desktop icon.
+- **Any computer or phone with Chrome or Edge:** open the CV Builder web address and press **Install app** in the left sidebar. It then opens like any other app and works offline.
 - **iPhone or iPad:** open the web address in Safari, tap **Share**, then **Add to Home Screen**.
 
 You never need to install anything else. New versions install themselves; when one is ready the app shows **Update now**.
 
 ### Install an update from a downloaded file (Windows)
 
-If you downloaded a newer `CV-Studio-Setup-<version>.exe` (for example on a computer without internet at home):
+If you downloaded a newer `CV-Builder-Setup-<version>.exe` (for example on a computer without internet at home):
 
 1. Open **Settings** → **App version and updates** → **Install update from file…**
-2. Choose the file you downloaded. CV Studio checks that it is a CV Studio installer and not an older version.
-3. Press **Install now**. CV Studio saves your work, makes a backup ("before installing an update"), closes, installs the new version and opens again by itself.
+2. Choose the file you downloaded. CV Builder checks that it is a CV Builder installer and not an older version.
+3. Press **Install now**. CV Builder saves your work, makes a backup ("before installing an update"), closes, installs the new version and opens again by itself.
 
 Your people, CVs, designs, backups, settings and email stay exactly as they were: the installer only replaces the program, and your data is kept separately.
 
 ### The first time you open it
 
-CV Studio asks for an email address once. Type any email address you use, tick the box and press **Start**. Only the email address is sent, and only once; your CVs never leave your computer. If you are offline, it is sent later by itself. You can change it later in **Settings**.
+CV Builder asks for an email address once. Type any email address you use, tick the box and press **Start**. Only the email address is sent, and only once; your CVs never leave your computer. If you are offline, it is sent later by itself. You can change it later in **Settings**.
 
 ### Finding your way around
 
@@ -78,7 +78,7 @@ The **CV check** card lists what is missing or could be better, such as a missin
 
 ## 3. One person, many CVs
 
-You will often want a slightly different CV for each job. CV Studio keeps a person's details once, and each CV keeps only its own changes.
+You will often want a slightly different CV for each job. CV Builder keeps a person's details once, and each CV keeps only its own changes.
 
 - **Duplicate version** (at the top of the CV editor) makes a copy of the CV you have open.
 - When a person has more than one CV, a bar above the form asks **Save changes to:** choose **This CV only** to change just this CV, or **All CVs of …** to change their saved details, which every CV uses.
@@ -156,9 +156,9 @@ With nothing selected, the panel on the right sets the style of the whole CV: co
 - **Download PDF** is what you send to employers. In a browser it opens the print window: choose **Save as PDF** as the printer. In the Windows app it asks where to save the file.
 - **Download Word** makes an editable `.docx` file that opens in Microsoft Word, LibreOffice or Google Docs.
 - **More tools → Portfolio exports** makes pictures (PNG) of each page, a web page and other formats.
-- **More tools → Share CV** makes a link that opens your CV in CV Studio. You can protect it with a password (send the password separately) and set an expiry date.
+- **More tools → Share CV** makes a link that opens your CV in CV Builder. You can protect it with a password (send the password separately) and set an expiry date.
 
-Before downloading, CV Studio warns you if the CV still has missing details or example text.
+Before downloading, CV Builder warns you if the CV still has missing details or example text.
 
 ## 7. Letters and statements
 
@@ -169,7 +169,7 @@ Before downloading, CV Studio warns you if the CV still has missing details or e
 3. Replace every part in [square brackets] with your own details, and check every sentence is true.
 4. Download it as **Word** or plain text.
 
-If the box already has text you edited, CV Studio asks before replacing it.
+If the box already has text you edited, CV Builder asks before replacing it.
 
 ## 8. Match your CV to a job
 
@@ -187,7 +187,7 @@ The check runs on your computer; nothing is sent.
 
 - **+ Add application**: organisation, role, deadline and notes.
 - Move each one through Planned, Applied, Interview, Offer or Not selected.
-- When you mark one as **Applied**, CV Studio keeps an exact copy of the CV you sent, even if you change your CV later. **Open what was sent** shows it.
+- When you mark one as **Applied**, CV Builder keeps an exact copy of the CV you sent, even if you change your CV later. **Open what was sent** shows it.
 - **More tools → Deadline calendar** downloads your deadlines for your phone or computer calendar.
 
 ## 10. Resources
@@ -200,11 +200,11 @@ Press **Open an existing file** on Home (or **Open file** in the editor):
 
 - **PDF or Word:** the text is read and placed into sections. Check every field afterwards; the layout is only guessed.
 - **Photo or scan of a CV:** the text is read from the picture (works offline, English and Bangla). Use a clear, straight photo with dark text on a light background.
-- **CV Studio backup (.cvstudio.json):** its people and CVs are added to your library; nothing you already have is replaced.
+- **CV Builder backup (.cvstudio.json, also from CV Studio):** its people and CVs are added to your library; nothing you already have is replaced.
 
-After reading a file, CV Studio shows **what it found**: your name and contact details (you can correct them) and each section with its first item. CVs come in many designs, so check that every part landed in the right place. If one did not, change its **Put in** menu: move it to another kind of section, make it the profile summary, or leave it out. Then press **Looks right, add it**. Sections keep the headings your CV used.
+After reading a file, CV Builder shows **what it found**: your name and contact details (you can correct them) and each section with its first item. CVs come in many designs, so check that every part landed in the right place. If one did not, change its **Put in** menu: move it to another kind of section, make it the profile summary, or leave it out. Then press **Looks right, add it**. Sections keep the headings your CV used.
 
-CV Studio recognises headings by their wording and by their look (larger, bold, capitals or ending with a colon), so it also finds headings with unusual names; a heading it cannot place becomes a section of its own, so nothing is lost. Personal details such as father's name or date of birth are kept in a "Personal Details" section you can show or hide.
+CV Builder recognises headings by their wording and by their look (larger, bold, capitals or ending with a colon), so it also finds headings with unusual names; a heading it cannot place becomes a section of its own, so nothing is lost. Personal details such as father's name or date of birth are kept in a "Personal Details" section you can show or hide.
 
 Bangla text copied from old Bijoy (SutonnyMJ) documents is converted to standard Bangla when you paste it.
 
@@ -227,7 +227,7 @@ A backup is made when the app opens, when it closes and every half hour while yo
 ### Move to another computer
 
 1. **Settings → Download backup** saves one file with everything.
-2. On the other computer, open CV Studio and choose **Open backup / CV file**.
+2. On the other computer, open CV Builder and choose **Open backup / CV file**.
 
 ### Start over
 
@@ -248,16 +248,16 @@ These are off until you use them, and each says what it sends:
 
 ## 15. When something goes wrong
 
-Every message in CV Studio says what happened and what to do. The most common ones:
+Every message in CV Builder says what happened and what to do. The most common ones:
 
-| Message                                      | What to do                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------- |
-| "This file could not be opened"              | Choose a PDF, Word (.docx), picture of a CV, or a .cvstudio.json backup.        |
-| "The password is not correct" (shared link)  | Check the password with the person who sent the link and open it again.         |
-| "One box has more text than fits" (Designer) | Drag the red-outlined box's corner to make it taller, or make its text smaller. |
-| "CV Studio is open in another tab or window" | Close all but one, so changes do not overwrite each other.                      |
-| "The folder … needs permission"              | Press the button to allow access again, or use the copy in the app.             |
-| "Something went wrong on this screen"        | Press **Reload**. Your work up to that moment is saved.                         |
+| Message                                       | What to do                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------- |
+| "This file could not be opened"               | Choose a PDF, Word (.docx), picture of a CV, or a .cvstudio.json backup.        |
+| "The password is not correct" (shared link)   | Check the password with the person who sent the link and open it again.         |
+| "One box has more text than fits" (Designer)  | Drag the red-outlined box's corner to make it taller, or make its text smaller. |
+| "CV Builder is open in another tab or window" | Close all but one, so changes do not overwrite each other.                      |
+| "The folder … needs permission"               | Press the button to allow access again, or use the copy in the app.             |
+| "Something went wrong on this screen"         | Press **Reload**. Your work up to that moment is saved.                         |
 
 If a CV seems wrong after a change, use **Undo** (Ctrl+Z) or restore an automatic backup under People & data.
 

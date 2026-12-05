@@ -15,7 +15,7 @@ export class CrashScreen extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('CV Studio stopped on this screen:', error, info.componentStack);
+    console.error('CV Builder stopped on this screen:', error, info.componentStack);
   }
 
   render() {
@@ -32,7 +32,7 @@ export class CrashScreen extends Component<
           </p>
           <p className="mini-help">
             If it happens again, note what you clicked just before, press <b>Copy error details</b> and send
-            both to the person who gave you CV Studio.
+            both to the person who gave you CV Builder.
           </p>
           <div className="tool-button-row">
             <button className="button button-primary" onClick={() => window.location.reload()}>

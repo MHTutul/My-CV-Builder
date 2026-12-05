@@ -89,7 +89,7 @@ function openLibraryDb(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('Could not open browser storage.'));
-    request.onblocked = () => reject(new Error('Close other CV Studio tabs and reload this one.'));
+    request.onblocked = () => reject(new Error('Close other CV Builder tabs and reload this one.'));
   });
 }
 

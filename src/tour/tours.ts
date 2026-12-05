@@ -24,7 +24,7 @@ export type TourKey =
 export const TOURS: Record<TourKey, TourStep[]> = {
   home: [
     {
-      title: 'Welcome to CV Studio',
+      title: 'Welcome to CV Builder',
       body: 'A quick look around takes under a minute. You can skip it, and replay it any time with the ? button at the top.',
     },
     {
