@@ -1,3 +1,4 @@
+import type { CvLine } from './cvParse';
 /**
  * Rebuilds the lines of a PDF page from its text pieces and their positions.
  *
@@ -13,6 +14,7 @@ export interface PdfPiece {
   y: number;
   width: number;
   height: number;
+  bold?: boolean;
 }
 
 interface Line {
@@ -55,14 +57,23 @@ function lineText(line: Line): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-function render(lines: Line[]): string[] {
-  const out: string[] = [];
+function render(lines: Line[]): CvLine[] {
+  const out: CvLine[] = [];
   lines.forEach((line, index) => {
     const previous = lines[index - 1];
     // A gap clearly larger than the line height separates paragraphs and sections.
-    if (previous && previous.y - line.y > Math.max(line.height, previous.height) * 1.75) out.push('');
+    if (previous && previous.y - line.y > Math.max(line.height, previous.height) * 1.75)
+      out.push({ text: '' });
     const text = lineText(line);
-    if (text) out.push(text);
+    if (!text) return;
+    // Size and weight of the line's text (by amount of text), which tell headings apart.
+    const letters = line.pieces.reduce((sum, piece) => sum + piece.text.trim().length, 0) || 1;
+    const bold =
+      line.pieces.reduce((sum, piece) => sum + (piece.bold ? piece.text.trim().length : 0), 0) / letters >
+      0.6;
+    const size =
+      Math.round(Math.max(...line.pieces.map((piece) => piece.height || 0)) * 10) / 10 || undefined;
+    out.push({ text, size, bold });
   });
   return out;
 }
@@ -81,11 +92,18 @@ function columnSplit(pieces: PdfPiece[], pageWidth: number): number | null {
   return null;
 }
 
-export function pdfPageText(pieces: PdfPiece[], pageWidth: number): string {
+/** The page's lines in reading order, with their size and weight. */
+export function pdfPageLines(pieces: PdfPiece[], pageWidth: number): CvLine[] {
   const usable = pieces.filter((piece) => piece.text.trim());
   const split = columnSplit(usable, pageWidth);
-  if (split === null) return render(toLines(usable)).join('\n');
+  if (split === null) return render(toLines(usable));
   const left = usable.filter((piece) => piece.x + piece.width <= split);
   const right = usable.filter((piece) => piece.x + piece.width > split);
-  return [...render(toLines(left)), '', ...render(toLines(right))].join('\n');
+  return [...render(toLines(left)), { text: '' }, ...render(toLines(right))];
+}
+
+export function pdfPageText(pieces: PdfPiece[], pageWidth: number): string {
+  return pdfPageLines(pieces, pageWidth)
+    .map((line) => line.text)
+    .join('\n');
 }

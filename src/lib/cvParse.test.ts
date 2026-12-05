@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCvText } from './cvParse';
+import { parseCvLines, parseCvText } from './cvParse';
 import { pdfPageText } from './pdfLines';
 
 const section = (profile: ReturnType<typeof parseCvText>, type: string) =>
@@ -236,5 +236,145 @@ describe('rebuilding PDF lines', () => {
     expect(lines[0]).toBe('Side 0');
     expect(lines[11]).toBe('Side 11');
     expect(lines[12]).toBe('Main 0 starts and ends');
+  });
+});
+
+describe('CVs with headings no list foresees', () => {
+  it('learns the heading look from known headings and applies it to unfamiliar ones', () => {
+    const line = (text: string, size = 10, bold = false) => ({ text, size, bold });
+    const profile = parseCvLines([
+      line('CURRICULUM VITAE', 12, true),
+      line('Nusrat Jahan', 20, true),
+      line('nusrat@example.com'),
+      line(''),
+      line('Education', 13, true),
+      line('BBA in Marketing, North South University, 2016–2020'),
+      line(''),
+      line('Where I Have Worked', 13, true),
+      line('Marketing Executive at Daraz'),
+      line('Feb 2021 – Present'),
+      line('• Ran social media campaigns for 12 brands.'),
+      line(''),
+      line('Things I Am Proud Of', 13, true),
+      line('• Best Campaign Award, 2022'),
+      line(''),
+      line('Beyond Work', 13, true),
+      line('Photography and cooking'),
+      line(''),
+      line('Sales Highlights', 13, true),
+      line('Grew online sales by 30% in one year.'),
+    ]);
+    expect(profile.basics.name).toBe('Nusrat Jahan');
+    expect(section(profile, 'education')[0]).toMatchObject({
+      title: 'BBA in Marketing',
+      org: 'North South University',
+    });
+    expect(section(profile, 'experience')[0]).toMatchObject({
+      title: 'Marketing Executive',
+      org: 'Daraz',
+      start: 'Feb 2021',
+    });
+    expect(section(profile, 'awards')[0].title).toBe('Best Campaign Award, 2022');
+    // Unknown words, but the CV's heading look: kept as its own section with its own heading.
+    const own = profile.sections.find((item) => item.title === 'Sales Highlights');
+    expect(own?.entries[0].title || own?.entries[0].description).toContain('Grew online sales');
+    expect(JSON.stringify(profile)).not.toContain('CURRICULUM VITAE');
+  });
+
+  it('does not take bold job titles inside a section for headings', () => {
+    const profile = parseCvLines([
+      { text: 'Tanvir Ahmed', size: 18, bold: true },
+      { text: '' },
+      { text: 'EXPERIENCE', size: 12, bold: true },
+      { text: 'Software Engineer', size: 10, bold: true },
+      { text: 'Pathao, Dhaka', size: 10 },
+      { text: 'Jan 2021 – Present', size: 10 },
+      { text: '' },
+      { text: 'EDUCATION', size: 12, bold: true },
+      { text: 'BSc in CSE, BUET, 2016–2020', size: 10 },
+    ]);
+    expect(section(profile, 'experience')).toHaveLength(1);
+    expect(section(profile, 'experience')[0]).toMatchObject({
+      title: 'Software Engineer',
+      org: 'Pathao, Dhaka',
+    });
+    expect(section(profile, 'education')).toHaveLength(1);
+  });
+
+  it('finds unfamiliar capitalised headings in plain text and sorts them by their words', () => {
+    const profile = parseCvText(
+      [
+        'Farhana Akter',
+        'farhana@example.com',
+        '',
+        'MY JOURNEY',
+        'Teacher at Viqarunnisa Noon School',
+        '2018 - 2023',
+        '',
+        'LANGUAGES I SPEAK',
+        'Bangla, English, Hindi',
+        '',
+        'VOLUNTEER WORK',
+        'Teacher, JAAGO Foundation',
+      ].join('\n'),
+    );
+    expect(section(profile, 'experience')[0]).toMatchObject({
+      title: 'Teacher',
+      org: 'Viqarunnisa Noon School',
+    });
+    expect(section(profile, 'languages')[0].title).toBe('Bangla, English, Hindi');
+    expect(section(profile, 'volunteer')[0]).toMatchObject({ title: 'Teacher', org: 'JAAGO Foundation' });
+  });
+
+  it('keeps personal details from a personal information section', () => {
+    const profile = parseCvText(
+      [
+        'Sabbir Hossain',
+        '',
+        'PERSONAL INFORMATION',
+        "Father's Name : Abdul Karim",
+        'Date of Birth : 01 January 1998',
+        'Nationality : Bangladeshi',
+        'Mobile : 01711000000',
+        'Present Address : Mirpur 10, Dhaka',
+      ].join('\n'),
+    );
+    const details = profile.sections.find((item) => item.title === 'Personal Details');
+    expect(details?.entries.map((entry) => entry.title)).toEqual([
+      "Father's Name",
+      'Date of Birth',
+      'Nationality',
+    ]);
+    expect(profile.basics.phone).toBe('01711000000');
+    expect(profile.basics.location).toBe('Mirpur 10, Dhaka');
+  });
+});
+
+describe('correcting an import before it is added', () => {
+  it('moves a section to another type, into the summary, or leaves it out', async () => {
+    const { applyImportChoices } = await import('../modals/ImportReview');
+    const profile = parseCvText(
+      [
+        'Mina Das',
+        '',
+        'SALES HIGHLIGHTS',
+        'Grew sales by 30%',
+        '',
+        'MY STORY',
+        'I love selling.',
+        '',
+        'MISC',
+        'Notes',
+      ].join('\n'),
+    );
+    const id = (title: string) => profile.sections.find((item) => item.title === title)!.id;
+    const fixed = applyImportChoices(profile, {
+      [id('Sales Highlights')]: 'awards',
+      [id('My Story')]: 'summary',
+      [id('Misc')]: 'drop',
+    });
+    expect(fixed.sections.find((item) => item.type === 'awards')?.entries).toHaveLength(1);
+    expect(fixed.summary).toContain('I love selling.');
+    expect(fixed.sections.some((item) => item.title === 'Misc' || item.title === 'My Story')).toBe(false);
   });
 });

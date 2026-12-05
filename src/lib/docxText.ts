@@ -1,4 +1,5 @@
 import { bijoyToUnicode, isBijoyFont } from './bijoy';
+import type { CvLine } from './cvParse';
 
 // Reads the text of a .docx file while keeping track of which font each run uses, so Bangla
 // typed in a Bijoy font (SutonnyMJ and similar) can be converted and English left untouched.
@@ -60,7 +61,17 @@ function runText(run: Element): string {
  * Extracts paragraph text from a .docx file, converting Bijoy-font runs to Unicode.
  * Returns null when the file cannot be read this way.
  */
-export async function readDocxText(data: ArrayBuffer): Promise<{ text: string; bijoyRuns: number } | null> {
+/** Whether a run's (or a style's) properties switch bold on. */
+const isBold = (rPr: Element | undefined) => {
+  const b = child(rPr, 'b');
+  if (!b) return false;
+  const value = attr(b, 'val');
+  return value === undefined || !['0', 'false', 'off'].includes(value);
+};
+
+export async function readDocxText(
+  data: ArrayBuffer,
+): Promise<{ text: string; bijoyRuns: number; lines: CvLine[] } | null> {
   const { default: JSZip } = await import('jszip');
   const zip = await JSZip.loadAsync(data);
   const documentXml = await zip.file('word/document.xml')?.async('string');
@@ -73,8 +84,15 @@ export async function readDocxText(data: ArrayBuffer): Promise<{ text: string; b
 
   let bijoyRuns = 0;
   const lines: string[] = [];
+  const styled: CvLine[] = [];
   for (const paragraph of Array.from(doc.getElementsByTagNameNS(W, 'p'))) {
-    const paragraphStyle = attr(child(child(paragraph, 'pPr'), 'pStyle'), 'val');
+    const pPr = child(paragraph, 'pPr');
+    const paragraphStyle = attr(child(pPr, 'pStyle'), 'val');
+    // Word keeps list bullets outside the text; put one back so list items stay separate.
+    const listItem = Boolean(child(pPr, 'numPr')) || /list/i.test(paragraphStyle || '');
+    let boldLetters = 0;
+    let letters = 0;
+    let size = 0;
     const paragraphFont = (paragraphStyle && styles.get(paragraphStyle)) || defaultFont;
     let line = '';
     for (const run of Array.from(paragraph.getElementsByTagNameNS(W, 'r'))) {
@@ -86,12 +104,26 @@ export async function readDocxText(data: ArrayBuffer): Promise<{ text: string; b
       const runStyle = attr(child(rPr, 'rStyle'), 'val');
       const font = fontOf(rPr) || (runStyle && styles.get(runStyle)) || paragraphFont;
       const text = runText(run);
+      const count = text.trim().length;
+      letters += count;
+      if (isBold(rPr)) boldLetters += count;
+      const sz = Number(attr(child(rPr, 'sz'), 'val'));
+      if (count && sz) size = Math.max(size, sz / 2);
       if (text.trim() && isBijoyFont(font)) {
         line += bijoyToUnicode(text);
         bijoyRuns += 1;
       } else line += text;
     }
     lines.push(line);
+    const heading = /^(heading|title)/i.test(paragraphStyle || '') && !/subtitle/i.test(paragraphStyle || '');
+    line.split('\n').forEach((part, index) =>
+      styled.push({
+        text: listItem && index === 0 && part.trim() ? `• ${part}` : part,
+        bold: letters > 0 && boldLetters / letters > 0.6,
+        size: size || undefined,
+        heading,
+      }),
+    );
   }
   return {
     text: lines
@@ -99,5 +131,6 @@ export async function readDocxText(data: ArrayBuffer): Promise<{ text: string; b
       .replace(/\n{3,}/g, '\n\n')
       .trim(),
     bijoyRuns,
+    lines: styled,
   };
 }

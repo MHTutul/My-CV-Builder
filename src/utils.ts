@@ -1,5 +1,5 @@
-import { parseCvText } from './lib/cvParse';
-import { pdfPageText, type PdfPiece } from './lib/pdfLines';
+import { parseCvLines, parseCvText, type CvLine } from './lib/cvParse';
+import { pdfPageLines, type PdfPiece } from './lib/pdfLines';
 import { PURPOSES, createBlankProfile, makeId } from './data';
 import type {
   AppState,
@@ -938,7 +938,7 @@ export async function readCVFile(
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
     const loadingTask = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
     const pdf = await loadingTask.promise;
-    const pages: string[] = [];
+    const pageLines: CvLine[] = [];
     let layout: ImportedLayout = { templateId: 'ats-classic', pageSize: 'A4', confidence: 0.25 };
     let bijoyPieces = 0;
     try {
@@ -963,7 +963,8 @@ export async function readCVFile(
         const pieces: PdfPiece[] = content.items.flatMap((item) => {
           if (!('str' in item) || !item.str) return [];
           let text = item.str;
-          if (text.trim() && isBijoyFont(fontName(item.fontName))) {
+          const font = fontName(item.fontName) || '';
+          if (text.trim() && isBijoyFont(font)) {
             text = bijoyToUnicode(text);
             bijoyPieces += 1;
           }
@@ -975,10 +976,12 @@ export async function readCVFile(
               y: transform[5],
               width: item.width || 0,
               height: item.height || Math.abs(transform[3]) || 10,
+              bold: /bold|black|heavy|semibold|demi/i.test(font),
             },
           ];
         });
-        pages.push(pdfPageText(pieces, page.getViewport({ scale: 1 }).width));
+        if (pageNumber > 1) pageLines.push({ text: '' });
+        pageLines.push(...pdfPageLines(pieces, page.getViewport({ scale: 1 }).width));
         if (pageNumber === 1) {
           const viewport = page.getViewport({ scale: 1 });
           const positioned = content.items
@@ -1007,9 +1010,13 @@ export async function readCVFile(
       // Frees the worker's memory; large PDFs otherwise stay loaded for the rest of the visit.
       void loadingTask.destroy();
     }
-    const { text, converted } = convertBijoyLines(pages.join('\n'), bijoyPieces);
+    const { text, converted } = convertBijoyLines(pageLines.map((line) => line.text).join('\n'), bijoyPieces);
+    // The conversion keeps one line per line, so the looks still match their lines.
+    const convertedLines = text.split('\n');
     return {
-      profile: parseTextToProfile(text),
+      profile: parseCvLines(
+        pageLines.map((line, index) => ({ ...line, text: convertedLines[index] ?? line.text })),
+      ),
       text,
       layout,
       note: `PDF text imported. Page size and column layout are approximate; colours, fonts and shapes may need manual adjustment.${bijoyNote(converted, text)}`,
@@ -1029,8 +1036,20 @@ export async function readCVFile(
         0,
       ));
     }
+    // With the Word reader's lines, headings are recognised by their look too.
+    const wordLines = fontAware?.lines;
+    let profile: Profile;
+    if (wordLines?.length) {
+      const convertedLines = convertBijoyLines(
+        wordLines.map((line) => line.text).join('\n'),
+        fontAware!.bijoyRuns,
+      ).text.split('\n');
+      profile = parseCvLines(
+        wordLines.map((line, index) => ({ ...line, text: convertedLines[index] ?? line.text })),
+      );
+    } else profile = parseTextToProfile(text);
     return {
-      profile: parseTextToProfile(text),
+      profile,
       text,
       layout: { templateId: 'ats-classic', pageSize: 'A4', confidence: 0.2 },
       note: `Word text imported. This browser parser does not reconstruct exact Word styling; the layout is a basic fallback.${bijoyNote(converted, text)}`,

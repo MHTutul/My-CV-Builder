@@ -4,6 +4,7 @@ import { askText } from './modals/TextPrompt';
 import { Tour } from './tour/Tour';
 import { PAPER_WIDTH_PX } from './components/PageBreaks';
 import { HelpPage } from './pages/HelpPage';
+import { ImportReview, type ImportReviewRequest } from './modals/ImportReview';
 import { TOURS, markTourSeen, resetTours, setTipsOff, tipsOff, tourSeen, type TourKey } from './tour/tours';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PageSize } from './types';
@@ -117,6 +118,7 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   /** The first-time tips being shown, if any. */
   const [activeTour, setActiveTour] = useState<TourKey | null>(null);
+  const [importReview, setImportReview] = useState<ImportReviewRequest | null>(null);
   const [showHelpMenu, setShowHelpMenu] = useState(false);
   const [showCommand, setShowCommand] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -702,7 +704,12 @@ function App() {
               : file.name.toLowerCase().endsWith('.docx')
                 ? { templateId: 'ats-classic', pageSize: 'A4' }
                 : undefined;
-        const added = await addCvWithContent(result.profile, {
+        // Show what was found so it can be corrected before it is added.
+        const reviewed = await new Promise<Profile | null>((resolve) =>
+          setImportReview({ profile: result.profile!, fileName: `“${file.name}”`, resolve }),
+        );
+        if (!reviewed) return;
+        const added = await addCvWithContent(reviewed, {
           name: file.name.replace(/\.[^.]+$/, '') || 'Imported CV',
           source: `“${file.name}”`,
           look,
@@ -2352,6 +2359,7 @@ function App() {
         />
       )}
       {choiceRequest && <ChoiceDialog request={choiceRequest} onDone={() => setChoiceRequest(null)} />}
+      {importReview && <ImportReview request={importReview} onDone={() => setImportReview(null)} />}
       {activeTour && (
         <Tour
           key={activeTour}

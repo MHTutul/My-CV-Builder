@@ -184,6 +184,10 @@ Press **Open an existing file** on Home (or **Open file** in the editor):
 - **Photo or scan of a CV:** the text is read from the picture (works offline, English and Bangla). Use a clear, straight photo with dark text on a light background.
 - **CV Studio backup (.cvstudio.json):** its people and CVs are added to your library; nothing you already have is replaced.
 
+After reading a file, CV Studio shows **what it found**: your name and contact details (you can correct them) and each section with its first item. CVs come in many designs, so check that every part landed in the right place. If one did not, change its **Put in** menu: move it to another kind of section, make it the profile summary, or leave it out. Then press **Looks right, add it**. Sections keep the headings your CV used.
+
+CV Studio recognises headings by their wording and by their look (larger, bold, capitals or ending with a colon), so it also finds headings with unusual names; a heading it cannot place becomes a section of its own, so nothing is lost. Personal details such as father's name or date of birth are kept in a "Personal Details" section you can show or hide.
+
 Bangla text copied from old Bijoy (SutonnyMJ) documents is converted to standard Bangla when you paste it.
 
 ## 12. Your data: saving, backups and moving

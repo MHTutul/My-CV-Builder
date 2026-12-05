@@ -20,6 +20,21 @@ export const BN: Record<string, string> = {
   'Waiting to be sent; it is sent automatically when you are online.':
     'পাঠানোর অপেক্ষায়; অনলাইনে এলে নিজে থেকেই পাঠানো হবে।',
   'Change email': 'ইমেইল বদলান',
+  'CHECK THE IMPORT': 'আমদানি যাচাই করুন',
+  'This is what was found in': 'যা পাওয়া গেছে:',
+  'CVs come in many designs, so check that each part landed in the right place. Change "Put in" where needed; you can edit everything afterwards too.':
+    'CV নানা রকম ডিজাইনের হয়, তাই দেখে নিন প্রতিটি অংশ ঠিক জায়গায় গেছে কিনা। দরকার হলে "যেখানে রাখবেন" বদলান; পরে সবকিছু সম্পাদনাও করতে পারবেন।',
+  'Name and contact details': 'নাম ও যোগাযোগের তথ্য',
+  'Profile summary': 'প্রোফাইল সারসংক্ষেপ',
+  'Sections found': 'পাওয়া অংশগুলো',
+  'No sections were recognised. The text was kept in the profile summary; you can sort it into sections in the editor.':
+    'কোনো অংশ চেনা যায়নি। লেখাটি প্রোফাইল সারসংক্ষেপে রাখা হয়েছে; এডিটরে অংশে ভাগ করে নিতে পারবেন।',
+  item: 'টি তথ্য',
+  items: 'টি তথ্য',
+  'Put in': 'যেখানে রাখবেন',
+  'Its own section': 'নিজস্ব অংশ',
+  'Leave out': 'বাদ দিন',
+  'Looks right, add it': 'ঠিক আছে, যোগ করুন',
   'Your CV is empty': 'আপনার CV এখনো ফাঁকা',
   'Add your details and they appear here as you type.':
     'আপনার তথ্য যোগ করুন; লেখার সঙ্গে সঙ্গে এখানে দেখা যাবে।',

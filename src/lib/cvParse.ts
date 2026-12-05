@@ -304,6 +304,72 @@ add({ kind: 'personal' }, 'ব্যক্তিগত তথ্য');
 const CUSTOM_HEADING =
   /^(research interests?|areas? of interests?|fields? of interests?|research areas?|areas of research|career interests?|interests and research)$/;
 
+/**
+ * Headings no list can foresee ("Where I've Worked", "Honours & Recognition") are sorted by the
+ * words in them. Checked in order: the more specific kinds come first.
+ */
+const KEYWORDS: [RegExp, Target][] = [
+  [/\bdeclar/, { kind: 'skip' }],
+  [/research interest|areas? of interest|fields? of interest/, { kind: 'custom', title: '' }],
+  [/summary|objective|profile|about( me)?\b|statement|introduc|overview|who i am/, { kind: 'summary' }],
+  [/teach|lectur|tutor/, S('teaching')],
+  [/thesis|dissertation/, S('thesis')],
+  [/research/, S('research')],
+  [/publi|paper|journal|article/, S('publications')],
+  [
+    /ielts|toefl|\bgre\b|gmat|\bsat\b|test score|standardi[sz]ed|english proficiency|language test/,
+    S('testScores'),
+  ],
+  [/soft skill|personal skill|interpersonal|personal qualit|strength|attribute|character/, S('softSkills')],
+  [/language/, S('languages')],
+  [
+    /skill|competenc|expertise|technolog|tools?\b|proficienc|software|computer|literacy|know-?how|capabilit/,
+    S('skills'),
+  ],
+  [
+    /educat|academic|qualification|degree|stud(y|ies)|school|universit|college|schooling|learning/,
+    S('education'),
+  ],
+  [/project|portfolio of work/, S('projects')],
+  [/award|honou?r|achiev|scholarship|recogni|prize|distinction|accolade|proud|accomplish/, S('awards')],
+  [/certif|licen[cs]e|credential/, S('certifications')],
+  [/train|workshop|seminar|bootcamp/, S('training')],
+  [/course/, S('courses')],
+  [/volunt|social work|community|charity|ngo/, S('volunteer')],
+  [/lead|responsibilit/, S('leadership')],
+  [/extra|co-?curricular|activit|club/, S('extracurricular')],
+  [/member|affiliat|societ/, S('memberships')],
+  [/conferen|talk|presentation|speak/, S('conferences')],
+  [/grant|fund/, S('grants')],
+  [/patent/, S('patents')],
+  [/hobb|interest|passion|pastime/, S('hobbies')],
+  [/referee|reference/, S('references')],
+  [/work|worked|job|employ|career|experience|internship|position|journey|history|roles?\b/, S('experience')],
+  [/personal|contact|detail|information|particular|bio\b/, { kind: 'personal' }],
+];
+
+function classify(title: string): Target | null {
+  const words = key(title);
+  for (const [pattern, target] of KEYWORDS)
+    if (pattern.test(words))
+      return target.kind === 'custom' ? { kind: 'custom', title: titleCase(words) } : target;
+  return null;
+}
+
+/** A line of the CV with what is known about its look (from PDF or Word; plain text has none). */
+export interface CvLine {
+  text: string;
+  /** Font size in points. */
+  size?: number;
+  bold?: boolean;
+  /** The source marked it as a heading (a Word "Heading" style). */
+  heading?: boolean;
+}
+
+/** The title line some CVs start with; not a name and not a section. */
+const DOCUMENT_TITLE =
+  /^(curriculum vitae|curriculum vita|resume|résumé|cv|c\.v\.|bio-?data|personal resume|জীবনবৃত্তান্ত|বায়োডাটা)$/i;
+
 const BULLET = /^\s*(?:[•●○◦▪▫■□◆◇►▶➢➤➣✓✔✗☑\-–—*·]|\d{1,2}[.)]\s|\(\d{1,2}\)\s|[a-z][.)]\s)\s*/i;
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
 const DATE = `(?:${MONTH}\\s*(?:\\d{1,2},?\\s*)?)?(?:19|20)\\d{2}|\\d{1,2}[/.-](?:19|20)\\d{2}`;
@@ -665,21 +731,123 @@ function isContactLine(line: string): boolean {
   );
 }
 
-/** Reads a CV's text. See the comment at the top of this file. */
+/** Reads a CV's plain text. See the comment at the top of this file. */
 export function parseCvText(text: string): Profile {
-  const profile = createBlankProfile();
-  const lines = text
-    .replace(/\r/g, '')
-    .split('\n')
-    .map((line) =>
-      line
-        .replace(/[\t ]+/g, ' ')
-        .replace(/ /g, ' ')
-        .trim(),
-    );
-  if (!lines.some(Boolean)) return profile;
+  return parseCvLines(
+    text
+      .replace(/\r/g, '')
+      .split('\n')
+      .map((line) => ({ text: line })),
+  );
+}
 
-  // Contact details anywhere in the CV.
+const isAllCaps = (text: string) => /[A-Z]{3}/.test(text) && text === text.toUpperCase();
+const median = (values: number[]) => {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+
+/**
+ * Which lines are section headings. Known heading names always count. Their look (size, bold,
+ * capitals, a closing colon) is then learned, and other short lines with the same look count
+ * too, so headings with unusual names are found in any design. Without known headings, a strong
+ * look (capitals, a colon, clearly larger text) is enough.
+ */
+function findHeadings(lines: CvLine[], nameIndex: number): Map<number, Heading> {
+  const result = new Map<number, Heading>();
+  const filled = lines.map((line, index) => ({ ...line, index })).filter((line) => line.text);
+  const body = median(filled.filter((line) => line.size).map((line) => line.size!));
+  const look = (line: CvLine) =>
+    `${line.size ? Math.round(line.size * 2) / 2 : '-'}|${line.bold ? 1 : 0}|${isAllCaps(line.text) ? 1 : 0}|${/[:ঃ]$/.test(line.text) ? 1 : 0}|${line.heading ? 1 : 0}`;
+  const short = (text: string) =>
+    text.length <= 48 &&
+    text.split(/\s+/).length <= 6 &&
+    /\p{L}/u.test(text) &&
+    !/[.!?;,]$/.test(text) &&
+    !/\d{3,}|@|https?:|www\./i.test(text) &&
+    !isBullet(text) &&
+    !RANGE.test(text);
+  const learned = new Set<string>();
+  for (const line of filled) {
+    if (line.index === nameIndex || DOCUMENT_TITLE.test(key(line.text))) continue;
+    const heading = headingOf(line.text);
+    if (!heading) continue;
+    result.set(line.index, heading);
+    if (!heading.rest && short(line.text)) learned.add(look(line));
+  }
+  // A look shared by much of the text is body text, not a heading style.
+  for (const style of [...learned])
+    if (filled.filter((line) => look(line) === style).length > filled.length * 0.3) learned.delete(style);
+  const blankBefore = (index: number) => index === 0 || !lines[index - 1].text;
+  const nextText = (index: number) => lines.slice(index + 1).find((line) => line.text)?.text ?? '';
+  for (const line of filled) {
+    if (result.has(line.index) || line.index === nameIndex || !short(line.text)) continue;
+    if (DOCUMENT_TITLE.test(key(line.text)) || isContactLine(line.text)) continue;
+    const next = nextText(line.index);
+    if (!next || headingOf(next)) continue;
+    const strong =
+      line.heading ||
+      isAllCaps(line.text) ||
+      /[:ঃ]$/.test(line.text) ||
+      Boolean(body && line.size && line.size >= body * 1.15 && (line.bold || line.size >= body * 1.3));
+    const known = classify(line.text);
+    const sameLook = learned.has(look(line));
+    // Unfamiliar words need the CV's heading look, or a strong look and space above.
+    if (!(
+      sameLook ||
+      (strong && known) ||
+      (strong && !learned.size && blankBefore(line.index)) ||
+      line.heading
+    ))
+      continue;
+    const title = line.text.replace(/[:ঃ\s]+$/, '').trim();
+    result.set(line.index, {
+      target: known ?? { kind: 'custom', title: isAllCaps(title) ? titleCase(title.toLowerCase()) : title },
+      title,
+      rest: '',
+    });
+  }
+  return result;
+}
+
+/** The name: the largest text near the top (or a "Name:" line), never a title like "CURRICULUM VITAE". */
+function findName(lines: CvLine[]): number {
+  const top = lines
+    .map((line, index) => ({ ...line, index }))
+    .filter((line) => line.text && !DOCUMENT_TITLE.test(key(line.text)))
+    .slice(0, 8);
+  const labelled = top.find((line) => /^(full )?name\s*[:ঃ]/i.test(line.text));
+  if (labelled) return labelled.index;
+  const candidates = top.filter(
+    (line) =>
+      !isContactLine(line.text) &&
+      !headingOf(line.text) &&
+      line.text.length <= 60 &&
+      !/\d{3,}/.test(line.text) &&
+      line.text.split(' ').length <= 7 &&
+      !/[.!?]$/.test(line.text),
+  );
+  if (!candidates.length) return -1;
+  const sized = candidates.filter((line) => line.size);
+  if (sized.length) return sized.reduce((best, line) => (line.size! > best.size! ? line : best)).index;
+  return candidates[0].index;
+}
+
+/** Reads a CV's lines, with their look when known (PDF and Word). */
+export function parseCvLines(input: CvLine[]): Profile {
+  const profile = createBlankProfile();
+  const lines: CvLine[] = input.map((line) => ({
+    ...line,
+    text: line.text
+      .replace(/[\t ]+/g, ' ')
+      .replace(/\u00a0/g, ' ')
+      .trim(),
+  }));
+  const text = lines.map((line) => line.text).join('\n');
+  if (!lines.some((line) => line.text)) return profile;
+
+  // Contact details anywhere in the CV (header, sidebar or a contact section).
   profile.basics.email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || '';
   for (const match of text.matchAll(/\+?\d[\d ()-]{7,}\d/g)) {
     const digits = match[0].replace(/\D/g, '');
@@ -695,31 +863,31 @@ export function parseCvText(text: string): Profile {
     '';
 
   // Split into the header (before the first heading) and sections.
+  const nameIndex = findName(lines);
+  const headings = findHeadings(lines, nameIndex);
   const blocks: { heading: Heading; lines: string[] }[] = [];
   const header: string[] = [];
-  for (const line of lines) {
-    const heading = line ? headingOf(line) : null;
+  lines.forEach((line, index) => {
+    if (DOCUMENT_TITLE.test(key(line.text)) && line.text) return;
+    const heading = headings.get(index);
     if (heading) {
       blocks.push({ heading, lines: heading.rest ? [heading.rest] : [] });
-      continue;
+      return;
     }
-    if (blocks.length) blocks[blocks.length - 1].lines.push(line);
-    else header.push(line);
-  }
-
-  // ---- header: name, headline, address ----
-  const headerLines = header.filter(Boolean);
-  const nameIndex = headerLines.findIndex(
-    (line) =>
-      !isContactLine(line) && line.length <= 60 && !/\d{3,}/.test(line) && line.split(' ').length <= 7,
-  );
-  const name = nameIndex >= 0 ? headerLines[nameIndex] : '';
+    if (index === nameIndex) return;
+    if (blocks.length) blocks[blocks.length - 1].lines.push(line.text);
+    else header.push(line.text);
+  });
+  const nameLine = nameIndex >= 0 ? lines[nameIndex].text : '';
+  const name = nameLine.replace(/^(full )?name\s*[:ঃ]\s*/i, '').trim();
   profile.basics.name = name;
+
+  // ---- header: headline, address, anything else ----
+  const headerLines = header.filter(Boolean);
   const summaryLines: string[] = [];
   let address: string[] = [];
   let inAddress = false;
   headerLines.forEach((line, index) => {
-    if (index === nameIndex) return;
     const pair = keyValue(line);
     if (pair && /address/i.test(pair.label)) {
       inAddress = true;
@@ -734,7 +902,7 @@ export function parseCvText(text: string): Profile {
       address.push(line);
       return;
     }
-    if (!profile.basics.headline && index === nameIndex + 1 && line.length <= 80 && !endsSentence(line))
+    if (!profile.basics.headline && index === 0 && line.length <= 80 && !endsSentence(line))
       profile.basics.headline = line;
     else summaryLines.push(line);
   });
@@ -780,11 +948,33 @@ export function parseCvText(text: string): Profile {
       continue;
     }
     if (target.kind === 'personal') {
+      // Contact lines fill the contact details; everything else (father's name, date of birth,
+      // nationality …) is kept in a "Personal Details" section the person can show or hide.
+      const kept: CVEntry[] = [];
+      let address: string[] = [];
       for (const line of content) {
+        if (!line) continue;
         const pair = keyValue(line);
-        if (!pair) continue;
-        if (/address/i.test(pair.label) && !profile.basics.location) profile.basics.location = pair.value;
-        if (/^(name|full name)$/i.test(pair.label) && !profile.basics.name) profile.basics.name = pair.value;
+        if (pair && /address/i.test(pair.label)) {
+          address = [pair.value];
+          continue;
+        }
+        if (pair && /^(full )?name$/i.test(pair.label)) {
+          if (!profile.basics.name) profile.basics.name = pair.value;
+          continue;
+        }
+        if (isContactLine(line)) continue;
+        if (pair) kept.push(emptyEntry({ title: pair.label, description: pair.value }));
+        else if (address.length) address.push(line);
+        else kept.push(emptyEntry({ description: line }));
+      }
+      if (address.length && !profile.basics.location)
+        profile.basics.location = address[address.length - 1].replace(/[.,;]+$/, '').trim();
+      if (kept.length) {
+        const section = createSection('custom', 'Personal Details');
+        section.entries = kept;
+        profile.sections.push(section);
+        use(section);
       }
       continue;
     }
@@ -801,6 +991,11 @@ export function parseCvText(text: string): Profile {
     if (!sections.has(target.type)) {
       sections.set(target.type, section);
       profile.sections.push(section);
+    }
+    // Keep the CV's own wording for the heading ("Academic Qualification", "Personal Skills").
+    if (!used.includes(section) && heading.title) {
+      const own = heading.title.replace(/[:ঃ]+$/, '').trim();
+      section.title = isAllCaps(own) && own.length > 5 ? titleCase(own.toLowerCase()) : own;
     }
     let entries: CVEntry[];
     switch (target.type) {
