@@ -2,6 +2,24 @@
 
 Each version gets a section headed `## <version>` (the version in `package.json`). When a new version reaches `main`, the release workflow publishes a GitHub release with that section as its notes.
 
+## 2.3.0
+
+**CV Studio is now CV Builder**, with a new logo. Download the Windows installer `CV-Builder-Setup-2.3.0.exe` below. If you already have the app, it updates itself and keeps all your CVs, settings and backups. To install by hand, double-click the downloaded installer; your data is kept. (In version 2.2.0, **Install update from file…** only recognises files named `CV-Studio-Setup-…`, so double-click the new installer instead. From 2.3.0 on, both names work.)
+
+### New
+
+- **Change the colours** of a CV yourself: main colour, accent, text and page, besides the ready palettes.
+- **28 fonts** to choose from, each shown in its own font. Fonts marked "built in" come with the app and look the same on every computer, offline and in the PDF. The same choice is in the Designer, for the whole CV or one item.
+- **Text size for the whole CV** (80% to 130%), for every template and design and in the Word file.
+- **Style single words and sentences**: select words in the summary, a description or a bullet point to make them bold, italic, underlined, bigger, smaller or a colour (Ctrl+B, Ctrl+I, Ctrl+U also work). Shown on the page, in the PDF and in the Word file.
+- **Check before importing**: after opening an existing CV, a check screen shows what was found and lets you choose where each part goes.
+
+### Improved
+
+- **Importing a PDF or Word CV** works with far more CV designs: text is read in the right order, headings are recognised by their words and by how they look (bold, larger, capitals), and the name, address and contact details are found at the top. The CV's own section names are kept.
+- Text sizes in the Word file now match the printed CV (they were about a quarter too small).
+- New logo throughout the app, the installed app and the Windows installer.
+
 ## 2.2.0
 
 Download the Windows installer `CV-Studio-Setup-2.2.0.exe` below. If you already have CV Studio, it updates itself, or use **Settings → Install update from file…** with the downloaded installer. Your CVs and settings are kept.
