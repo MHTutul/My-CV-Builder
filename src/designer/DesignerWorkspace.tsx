@@ -1,3 +1,4 @@
+import { fontFamilies } from '../fontCatalog';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { banglaFontFor } from '../fonts';
 import type { PageSize } from '../types';
@@ -1179,7 +1180,7 @@ export default function DesignerWorkspace({
                   '--cv-text': theme.text,
                   '--cv-muted': theme.muted,
                   '--cv-bg': theme.background,
-                  '--cv-font': theme.font,
+                  '--cv-font': fontFamilies(theme.font),
                   '--cv-bangla': banglaFontFor(theme.font),
                 } as CSSProperties
               }

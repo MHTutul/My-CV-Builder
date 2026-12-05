@@ -1,3 +1,4 @@
+import { RichTextField } from '../components/RichText';
 import { explain } from '../lib/errors';
 import { isDesktop } from '../desktop';
 import { t } from '../i18n';
@@ -523,15 +524,15 @@ export function PeoplePage({
                   />
                 ))}
               </div>
-              <label className="form-field top-gap">
+              <div className="form-field top-gap">
                 <span>{t('Professional summary')}</span>
-                <textarea
-                  className="text-area"
+                <RichTextField
+                  label={t('Professional summary')}
                   rows={3}
                   value={selected.summary}
-                  onChange={(event) => editPerson((person) => ({ ...person, summary: event.target.value }))}
+                  onChange={(summary) => editPerson((person) => ({ ...person, summary }))}
                 />
-              </label>
+              </div>
             </div>
 
             <div className="panel-card sections-card">

@@ -1,3 +1,4 @@
+import { RichTextField } from '../components/RichText';
 import { t, uiLanguage } from '../i18n';
 import { useState } from 'react';
 import { createSection, emptyEntry, JOB_PACKS, JOB_PACKS_BN } from '../data';
@@ -269,16 +270,16 @@ export function EasyWizard({
                 placeholder={t('e.g. HSC, Dhaka College')}
               />
             </label>
-            <label className="form-field">
+            <div className="form-field">
               <span>{t('Anything else you want us to know?')}</span>
-              <textarea
-                className="text-area"
+              <RichTextField
+                label={t('Anything else you want us to know?')}
                 rows={3}
                 value={profile.summary}
-                onChange={(event) => updateSummary(event.target.value)}
+                onChange={updateSummary}
                 placeholder={t('Optional: subjects, skills or goals')}
               />
-            </label>
+            </div>
           </div>
         )}
         {step === 4 && (
@@ -315,16 +316,17 @@ export function EasyWizard({
         )}
         {step === 5 && (
           <div className="easy-answer">
-            <label className="form-field">
+            <div className="form-field">
               <span>{t('Tell us about yourself')}</span>
-              <textarea
-                className="text-area easy-summary"
+              <RichTextField
+                className="easy-summary"
+                label={t('Tell us about yourself')}
                 rows={5}
                 value={profile.summary}
-                onChange={(event) => updateSummary(event.target.value)}
+                onChange={updateSummary}
                 placeholder={t('I am reliable, enjoy learning and want to work in...')}
               />
-            </label>
+            </div>
             <button
               className="voice-button"
               onClick={() =>

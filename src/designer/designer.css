@@ -816,7 +816,7 @@
 /* ---- CV style panel ---- */
 .dz-style-row {
   display: grid;
-  grid-template-columns: 74px 1fr;
+  grid-template-columns: 74px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
@@ -1060,4 +1060,16 @@
 }
 .dz-shape-option .dz-tile-shape.shape-pill {
   height: 10px;
+}
+
+/* Font names can be long; the list fits the panel and the open menu shows them in full. */
+.dz-font-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 6px;
+  border: 1px solid var(--dz-line, #d9dee8);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
 }

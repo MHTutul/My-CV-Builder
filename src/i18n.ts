@@ -699,6 +699,29 @@ export const BN: Record<string, string> = {
   'e.g. Marketing graduate': 'যেমন: মার্কেটিং স্নাতক',
   'e.g. Research assistant': 'যেমন: রিসার্চ সহকারী',
   'opens doors.': 'সুযোগের দরজা খুলে দেয়।',
+  Accent: 'সহায়ক রং',
+  Font: 'ফন্ট',
+  'CV font': 'CV-র ফন্ট',
+  'Text size': 'লেখার আকার',
+  'Text size of the whole CV': 'পুরো CV-র লেখার আকার',
+  Bigger: 'বড়',
+  Smaller: 'ছোট',
+  'Bold (Ctrl+B)': 'মোটা (Ctrl+B)',
+  'Italic (Ctrl+I)': 'বাঁকা (Ctrl+I)',
+  'Underline (Ctrl+U)': 'নিচে দাগ (Ctrl+U)',
+  'Text colour': 'লেখার রং',
+  'Any colour': 'যেকোনো রং',
+  'Remove styling': 'সাজসজ্জা মুছুন',
+  'Text style': 'লেখার ধরন',
+  'Select words to style them': 'সাজাতে শব্দগুলো নির্বাচন করুন',
+  'built in': 'অ্যাপের ভেতরে আছে',
+  'Sans-serif': 'স্যান্স-সেরিফ',
+  Serif: 'সেরিফ',
+  Monospace: 'সমান-প্রস্থ',
+  'Makes all text on the CV larger or smaller. To change one word or sentence, select it while typing.':
+    'CV-র সব লেখা বড় বা ছোট করে। একটি শব্দ বা বাক্য বদলাতে লেখার সময় সেটি নির্বাচন করুন।',
+  'Fonts marked in the list as built in look the same on every computer and in the PDF.':
+    'তালিকায় "অ্যাপের ভেতরে আছে" চিহ্নিত ফন্ট প্রতিটি কম্পিউটারে ও PDF-এ একই রকম দেখায়।',
 };
 
 const LANGUAGE_KEY = 'cv-studio-ui-language';

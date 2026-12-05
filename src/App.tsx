@@ -1,3 +1,6 @@
+import { plainText } from './lib/richText';
+import { RichTextField } from './components/RichText';
+import { FontPicker } from './components/FontPicker';
 import { explain } from './lib/errors';
 import { desktop, isDesktop } from './desktop';
 import { askText } from './modals/TextPrompt';
@@ -594,10 +597,14 @@ function App() {
     const sectionOrder = [...sections]
       .sort((a, b) => {
         const aText = a.entries
-          .map((entry) => [entry.title, entry.org, entry.description, entry.bullets.join(' ')].join(' '))
+          .map((entry) =>
+            plainText([entry.title, entry.org, entry.description, entry.bullets.join(' ')].join(' ')),
+          )
           .join(' ');
         const bText = b.entries
-          .map((entry) => [entry.title, entry.org, entry.description, entry.bullets.join(' ')].join(' '))
+          .map((entry) =>
+            plainText([entry.title, entry.org, entry.description, entry.bullets.join(' ')].join(' ')),
+          )
           .join(' ');
         return score(bText) - score(aText);
       })
@@ -609,8 +616,8 @@ function App() {
           text: [
             entry.title,
             entry.org,
-            entry.description,
-            entry.bullets.join(' '),
+            plainText(entry.description),
+            plainText(entry.bullets.join(' ')),
             entry.tags.join(' '),
           ].join(' '),
         })),
@@ -1620,11 +1627,12 @@ function App() {
                         {t('Listen')}
                       </button>
                     </div>
-                    <textarea
+                    <RichTextField
                       id="field-summary"
-                      className="text-area summary-area"
+                      className="summary-area"
+                      label={t('Professional summary')}
                       value={profile.summary}
-                      onChange={(event) => updateSummary(event.target.value)}
+                      onChange={updateSummary}
                       placeholder={t(
                         'Write 2-4 lines about your strengths, experience and the value you bring.',
                       )}
@@ -2037,8 +2045,53 @@ function App() {
                           </button>
                         ))}
                       </div>
+                      <div className="theme-colors">
+                        {(
+                          [
+                            ['primary', 'Main colour'],
+                            ['accent', 'Accent'],
+                            ['text', 'Text'],
+                            ['background', 'Page'],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <label key={key} className="theme-color">
+                            <input
+                              type="color"
+                              value={doc.theme[key]}
+                              onChange={(event) =>
+                                updateDoc({ theme: { ...doc.theme, [key]: event.target.value } })
+                              }
+                            />
+                            <span>{t(label)}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                   )}
+                  <div className="control-section">
+                    <div className="control-heading-row">
+                      <h3>{t('Text size')}</h3>
+                      <span className="text-size-value">{Math.round((doc.textScale ?? 1) * 100)}%</span>
+                    </div>
+                    <input
+                      className="text-size-slider"
+                      type="range"
+                      min={80}
+                      max={130}
+                      step={5}
+                      value={Math.round((doc.textScale ?? 1) * 100)}
+                      aria-label={t('Text size of the whole CV')}
+                      onChange={(event) => {
+                        const value = Number(event.target.value) / 100;
+                        updateDoc({ textScale: value === 1 ? undefined : value });
+                      }}
+                    />
+                    <p className="mini-help">
+                      {t(
+                        'Makes all text on the CV larger or smaller. To change one word or sentence, select it while typing.',
+                      )}
+                    </p>
+                  </div>
                   <div className="control-section">
                     <h3>{t('ATS safety')}</h3>
                     <p className="mini-help">
@@ -2071,19 +2124,17 @@ function App() {
                   </div>
                   {doc.templateId !== 'design' && (
                     <div className="control-section">
-                      <h3>{t('Font pair')}</h3>
-                      <div className="font-options">
-                        {(['Inter', 'Arial', 'Georgia', 'Trebuchet MS'] as CVTheme['font'][]).map((font) => (
-                          <button
-                            key={font}
-                            className={doc.theme.font === font ? 'font-option selected' : 'font-option'}
-                            onClick={() => updateDoc({ theme: { ...doc.theme, font } })}
-                          >
-                            <span style={{ fontFamily: font }}>Aa</span>
-                            <small>{font}</small>
-                          </button>
-                        ))}
-                      </div>
+                      <h3>{t('Font')}</h3>
+                      <FontPicker
+                        label={t('CV font')}
+                        value={doc.theme.font}
+                        onChange={(font) => updateDoc({ theme: { ...doc.theme, font } })}
+                      />
+                      <p className="mini-help">
+                        {t(
+                          'Fonts marked in the list as built in look the same on every computer and in the PDF.',
+                        )}
+                      </p>
                     </div>
                   )}
                   {doc.templateId !== 'design' && (

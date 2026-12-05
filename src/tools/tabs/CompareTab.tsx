@@ -1,3 +1,4 @@
+import { plainText } from '../../lib/richText';
 import { useMemo, useState } from 'react';
 import type { CvDocument, PurposeId } from '../../types';
 import { PURPOSES } from '../../data';
@@ -53,7 +54,7 @@ export function CompareTab({ profile, doc, updateDoc, onNotice }: ToolTabProps) 
                 <small>{section.entries.length} entries</small>
                 <ul>
                   {section.entries.slice(0, 4).map((entry) => (
-                    <li key={entry.id}>{entry.title || entry.description || 'Untitled entry'}</li>
+                    <li key={entry.id}>{entry.title || plainText(entry.description) || 'Untitled entry'}</li>
                   ))}
                 </ul>
               </div>
@@ -71,7 +72,7 @@ export function CompareTab({ profile, doc, updateDoc, onNotice }: ToolTabProps) 
                 <small>{section.entries.length} entries</small>
                 <ul>
                   {section.entries.slice(0, 4).map((entry) => (
-                    <li key={entry.id}>{entry.title || entry.description || 'Untitled entry'}</li>
+                    <li key={entry.id}>{entry.title || plainText(entry.description) || 'Untitled entry'}</li>
                   ))}
                 </ul>
               </div>

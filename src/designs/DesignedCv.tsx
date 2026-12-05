@@ -1,3 +1,5 @@
+import { Rich } from '../components/RichText';
+import { plainText } from '../lib/richText';
 import type { CSSProperties, ReactNode } from 'react';
 import type { CVEntry, CVSection, CvDocument, Profile } from '../types';
 import { getOrderedSections } from '../utils';
@@ -15,7 +17,7 @@ function fontStack(id: DesignSpec['fonts']['heading']) {
 }
 
 /** CSS variables carrying the design to the stylesheet. */
-export function designStyle(spec: DesignSpec, pageSize: CvDocument['pageSize']): CSSProperties {
+export function designStyle(spec: DesignSpec, pageSize: CvDocument['pageSize'], scale = 1): CSSProperties {
   const c = spec.colors;
   return {
     '--d-primary': c.primary,
@@ -29,9 +31,9 @@ export function designStyle(spec: DesignSpec, pageSize: CvDocument['pageSize']):
     '--d-head-text': c.headerText,
     '--d-font-head': fontStack(spec.fonts.heading),
     '--d-font-body': fontStack(spec.fonts.body),
-    '--d-name': `${spec.sizes.name}pt`,
-    '--d-h': `${spec.sizes.heading}pt`,
-    '--d-body': `${spec.sizes.body}pt`,
+    '--d-name': `${spec.sizes.name * scale}pt`,
+    '--d-h': `${spec.sizes.heading * scale}pt`,
+    '--d-body': `${spec.sizes.body * scale}pt`,
     '--d-space': SPACE[spec.spacing],
     '--d-margin': `${spec.margin}px`,
     '--d-side-w': `${spec.sidebarWidth}%`,
@@ -68,11 +70,17 @@ function Entry({ entry, spec }: { entry: CVEntry; spec: DesignSpec }) {
         </div>
         {meta && <div className="d-meta">{meta}</div>}
         {spec.dates === 'below' && dates && <div className="d-date d-date-below">{dates}</div>}
-        {entry.description && <p>{entry.description}</p>}
+        {entry.description && (
+          <p>
+            <Rich text={entry.description} />
+          </p>
+        )}
         {bullets.length > 0 && (
           <ul>
             {bullets.map((bullet, index) => (
-              <li key={index}>{bullet}</li>
+              <li key={index}>
+                <Rich text={bullet} />
+              </li>
             ))}
           </ul>
         )}
@@ -83,7 +91,8 @@ function Entry({ entry, spec }: { entry: CVEntry; spec: DesignSpec }) {
 
 function Chips({ section }: { section: CVSection }) {
   const items = section.entries.flatMap((entry) => {
-    const parts = (entry.description || entry.bullets.join(','))
+    // Chips show the words only; a chip is too small for styled parts.
+    const parts = plainText(entry.description || entry.bullets.join(','))
       .split(/[,;\n]/)
       .map((item) => item.trim())
       .filter(Boolean);
@@ -231,10 +240,10 @@ export function DesignedCv({
         suppressContentEditableWarning
         onBlur={(event) => {
           const text = event.currentTarget.innerText.trim();
-          if (text !== profile.summary.trim()) onUpdateSummary?.(text);
+          if (text !== plainText(profile.summary).trim()) onUpdateSummary?.(text);
         }}
       >
-        {profile.summary}
+        <Rich text={profile.summary} />
       </p>
     </section>
   ) : null;
@@ -262,7 +271,7 @@ export function DesignedCv({
       data-heading={spec.heading}
       data-deco={spec.decoration}
       data-dates={spec.dates}
-      style={designStyle(spec, doc.pageSize)}
+      style={designStyle(spec, doc.pageSize, doc.textScale ?? 1)}
     >
       <div className="d-deco" aria-hidden="true">
         {spec.decoration === 'wave' && (

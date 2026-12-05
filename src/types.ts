@@ -138,7 +138,8 @@ export interface CVTheme {
   text: string;
   muted: string;
   background: string;
-  font: 'Inter' | 'Georgia' | 'Arial' | 'Trebuchet MS';
+  /** A family from fontCatalog.ts. */
+  font: string;
   spacing: 'compact' | 'normal' | 'airy';
 }
 
@@ -317,6 +318,8 @@ export interface CvDocument {
   purposeId: PurposeId;
   templateId: string;
   pageSize: PageSize;
+  /** Makes all text on the CV larger or smaller (1 = as designed). */
+  textScale?: number;
   theme: CVTheme;
   targetPost: string;
   designElements: DesignElement[];

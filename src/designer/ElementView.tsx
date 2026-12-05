@@ -1,3 +1,6 @@
+import { Rich } from '../components/RichText';
+import { plainText } from '../lib/richText';
+import { fontFamilies } from '../fontCatalog';
 import { useId, useMemo, useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import { QrCodeBlock } from '../components/QrCodeBlock';
@@ -67,7 +70,7 @@ export function shapePaint(element: DesignElement, fill: string): string {
 
 /** CSS font-family list for an element, with the matching bundled Bangla font. */
 function fontFamily(font: CVTheme['font']): string {
-  return `"${font}", ${banglaFontFor(font)}, Arial, sans-serif`;
+  return `${fontFamilies(font)}, ${banglaFontFor(font)}, sans-serif`;
 }
 
 /** CSS filter text for picture colour grading. */
@@ -331,7 +334,7 @@ export function fieldText(profile: Profile, binding?: string): string {
         'Contact details'
       );
     case 'summary':
-      return profile.summary || 'Your summary';
+      return plainText(profile.summary) || 'Your summary';
     default:
       return binding || '';
   }
@@ -349,7 +352,9 @@ function SectionContent({ profile, binding }: { profile: Profile; binding?: stri
       <>
         <strong>Profile</strong>
         {profile.summary ? (
-          <p>{profile.summary}</p>
+          <p>
+            <Rich text={profile.summary} />
+          </p>
         ) : (
           <p className="custom-placeholder">Your summary will appear here.</p>
         )}
@@ -369,11 +374,17 @@ function SectionContent({ profile, binding }: { profile: Profile; binding?: stri
               <span>{[entry.start, entry.end].filter(Boolean).join(' - ')}</span>
             </div>
             {entry.org && entry.title && <em>{entry.org}</em>}
-            {entry.description && <p>{entry.description}</p>}
+            {entry.description && (
+              <p>
+                <Rich text={entry.description} />
+              </p>
+            )}
             {entry.bullets.filter(Boolean).length > 0 && (
               <ul>
                 {entry.bullets.filter(Boolean).map((bullet, index) => (
-                  <li key={index}>{bullet}</li>
+                  <li key={index}>
+                    <Rich text={bullet} />
+                  </li>
                 ))}
               </ul>
             )}

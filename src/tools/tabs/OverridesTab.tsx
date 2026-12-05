@@ -1,3 +1,4 @@
+import { RichTextField } from '../../components/RichText';
 import type { CVEntry } from '../../types';
 import type { ToolTabProps } from '../toolTypes';
 
@@ -89,24 +90,24 @@ export function OverridesTab({ person, setState, doc, updateDoc, onNotice }: Too
                         />
                       </label>
                     </div>
-                    <label className="form-field">
+                    <div className="form-field">
                       <span>Description</span>
-                      <textarea
-                        className="text-area"
+                      <RichTextField
+                        label="Description"
                         rows={2}
                         value={current.description}
-                        onChange={(event) => updateOverride({ description: event.target.value })}
+                        onChange={(value) => updateOverride({ description: value })}
                       />
-                    </label>
-                    <label className="form-field">
+                    </div>
+                    <div className="form-field">
                       <span>Bullets (one per line)</span>
-                      <textarea
-                        className="text-area"
+                      <RichTextField
+                        label="Bullets (one per line)"
                         rows={3}
                         value={current.bullets.join('\n')}
-                        onChange={(event) => updateOverride({ bullets: event.target.value.split('\n') })}
+                        onChange={(value) => updateOverride({ bullets: value.split('\n') })}
                       />
-                    </label>
+                    </div>
                     <div className="tool-button-row">
                       <button
                         className="button button-small button-primary"

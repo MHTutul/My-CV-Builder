@@ -53,6 +53,16 @@ Press **Create my CV** to start. To see what a finished CV looks like first, pre
 2. A photo is optional. Many employers prefer CVs without one; overseas and some local jobs ask for one. Use **+ Add photo** if you need it.
 3. Write a short **Professional summary**: two or three sentences about what you can do and what you are looking for.
 
+### Make a word or sentence stand out
+
+In the summary, descriptions and bullet points you can style just part of the text:
+
+1. Select the words with the mouse (or Shift + arrow keys).
+2. Use the small bar above the box: **B** bold, **I** italic, **U** underline, **A−** / **A+** smaller or bigger, the round button for a colour (pick one or choose **Any colour**), and **✕** to remove the styling.
+3. Shortcuts: **Ctrl+B**, **Ctrl+I**, **Ctrl+U**.
+
+The styling shows on the page, in the PDF and in the Word file. Checks, job matching and plain-text exports use the words only. If you retype the summary directly on the page, it is saved as plain text; style it again in the form.
+
 ### Add sections
 
 Press **+ Add section** to add Education, Experience, Skills, Projects, Languages, Certifications and many more.
@@ -83,6 +93,14 @@ Press **Page** above the form to see your CV exactly as it will print.
 - Choose the paper: **A4** (Bangladesh and most countries), **US Letter**, **US Legal** or **A5**.
 - Dashed orange lines show where each printed page ends. **Auto-fit** tightens the spacing to save a page.
 - Click a name or a section heading on the page to edit it there.
+
+### Colours, fonts and text size
+
+The **Personalise** panel next to the page lets you:
+
+- **Colours**: pick a ready palette, or set the **Main colour**, **Accent**, **Text** and **Page** colours yourself.
+- **Font**: choose from 28 fonts (sans-serif, serif and monospace); each name is shown in its own font. Fonts marked **built in** come with the app, so they look the same on every computer, in the PDF and offline.
+- **Text size**: makes all text on the CV smaller or larger (80% to 130%) without changing the layout. It also applies to designs and to the Word file.
 
 ### Design library
 

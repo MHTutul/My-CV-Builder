@@ -1,3 +1,6 @@
+import { Rich } from './RichText';
+import { plainText } from '../lib/richText';
+import { fontFamilies } from '../fontCatalog';
 import type { CSSProperties } from 'react';
 import { banglaFontFor } from '../fonts';
 import { defaultDesignStyles, resolveTable, withoutEmptyRows } from '../designStyles';
@@ -35,7 +38,8 @@ export function CVPreview({
     '--cv-text': doc.theme.text,
     '--cv-muted': doc.theme.muted,
     '--cv-bg': doc.theme.background,
-    '--cv-font': doc.theme.font,
+    '--cv-font': fontFamilies(doc.theme.font),
+    '--cv-scale': doc.textScale ?? 1,
     '--cv-bangla': banglaFontFor(doc.theme.font),
     '--cv-space': doc.theme.spacing === 'compact' ? '0.65' : doc.theme.spacing === 'airy' ? '1.35' : '1',
   } as CSSProperties;
@@ -104,11 +108,12 @@ export function CVPreview({
         onBlur={(event) => {
           // innerText keeps the line breaks the user typed; textContent would merge the lines.
           const value = event.currentTarget.innerText.trim();
-          if (value !== profile.summary.trim()) onUpdateSummary(value);
+          // Unchanged text keeps its styled words; retyped text is saved as written here.
+          if (value !== plainText(profile.summary).trim()) onUpdateSummary(value);
         }}
         title="Click to edit summary"
       >
-        {profile.summary}
+        <Rich text={profile.summary} />
       </p>
     </section>
   ) : null;
@@ -161,11 +166,17 @@ export function CVPreview({
           {(entry.org || entry.location) && (
             <div className="cv-entry-meta">{[entry.org, entry.location].filter(Boolean).join(' | ')}</div>
           )}
-          {entry.description && <p>{entry.description}</p>}
+          {entry.description && (
+            <p>
+              <Rich text={entry.description} />
+            </p>
+          )}
           {entry.bullets.filter(Boolean).length > 0 && (
             <ul>
               {entry.bullets.filter(Boolean).map((bullet, index) => (
-                <li key={`${entry.id}-${index}`}>{bullet}</li>
+                <li key={`${entry.id}-${index}`}>
+                  <Rich text={bullet} />
+                </li>
               ))}
             </ul>
           )}
@@ -181,7 +192,7 @@ export function CVPreview({
           <p key={entry.id}>
             <strong>{entry.title}</strong>
             {entry.title && entry.description ? ': ' : ''}
-            {entry.description || entry.bullets.join(', ')}
+            <Rich text={entry.description || entry.bullets.join(', ')} />
           </p>
         ))}
       </section>

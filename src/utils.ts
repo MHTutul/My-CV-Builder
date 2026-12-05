@@ -1,3 +1,4 @@
+import { richHtml, richMarkdown, withPlainText } from './lib/richText';
 import { parseCvLines, parseCvText, type CvLine } from './lib/cvParse';
 import { pdfPageLines, type PdfPiece } from './lib/pdfLines';
 import { PURPOSES, createBlankProfile, makeId } from './data';
@@ -121,6 +122,7 @@ export function getProfileText(
   purposeId?: PurposeId,
   document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
 ): string {
+  profile = withPlainText(profile);
   const sections = purposeId ? getOrderedSections(profile, purposeId, document) : profile.sections;
   const lines = [
     profile.basics.name,
@@ -158,6 +160,7 @@ export function estimateCVPages(
   spacing: CvDocument['theme']['spacing'] = 'normal',
   document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
 ): number {
+  profile = withPlainText(profile);
   const sections = getOrderedSections(profile, purposeId, document);
   const text = [
     profile.basics.name,
@@ -201,6 +204,7 @@ export function estimateCVPages(
 }
 
 export function calculateCompleteness(profile: Profile): { score: number; missing: string[] } {
+  profile = withPlainText(profile);
   const checks: [string, boolean][] = [
     ['Full name', Boolean(profile.basics.name.trim())],
     ['Valid email address', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(profile.basics.email.trim())],
@@ -356,6 +360,7 @@ export function toJSONResume(
   purposeId?: PurposeId,
   document?: Pick<CvDocument, 'sectionOrder' | 'entryOrder' | 'entryOverrides'>,
 ) {
+  profile = withPlainText(profile);
   const sections = purposeId ? getOrderedSections(profile, purposeId, document) : profile.sections;
   // Every section of the type (a CV can have two skill sections), not only the first.
   const section = (type: string) => sections.filter((s) => s.type === type).flatMap((s) => s.entries);
@@ -1197,7 +1202,7 @@ export function toMarkdownCV(profile: Profile, purposeId: PurposeId, document?: 
     profile.basics.website,
   ].filter(Boolean);
   if (contact.length) lines.push('', contact.join(' · '));
-  if (profile.summary.trim()) lines.push('', '## Profile', '', profile.summary.trim());
+  if (profile.summary.trim()) lines.push('', '## Profile', '', richMarkdown(profile.summary.trim()));
   getOrderedSections(profile, purposeId, document).forEach((section) => {
     lines.push('', `## ${section.title}`);
     const markdownTable = section.table && withoutEmptyRows(section.table);
@@ -1217,8 +1222,8 @@ export function toMarkdownCV(profile: Profile, purposeId: PurposeId, document?: 
         .filter(Boolean)
         .join(' · ');
       if (meta) lines.push(meta);
-      if (entry.description) lines.push('', entry.description);
-      entry.bullets.filter(Boolean).forEach((bullet) => lines.push(`- ${bullet}`));
+      if (entry.description) lines.push('', richMarkdown(entry.description));
+      entry.bullets.filter(Boolean).forEach((bullet) => lines.push(`- ${richMarkdown(bullet)}`));
     });
   });
   return lines.join('\n').trim() + '\n';
@@ -1255,11 +1260,11 @@ export function exportStandalonePortfolio(
         `<section><h2>${xmlEscape(section.title)}</h2>${section.entries
           .map(
             (entry) =>
-              `<article><div class="entry-head"><strong>${xmlEscape(entry.title || '')}</strong><span>${xmlEscape([entry.start, entry.end].filter(Boolean).join(' – '))}</span></div><div class="meta">${xmlEscape([entry.org, entry.location].filter(Boolean).join(' · '))}</div>${entry.description ? `<p>${xmlEscape(entry.description)}</p>` : ''}${
+              `<article><div class="entry-head"><strong>${xmlEscape(entry.title || '')}</strong><span>${xmlEscape([entry.start, entry.end].filter(Boolean).join(' – '))}</span></div><div class="meta">${xmlEscape([entry.org, entry.location].filter(Boolean).join(' · '))}</div>${entry.description ? `<p>${richHtml(entry.description)}</p>` : ''}${
                 entry.bullets.filter(Boolean).length
                   ? `<ul>${entry.bullets
                       .filter(Boolean)
-                      .map((bullet) => `<li>${xmlEscape(bullet)}</li>`)
+                      .map((bullet) => `<li>${richHtml(bullet)}</li>`)
                       .join('')}</ul>`
                   : ''
               }</article>`,
@@ -1271,7 +1276,7 @@ export function exportStandalonePortfolio(
     profile.basics.photoDataUrl && document?.showPhoto !== false
       ? `<img class="avatar" src="${xmlEscape(profile.basics.photoDataUrl)}" alt="Portrait">`
       : '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xmlEscape(profile.basics.name || 'Portfolio')}</title><meta name="description" content="${xmlEscape(profile.basics.headline || 'Personal portfolio')}"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#20283b;font:16px/1.65 system-ui,-apple-system,Segoe UI,'Noto Sans Bengali','Nirmala UI',Vrinda,sans-serif}.wrap{max-width:920px;margin:32px auto;padding:32px;background:#fff;border-radius:18px;box-shadow:0 12px 45px #18203a12}.hero{display:flex;gap:24px;align-items:center;border-bottom:2px solid #4f78e8;padding-bottom:24px}.avatar{width:112px;height:112px;object-fit:cover;border-radius:18px}.name{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0;color:#283c70}.headline{color:#68738a;font-size:1.1rem;margin:8px 0}.contact{display:flex;flex-wrap:wrap;gap:6px 14px;color:#68738a;font-size:.9rem;overflow-wrap:anywhere}section{margin-top:28px}h2{font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#283c70;border-bottom:1px solid #dce2ee;padding-bottom:7px}article{margin:16px 0}.entry-head{display:flex;justify-content:space-between;gap:14px}.entry-head span,.meta{color:#68738a;font-size:.9rem}.meta:empty{display:none}p{white-space:pre-wrap}a{color:#315dd8}@media(max-width:600px){.wrap{margin:0;padding:22px;border-radius:0}.hero{align-items:flex-start;flex-direction:column}.entry-head{flex-direction:column;gap:0}}@media print{body{background:#fff}.wrap{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}}</style></head><body><main class="wrap"><header class="hero">${photo}<div><h1 class="name">${xmlEscape(profile.basics.name)}</h1><p class="headline">${xmlEscape(profile.basics.headline)}</p><div class="contact">${contact.map((value) => `<span>${xmlEscape(value)}</span>`).join('')}</div></div></header>${profile.summary.trim() ? `<section><h2>Profile</h2><p>${xmlEscape(profile.summary)}</p></section>` : ''}${sections}</main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${xmlEscape(profile.basics.name || 'Portfolio')}</title><meta name="description" content="${xmlEscape(profile.basics.headline || 'Personal portfolio')}"><style>*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#20283b;font:16px/1.65 system-ui,-apple-system,Segoe UI,'Noto Sans Bengali','Nirmala UI',Vrinda,sans-serif}.wrap{max-width:920px;margin:32px auto;padding:32px;background:#fff;border-radius:18px;box-shadow:0 12px 45px #18203a12}.hero{display:flex;gap:24px;align-items:center;border-bottom:2px solid #4f78e8;padding-bottom:24px}.avatar{width:112px;height:112px;object-fit:cover;border-radius:18px}.name{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:0;color:#283c70}.headline{color:#68738a;font-size:1.1rem;margin:8px 0}.contact{display:flex;flex-wrap:wrap;gap:6px 14px;color:#68738a;font-size:.9rem;overflow-wrap:anywhere}section{margin-top:28px}h2{font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#283c70;border-bottom:1px solid #dce2ee;padding-bottom:7px}article{margin:16px 0}.entry-head{display:flex;justify-content:space-between;gap:14px}.entry-head span,.meta{color:#68738a;font-size:.9rem}.meta:empty{display:none}p{white-space:pre-wrap}a{color:#315dd8}@media(max-width:600px){.wrap{margin:0;padding:22px;border-radius:0}.hero{align-items:flex-start;flex-direction:column}.entry-head{flex-direction:column;gap:0}}@media print{body{background:#fff}.wrap{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}}</style></head><body><main class="wrap"><header class="hero">${photo}<div><h1 class="name">${xmlEscape(profile.basics.name)}</h1><p class="headline">${xmlEscape(profile.basics.headline)}</p><div class="contact">${contact.map((value) => `<span>${xmlEscape(value)}</span>`).join('')}</div></div></header>${profile.summary.trim() ? `<section><h2>Profile</h2><p>${richHtml(profile.summary)}</p></section>` : ''}${sections}</main></body></html>`;
   downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), filename);
 }
 

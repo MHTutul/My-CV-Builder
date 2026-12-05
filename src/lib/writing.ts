@@ -1,6 +1,8 @@
+import { withPlainText } from './richText';
 import type { Profile } from '../types';
 
 export function generateLetter(profile: Profile, organization: string, role: string): string {
+  profile = withPlainText(profile);
   const name = profile.basics.name || '[Your name]';
   const roleName = role.trim() || '[Role / programme]';
   const orgName = organization.trim() || '[Organisation]';
@@ -21,6 +23,7 @@ export function generateLetter(profile: Profile, organization: string, role: str
 }
 
 export function generateSop(profile: Profile, organization: string, role: string): string {
+  profile = withPlainText(profile);
   const education = profile.sections
     .find((section) => section.type === 'education')
     ?.entries.find((entry) => entry.title || entry.org);

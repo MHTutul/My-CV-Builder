@@ -1,3 +1,4 @@
+import { plainText } from '../../lib/richText';
 import { useState } from 'react';
 import { dataUrlParts } from '../../lib/files';
 import { resizeImageToDataUrl } from '../../utils';
@@ -86,20 +87,20 @@ export function AiTab({ profile, doc, updateDoc, updateProfile, onNotice, shared
         .find((entry) => entry.id === aiEntryId);
       const target =
         aiTask === 'summary'
-          ? profile.summary
+          ? plainText(profile.summary)
           : aiTask === 'letter'
             ? doc.coverLetter || generateLetter(profile, doc.targetOrganization || '', doc.targetRole || '')
             : aiTask === 'sop'
               ? doc.statementOfPurpose ||
                 generateSop(profile, doc.targetOrganization || '', doc.targetRole || '')
               : aiTask === 'bullet'
-                ? selectedEntry?.bullets.join('\n') || aiText
+                ? plainText(selectedEntry?.bullets.join('\n')) || aiText
                 : aiText;
       setAiOriginal(target);
       const prompt = `You are a careful career-writing assistant. Improve the provided text for clarity, specificity, and professional tone. Do not invent qualifications, metrics, awards, dates, or facts. Keep placeholders where evidence is missing. Return only the revised draft.\n\nTask: ${aiTask}\nApplicant context: ${JSON.stringify(
         {
           headline: profile.basics.headline,
-          summary: profile.summary,
+          summary: plainText(profile.summary),
           education: profile.sections
             .filter((section) => ['education', 'research', 'projects'].includes(section.type))
             .flatMap((section) => section.entries)
@@ -107,8 +108,8 @@ export function AiTab({ profile, doc, updateDoc, updateProfile, onNotice, shared
             .map((entry) => ({
               title: entry.title,
               organisation: entry.org,
-              description: entry.description,
-              bullets: entry.bullets,
+              description: plainText(entry.description),
+              bullets: entry.bullets.map(plainText),
             })),
         },
       )}\n\nText to improve:\n${target}`;

@@ -1,3 +1,4 @@
+import { RichTextField } from './RichText';
 import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import type { CVEntry } from '../types';
@@ -67,29 +68,29 @@ export function EntryEditor({
               />
             </div>
           </div>
-          <label className="form-field">
+          <div className="form-field">
             <span>{t('Description / result')}</span>
-            <textarea
-              className="text-area"
+            <RichTextField
+              label={t('Description / result')}
               rows={2}
               value={entry.description}
-              onChange={(event) => onChange({ description: event.target.value })}
+              onChange={(description) => onChange({ description })}
               placeholder={t('What was the work, project or qualification about?')}
             />
-          </label>
-          <label className="form-field">
+          </div>
+          <div className="form-field">
             <span>{t('Bullets (one achievement per line)')}</span>
-            <textarea
-              className="text-area"
+            <RichTextField
+              label={t('Bullets (one achievement per line)')}
               rows={3}
               value={bulletText}
-              onChange={(event) => {
-                setBulletText(event.target.value);
-                onChange({ bullets: event.target.value.split('\n') });
+              onChange={(text) => {
+                setBulletText(text);
+                onChange({ bullets: text.split('\n') });
               }}
-              placeholder="Built...\nOrganised...\nImproved..."
+              placeholder={'Built...\nOrganised...\nImproved...'}
             />
-          </label>
+          </div>
           <AchievementBuilder
             onAdd={(bullet) =>
               onChange({ bullets: [...entry.bullets.filter((item) => item.trim()), bullet] })

@@ -1,33 +1,17 @@
+import { parseRich, plainText } from './richText';
 import type { IParagraphOptions } from 'docx';
 import { DEFAULT_THEME } from '../data';
 import { withoutEmptyRows } from '../designStyles';
-import { DEFAULT_SPEC, type DesignSpec, type FontId } from '../designs/spec';
+import { DEFAULT_SPEC, FONTS, type DesignSpec, type FontId } from '../designs/spec';
+import { fontInfo } from '../fontCatalog';
 import type { CVEntry, CVSection, CvDocument, DesignTable, PageSize, Profile, PurposeId } from '../types';
 import { downloadBlob, getOrderedSections } from '../utils';
 
-/** Word font names for the app's fonts (Word substitutes when a font is missing). */
-const WORD_FONTS: Record<FontId, string> = {
-  inter: 'Calibri',
-  arial: 'Arial',
-  helvetica: 'Arial',
-  calibri: 'Calibri',
-  verdana: 'Verdana',
-  tahoma: 'Tahoma',
-  trebuchet: 'Trebuchet MS',
-  gothic: 'Century Gothic',
-  georgia: 'Georgia',
-  garamond: 'Garamond',
-  palatino: 'Palatino Linotype',
-  cambria: 'Cambria',
-  times: 'Times New Roman',
-  mono: 'Courier New',
-};
-const THEME_FONTS: Record<CvDocument['theme']['font'], FontId> = {
-  Inter: 'inter',
-  Georgia: 'georgia',
-  Arial: 'arial',
-  'Trebuchet MS': 'trebuchet',
-};
+/** Word font name for a design font (Word substitutes a close one when it is missing). */
+const wordFont = (id: FontId) => fontInfo(FONTS[id].family).word;
+/** The design font matching a classic template's font. */
+const themeFontId = (font: string): FontId =>
+  (Object.keys(FONTS) as FontId[]).find((id) => FONTS[id].family === font) ?? 'inter';
 /** Page sizes in twips (twentieths of a point). */
 const PAGE_TWIPS: Record<PageSize, { width: number; height: number }> = {
   A4: { width: 11906, height: 16838 },
@@ -36,14 +20,14 @@ const PAGE_TWIPS: Record<PageSize, { width: number; height: number }> = {
   A5: { width: 8391, height: 11906 },
 };
 const hex = (color: string) => color.replace('#', '').slice(0, 6).toUpperCase();
-/** Screen pixels to Word half-points (1px = 0.75pt). */
-const halfPoints = (px: number) => Math.round(px * 1.5);
+/** Points to Word half-points. Design sizes are points, as printed. */
+const halfPoints = (pt: number) => Math.round(pt * 2);
 
 /** The design a Word file follows: the CV's library design, or one matching a classic template. */
 function wordDesign(document?: CvDocument): DesignSpec {
   if (document?.templateId === 'design' && document.design) return document.design;
   const theme = document?.theme ?? DEFAULT_THEME;
-  const font = THEME_FONTS[theme.font] ?? 'inter';
+  const font = themeFontId(theme.font);
   return {
     ...DEFAULT_SPEC,
     layout: document?.templateId === 'sidebar-dark' ? 'sidebar-left' : 'single',
@@ -109,10 +93,20 @@ export async function exportDocx(
   } = docx;
   type Block = InstanceType<typeof Paragraph> | InstanceType<typeof Table>;
 
-  const spec = wordDesign(document);
+  const designed = wordDesign(document);
+  // The CV's text size setting applies to the Word file too.
+  const scale = document?.textScale ?? 1;
+  const spec = {
+    ...designed,
+    sizes: {
+      name: designed.sizes.name * scale,
+      heading: designed.sizes.heading * scale,
+      body: designed.sizes.body * scale,
+    },
+  };
   const c = spec.colors;
-  const headFont = WORD_FONTS[spec.fonts.heading];
-  const bodyFont = WORD_FONTS[spec.fonts.body];
+  const headFont = wordFont(spec.fonts.heading);
+  const bodyFont = wordFont(spec.fonts.body);
   const space = { compact: 0.7, normal: 1, airy: 1.3 }[spec.spacing];
   const page = PAGE_TWIPS[pageSize];
   const margin = Math.round(spec.margin * 15);
@@ -133,6 +127,31 @@ export async function exportDocx(
 
   const run = (text: string, options: Record<string, unknown> = {}) =>
     new TextRun({ text, font: bodyFont, size: halfPoints(spec.sizes.body), ...options });
+  /** CV text with its styled words (bold, italic, underline, colour, size) and line breaks. */
+  const richRuns = (text: string, options: Record<string, unknown> = {}) => {
+    const base = typeof options.size === 'number' ? options.size / 2 : spec.sizes.body;
+    let lineBreak = false;
+    const runs: InstanceType<typeof TextRun>[] = [];
+    for (const piece of parseRich(text)) {
+      if (piece.text === '\n') {
+        lineBreak = true;
+        continue;
+      }
+      runs.push(
+        run(piece.text, {
+          ...options,
+          ...(piece.b ? { bold: true } : {}),
+          ...(piece.i ? { italics: true } : {}),
+          ...(piece.u ? { underline: {} } : {}),
+          ...(piece.color ? { color: hex(piece.color) } : {}),
+          ...(piece.size ? { size: halfPoints(base * piece.size) } : {}),
+          ...(lineBreak ? { break: 1 } : {}),
+        }),
+      );
+      lineBreak = false;
+    }
+    return runs;
+  };
   const para = (
     children: InstanceType<typeof TextRun>[],
     options: Omit<IParagraphOptions, 'children'> = {},
@@ -262,10 +281,13 @@ export async function exportDocx(
           spacing: { after: 10 },
         }),
       );
-    if (item.description) blocks.push(para([run(item.description, { color: textColor(inSide) })]));
+    if (item.description) blocks.push(para(richRuns(item.description, { color: textColor(inSide) })));
     for (const bullet of item.bullets.filter((value) => value.trim()))
       blocks.push(
-        para([run(bullet, { color: textColor(inSide) })], { bullet: { level: 0 }, spacing: { after: 20 } }),
+        para(richRuns(bullet, { color: textColor(inSide) }), {
+          bullet: { level: 0 },
+          spacing: { after: 20 },
+        }),
       );
     return blocks;
   };
@@ -283,7 +305,7 @@ export async function exportDocx(
       spec.skills === 'chips' && ['skills', 'softSkills', 'languages', 'hobbies'].includes(section.type);
     if (chips) {
       const items = section.entries.flatMap((item) => {
-        const parts = (item.description || item.bullets.join(','))
+        const parts = plainText(item.description || item.bullets.join(','))
           .split(/[,;\n]/)
           .map((part) => part.trim())
           .filter(Boolean);
@@ -383,7 +405,7 @@ export async function exportDocx(
     );
 
   const summary: Block[] = profile.summary.trim()
-    ? [heading('Profile', false), para([run(profile.summary, { color: hex(c.text) })])]
+    ? [heading('Profile', false), para(richRuns(profile.summary, { color: hex(c.text) }))]
     : [];
   const mainBlocks: Block[] = [];
   for (const section of main)

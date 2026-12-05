@@ -1,3 +1,4 @@
+import { isKnownFont } from './fontCatalog';
 import { normalizeDesignStyles } from './designStyles';
 import {
   DEFAULT_THEME,
@@ -58,7 +59,6 @@ const nowIso = () => new Date().toISOString();
 const PURPOSE_IDS = PURPOSES.map((purpose) => purpose.id) as PurposeId[];
 const SECTION_TYPES = [...SECTION_DEFS.map((def) => def.type), 'custom'] as SectionType[];
 const RELEVANCE = ['always', 'job', 'scholarship', 'internship', 'hide'] as const;
-const FONTS = ['Inter', 'Georgia', 'Arial', 'Trebuchet MS'] as const;
 const SPACING = ['compact', 'normal', 'airy'] as const;
 const ELEMENT_KINDS = [
   'field',
@@ -205,7 +205,7 @@ function normalizeTheme(raw: unknown): CVTheme {
     text: color(theme.text, DEFAULT_THEME.text),
     muted: color(theme.muted, DEFAULT_THEME.muted),
     background: color(theme.background, DEFAULT_THEME.background),
-    font: oneOf(theme.font, FONTS, DEFAULT_THEME.font),
+    font: isKnownFont(theme.font) ? theme.font : DEFAULT_THEME.font,
     spacing: oneOf(theme.spacing, SPACING, DEFAULT_THEME.spacing),
   };
 }
@@ -256,7 +256,7 @@ function normalizeElement(raw: Loose): DesignElement {
       raw.role === undefined
         ? undefined
         : oneOf(raw.role, ['title', 'heading', 'subheading', 'body', 'small'] as const, 'body'),
-    font: raw.font === undefined ? undefined : oneOf(raw.font, FONTS, 'Inter'),
+    font: raw.font === undefined ? undefined : isKnownFont(raw.font) ? raw.font : 'Inter',
     underline: typeof raw.underline === 'boolean' ? raw.underline : undefined,
     uppercase: typeof raw.uppercase === 'boolean' ? raw.uppercase : undefined,
     lineHeight: typeof raw.lineHeight === 'number' ? raw.lineHeight : undefined,
@@ -353,6 +353,10 @@ export function normalizeDocument(raw: unknown): CvDocument | null {
     purposeId: oneOf(raw.purposeId, PURPOSE_IDS, base.purposeId),
     templateId: str(raw.templateId) || base.templateId,
     pageSize: oneOf(raw.pageSize, PAGE_SIZES, 'A4'),
+    textScale:
+      typeof raw.textScale === 'number' && Number.isFinite(raw.textScale) && raw.textScale !== 1
+        ? Math.min(1.4, Math.max(0.75, raw.textScale))
+        : undefined,
     theme: normalizeTheme(raw.theme),
     targetPost: str(raw.targetPost),
     designElements: Array.isArray(raw.designElements)

@@ -17,10 +17,12 @@ export function BulkTab({ updateProfile, onNotice, shared }: ToolTabProps) {
     const replace = (value: string) => {
       if (!value) return value;
       if (bulkCaseSensitive) return value.split(bulkFind).join(bulkReplace);
-      return value.replace(
-        new RegExp(bulkFind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
-        () => bulkReplace,
-      );
+      const pattern = new RegExp(bulkFind.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      // Styled words carry markers (⟦b⟧…⟦/⟧); only the words themselves are searched.
+      return value
+        .split(/(⟦[^⟧]*⟧)/)
+        .map((part, index) => (index % 2 ? part : part.replace(pattern, () => bulkReplace)))
+        .join('');
     };
     updateProfile((profile) => ({
       ...profile,

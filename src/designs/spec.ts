@@ -1,3 +1,4 @@
+import { fontStack, isSerifFont } from '../fontCatalog';
 import type { CVTheme, ImageFilters, SectionType } from '../types';
 
 /**
@@ -61,28 +62,139 @@ export interface DesignSpec {
 
 /** Fonts available offline on most computers, each with sensible fallbacks. */
 export const FONTS = {
-  inter: { label: 'Modern sans', stack: "Inter, 'Segoe UI', Roboto, Arial, sans-serif", serif: false },
-  arial: { label: 'Arial', stack: "Arial, 'Helvetica Neue', Helvetica, sans-serif", serif: false },
-  helvetica: { label: 'Helvetica', stack: "'Helvetica Neue', Helvetica, Arial, sans-serif", serif: false },
-  calibri: { label: 'Calibri', stack: "Calibri, Carlito, 'Segoe UI', Arial, sans-serif", serif: false },
-  verdana: { label: 'Verdana', stack: 'Verdana, Geneva, Tahoma, sans-serif', serif: false },
-  tahoma: { label: 'Tahoma', stack: "Tahoma, Verdana, 'Segoe UI', sans-serif", serif: false },
-  trebuchet: { label: 'Trebuchet', stack: "'Trebuchet MS', 'Segoe UI', Arial, sans-serif", serif: false },
+  inter: { label: 'Modern sans', family: 'Inter', stack: fontStack('Inter'), serif: isSerifFont('Inter') },
+  arial: { label: 'Arial', family: 'Arial', stack: fontStack('Arial'), serif: isSerifFont('Arial') },
+  helvetica: {
+    label: 'Helvetica',
+    family: 'Helvetica',
+    stack: fontStack('Helvetica'),
+    serif: isSerifFont('Helvetica'),
+  },
+  calibri: {
+    label: 'Calibri',
+    family: 'Calibri',
+    stack: fontStack('Calibri'),
+    serif: isSerifFont('Calibri'),
+  },
+  verdana: {
+    label: 'Verdana',
+    family: 'Verdana',
+    stack: fontStack('Verdana'),
+    serif: isSerifFont('Verdana'),
+  },
+  tahoma: { label: 'Tahoma', family: 'Tahoma', stack: fontStack('Tahoma'), serif: isSerifFont('Tahoma') },
+  trebuchet: {
+    label: 'Trebuchet',
+    family: 'Trebuchet MS',
+    stack: fontStack('Trebuchet MS'),
+    serif: isSerifFont('Trebuchet MS'),
+  },
   gothic: {
     label: 'Century Gothic',
-    stack: "'Century Gothic', 'URW Gothic', Futura, 'Segoe UI', sans-serif",
-    serif: false,
+    family: 'Century Gothic',
+    stack: fontStack('Century Gothic'),
+    serif: isSerifFont('Century Gothic'),
   },
-  georgia: { label: 'Georgia', stack: "Georgia, 'Times New Roman', serif", serif: true },
-  garamond: { label: 'Garamond', stack: "Garamond, 'EB Garamond', 'Times New Roman', serif", serif: true },
+  georgia: {
+    label: 'Georgia',
+    family: 'Georgia',
+    stack: fontStack('Georgia'),
+    serif: isSerifFont('Georgia'),
+  },
+  garamond: {
+    label: 'Garamond',
+    family: 'Garamond',
+    stack: fontStack('Garamond'),
+    serif: isSerifFont('Garamond'),
+  },
   palatino: {
     label: 'Palatino',
-    stack: "'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif",
-    serif: true,
+    family: 'Palatino Linotype',
+    stack: fontStack('Palatino Linotype'),
+    serif: isSerifFont('Palatino Linotype'),
   },
-  cambria: { label: 'Cambria', stack: 'Cambria, Caladea, Georgia, serif', serif: true },
-  times: { label: 'Times', stack: "'Times New Roman', Times, serif", serif: true },
-  mono: { label: 'Typewriter', stack: "'Courier New', Courier, monospace", serif: false },
+  cambria: {
+    label: 'Cambria',
+    family: 'Cambria',
+    stack: fontStack('Cambria'),
+    serif: isSerifFont('Cambria'),
+  },
+  times: {
+    label: 'Times',
+    family: 'Times New Roman',
+    stack: fontStack('Times New Roman'),
+    serif: isSerifFont('Times New Roman'),
+  },
+  mono: {
+    label: 'Typewriter',
+    family: 'Courier New',
+    stack: fontStack('Courier New'),
+    serif: isSerifFont('Courier New'),
+  },
+  roboto: { label: 'Roboto', family: 'Roboto', stack: fontStack('Roboto'), serif: isSerifFont('Roboto') },
+  opensans: {
+    label: 'Open Sans',
+    family: 'Open Sans',
+    stack: fontStack('Open Sans'),
+    serif: isSerifFont('Open Sans'),
+  },
+  lato: { label: 'Lato', family: 'Lato', stack: fontStack('Lato'), serif: isSerifFont('Lato') },
+  sourcesans: {
+    label: 'Source Sans 3',
+    family: 'Source Sans 3',
+    stack: fontStack('Source Sans 3'),
+    serif: isSerifFont('Source Sans 3'),
+  },
+  nunito: { label: 'Nunito', family: 'Nunito', stack: fontStack('Nunito'), serif: isSerifFont('Nunito') },
+  montserrat: {
+    label: 'Montserrat',
+    family: 'Montserrat',
+    stack: fontStack('Montserrat'),
+    serif: isSerifFont('Montserrat'),
+  },
+  poppins: {
+    label: 'Poppins',
+    family: 'Poppins',
+    stack: fontStack('Poppins'),
+    serif: isSerifFont('Poppins'),
+  },
+  raleway: {
+    label: 'Raleway',
+    family: 'Raleway',
+    stack: fontStack('Raleway'),
+    serif: isSerifFont('Raleway'),
+  },
+  merriweather: {
+    label: 'Merriweather',
+    family: 'Merriweather',
+    stack: fontStack('Merriweather'),
+    serif: isSerifFont('Merriweather'),
+  },
+  lora: { label: 'Lora', family: 'Lora', stack: fontStack('Lora'), serif: isSerifFont('Lora') },
+  baskerville: {
+    label: 'Libre Baskerville',
+    family: 'Libre Baskerville',
+    stack: fontStack('Libre Baskerville'),
+    serif: isSerifFont('Libre Baskerville'),
+  },
+  ebgaramond: {
+    label: 'EB Garamond',
+    family: 'EB Garamond',
+    stack: fontStack('EB Garamond'),
+    serif: isSerifFont('EB Garamond'),
+  },
+  playfair: {
+    label: 'Playfair Display',
+    family: 'Playfair Display',
+    stack: fontStack('Playfair Display'),
+    serif: isSerifFont('Playfair Display'),
+  },
+  robotoslab: {
+    label: 'Roboto Slab',
+    family: 'Roboto Slab',
+    stack: fontStack('Roboto Slab'),
+    serif: isSerifFont('Roboto Slab'),
+  },
 } as const;
 export type FontId = keyof typeof FONTS;
 
@@ -133,7 +245,7 @@ export function themeFromSpec(spec: DesignSpec): CVTheme {
     text: spec.colors.text,
     muted: spec.colors.muted,
     background: spec.colors.background,
-    font: FONTS[spec.fonts.body].serif ? 'Georgia' : spec.fonts.body === 'arial' ? 'Arial' : 'Inter',
+    font: FONTS[spec.fonts.body].family,
     spacing: spec.spacing,
   };
 }

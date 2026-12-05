@@ -1,3 +1,4 @@
+import { isKnownFont } from './fontCatalog';
 import type {
   CVTheme,
   DesignElement,
@@ -208,7 +209,6 @@ const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback:
   allowed.includes(value as T) ? (value as T) : fallback;
 const LINE_STYLES: readonly LineStyle[] = ['solid', 'dashed', 'dotted', 'double'];
 const SHADOWS: readonly ShadowStyle[] = ['none', 'soft', 'strong'];
-const FONTS = ['Inter', 'Georgia', 'Arial', 'Trebuchet MS'] as const;
 
 /** Repairs a saved CV style, filling anything missing or invalid with the defaults. */
 export function normalizeDesignStyles(raw: unknown): DesignStyles | undefined {
@@ -230,7 +230,7 @@ export function normalizeDesignStyles(raw: unknown): DesignStyles | undefined {
       uppercase: typeof style.uppercase === 'boolean' ? style.uppercase : undefined,
       letterSpacing: typeof style.letterSpacing === 'number' ? style.letterSpacing : undefined,
       lineHeight: typeof style.lineHeight === 'number' ? style.lineHeight : undefined,
-      font: style.font === undefined ? undefined : pick(style.font, FONTS, 'Inter'),
+      font: style.font === undefined ? undefined : isKnownFont(style.font) ? style.font : 'Inter',
     };
   }
   return {

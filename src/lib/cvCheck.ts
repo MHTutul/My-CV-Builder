@@ -1,3 +1,4 @@
+import { plainText } from './richText';
 import type { CvDocument, Profile, ProfileBasics, SectionType } from '../types';
 import { getOrderedSections } from '../utils';
 
@@ -69,7 +70,7 @@ export function checkCv(profile: Profile, doc: CvDocument): CvIssue[] {
       message: 'Add a one-line headline, e.g. “CSE graduate, data analysis”.',
       fix: { field: 'headline' },
     });
-  const words = profile.summary.trim().split(/\s+/).filter(Boolean).length;
+  const words = plainText(profile.summary).trim().split(/\s+/).filter(Boolean).length;
   if (!words)
     add({
       id: 'summary',

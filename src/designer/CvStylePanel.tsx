@@ -1,3 +1,4 @@
+import { FontPicker } from '../components/FontPicker';
 import { useState } from 'react';
 import { paletteFrom, type Harmony } from '../designs/spec';
 import type { ReactNode } from 'react';
@@ -133,15 +134,10 @@ export function CvStylePanel({
           </Row>
         ))}
         <Row label="Font">
-          <Choice
+          <FontPicker
             label="CV font"
+            className="dz-font-select"
             value={theme.font}
-            options={[
-              ['Inter', 'Inter'],
-              ['Arial', 'Arial'],
-              ['Georgia', 'Georgia'],
-              ['Trebuchet MS', 'Trebuchet MS'],
-            ]}
             onChange={(font) => onTheme({ ...theme, font })}
           />
         </Row>

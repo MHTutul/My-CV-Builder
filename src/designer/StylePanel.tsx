@@ -1,3 +1,4 @@
+import { FontPicker } from '../components/FontPicker';
 import { ShapeGlyph } from './ShapeGlyph';
 import type { ReactNode } from 'react';
 import { SECTION_DEFS } from '../data';
@@ -712,17 +713,12 @@ export function ElementProperties({
         <Group title="Text">
           <label className="dz-field">
             <span>Font</span>
-            <select
-              value={element.font || ''}
-              onChange={(event) => onChange({ font: (event.target.value || undefined) as CVTheme['font'] })}
-            >
-              <option value="">Same as CV ({theme.font})</option>
-              {(['Inter', 'Arial', 'Georgia', 'Trebuchet MS'] as const).map((font) => (
-                <option key={font} value={font} style={{ fontFamily: font }}>
-                  {font}
-                </option>
-              ))}
-            </select>
+            <FontPicker
+              label="Font"
+              className="dz-font-select"
+              value={element.font || theme.font}
+              onChange={(font) => onChange({ font: font === theme.font ? undefined : font })}
+            />
           </label>
           <Slider
             label="Size"

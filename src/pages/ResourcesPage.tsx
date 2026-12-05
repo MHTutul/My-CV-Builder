@@ -1,3 +1,4 @@
+import { withPlainText } from '../lib/richText';
 import Icon from '../Icon';
 import { t } from '../i18n';
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { JOB_SITES, SCHOLARSHIPS } from '../data';
 import type { Profile } from '../types';
 
 export function scholarshipProfileFit(item: (typeof SCHOLARSHIPS)[number], profile: Profile): number {
+  profile = withPlainText(profile);
   const allText = [
     profile.summary,
     profile.basics.headline,
