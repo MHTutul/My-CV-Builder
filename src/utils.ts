@@ -1,3 +1,5 @@
+import { parseCvText } from './lib/cvParse';
+import { pdfPageText, type PdfPiece } from './lib/pdfLines';
 import { PURPOSES, createBlankProfile, makeId } from './data';
 import type {
   AppState,
@@ -426,122 +428,9 @@ export function findPhoneNumber(text: string): string {
   return '';
 }
 
+/** Reads the text of a CV into a profile (see lib/cvParse.ts). */
 export function parseTextToProfile(text: string): Profile {
-  const profile = createBlankProfile();
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
-  if (!lines.length) return profile;
-  const email = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || '';
-  const phone = findPhoneNumber(text);
-  const sectionAliases: Record<string, SectionType> = {
-    experience: 'experience',
-    'work experience': 'experience',
-    employment: 'experience',
-    education: 'education',
-    skills: 'skills',
-    projects: 'projects',
-    research: 'research',
-    publications: 'publications',
-    certifications: 'certifications',
-    awards: 'awards',
-    languages: 'languages',
-    volunteering: 'volunteer',
-    volunteer: 'volunteer',
-    training: 'training',
-    'leadership and activities': 'leadership',
-    'leadership & activities': 'leadership',
-    // Common Bangla CV headings
-    'শিক্ষাগত যোগ্যতা': 'education',
-    শিক্ষা: 'education',
-    'কর্ম অভিজ্ঞতা': 'experience',
-    'কাজের অভিজ্ঞতা': 'experience',
-    'চাকরির অভিজ্ঞতা': 'experience',
-    অভিজ্ঞতা: 'experience',
-    দক্ষতা: 'skills',
-    'কম্পিউটার দক্ষতা': 'skills',
-    ভাষা: 'languages',
-    'ভাষাগত দক্ষতা': 'languages',
-    প্রশিক্ষণ: 'training',
-    প্রকল্প: 'projects',
-    পুরস্কার: 'awards',
-    সনদপত্র: 'certifications',
-    সার্টিফিকেট: 'certifications',
-    স্বেচ্ছাসেবা: 'volunteer',
-    গবেষণা: 'research',
-    প্রকাশনা: 'publications',
-    রেফারেন্স: 'references',
-    তথ্যসূত্র: 'references',
-  };
-  // Lower-case, NFC and no trailing colon (":" or the Bangla-style "ঃ"), so lines match the keys.
-  const headingKey = (line: string) =>
-    line
-      .normalize('NFC')
-      .toLowerCase()
-      .replace(/[:ঃ\s]+$/, '');
-  const recognized = new Set(Object.keys(sectionAliases).map(headingKey));
-  const aliasFor = (line: string) =>
-    sectionAliases[Object.keys(sectionAliases).find((key) => headingKey(key) === headingKey(line)) ?? ''];
-  const headingLine = lines.findIndex((line) => recognized.has(headingKey(line)));
-  profile.basics.name =
-    lines.find(
-      (line) => !line.includes('@') && !/^\+?\d[\d ()-]{7,}$/.test(line) && !recognized.has(headingKey(line)),
-    ) || '';
-  profile.basics.email = email;
-  profile.basics.phone = phone;
-  profile.basics.headline =
-    lines.find(
-      (line) =>
-        line !== profile.basics.name &&
-        !line.includes('@') &&
-        !/^\+?\d[\d ()-]{7,}$/.test(line) &&
-        line.length < 100,
-    ) || '';
-  const summaryEnd = headingLine >= 0 ? headingLine : Math.min(lines.length, 8);
-  profile.summary = lines
-    .slice(1, summaryEnd)
-    .filter((line) => line !== profile.basics.headline && !line.includes('@') && line !== phone)
-    .join(' ');
-  const sectionMap = new Map<SectionType, CVSection>();
-  profile.sections.forEach((section) => sectionMap.set(section.type, section));
-  let activeType: SectionType | null = null;
-  lines.forEach((line) => {
-    if (recognized.has(headingKey(line))) {
-      activeType = aliasFor(line);
-      return;
-    }
-    if (
-      !activeType ||
-      line === profile.basics.name ||
-      line === profile.basics.headline ||
-      line.includes('@') ||
-      line === phone
-    )
-      return;
-    const section = sectionMap.get(activeType);
-    if (!section) return;
-    const existing = section.entries[section.entries.length - 1];
-    if (line.startsWith('-') || line.startsWith('*') || line.startsWith('\u2022')) {
-      if (existing) existing.bullets.push(line.replace(/^[-*\u2022]\s*/, ''));
-    } else if (!existing || existing.title || existing.org) {
-      section.entries.push({
-        id: makeId(),
-        title: line.replace(/\s{2,}/g, ' '),
-        org: '',
-        location: '',
-        start: '',
-        end: '',
-        description: '',
-        bullets: [],
-        tags: [],
-        relevance: 'always',
-      });
-    } else {
-      existing.description = line;
-    }
-  });
-  return profile;
+  return parseCvText(text);
 }
 
 type ImportedLayout = { templateId: string; pageSize: PageSize; confidence: number };
@@ -1070,19 +959,26 @@ export async function readCVFile(
             return undefined;
           }
         };
-        pages.push(
-          content.items
-            .map((item) => {
-              if (!('str' in item)) return '';
-              let text = item.str;
-              if (text.trim() && isBijoyFont(fontName(item.fontName))) {
-                text = bijoyToUnicode(text);
-                bijoyPieces += 1;
-              }
-              return text + (item.hasEOL ? '\n' : ' ');
-            })
-            .join(''),
-        );
+        // Text is stored in drawing order, not reading order; rebuild lines from positions.
+        const pieces: PdfPiece[] = content.items.flatMap((item) => {
+          if (!('str' in item) || !item.str) return [];
+          let text = item.str;
+          if (text.trim() && isBijoyFont(fontName(item.fontName))) {
+            text = bijoyToUnicode(text);
+            bijoyPieces += 1;
+          }
+          const transform = Array.isArray(item.transform) ? item.transform : [1, 0, 0, 1, 0, 0];
+          return [
+            {
+              text,
+              x: transform[4],
+              y: transform[5],
+              width: item.width || 0,
+              height: item.height || Math.abs(transform[3]) || 10,
+            },
+          ];
+        });
+        pages.push(pdfPageText(pieces, page.getViewport({ scale: 1 }).width));
         if (pageNumber === 1) {
           const viewport = page.getViewport({ scale: 1 });
           const positioned = content.items
